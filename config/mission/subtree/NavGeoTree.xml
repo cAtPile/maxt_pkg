@@ -2,8 +2,8 @@
     <BehaviorTree ID="NavGeoTree">
         <Sequence>
             <Geo2Local longitude="{Longitude}" latitude="{Latitude}" x="{local_x}" y="{local_y}" />
-            <!-- 有风险废弃 -->
-            <!-- <NavRaw x="{local_x}" y="{local_y}" z="{Hight}" /> -->
+            <HightRef2Local home_alt="{home_raw_z}" target_hight="{target_hight}" z="{local_z}" />
+            <NavRaw x="{local_x}" y="{local_y}" z="{local_z}" /> 
         </Sequence>
     </BehaviorTree>
 </root>

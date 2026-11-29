@@ -23,7 +23,6 @@
 |---|---|---|---|---|
 | Nav | 有状态动作 | 导航至地图坐标点 | `x, y, z` 目标坐标；`timeout` 超时 | 断点 |
 | NavRaw | 有状态动作 | 导航至原始本地坐标点 | `x, y, z` 目标坐标；`timeout` 超时 | 断点 |
-| NavGeo | 有状态动作 | 按经纬度导航 | `latitude, longitude` 目标纬度、经度；`strict_reach`（bool）是否要求严格到达；`timeout` 超时 | 断点 |
 | BasePointAzimuthFix | 同步动作 | 采集方位导航基点 | — | `bp_x_raw, bp_y_raw, bp_z_raw` 基点原始本地坐标 |
 | NavAzimuth | 有状态动作 | 根据基点和方位计算目标并导航 | `bp_x_raw, bp_y_raw, bp_z_raw` 基点；`nav_n, nav_t, nav_a` 方位坐标系三轴偏移；`azimuth_rad` 可选参考偏航角（弧度）；`strict_reach`（bool）是否要求位置和低速均达标；`timeout` 超时 | 断点 |
 | CapturePose | 有状态动作 | 采集当前位置并叠加高度偏移 | `height_offset` 高度增量 | `x, y, z` 采集坐标，Z 已加偏移 |
