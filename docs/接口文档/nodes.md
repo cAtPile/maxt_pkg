@@ -1,0 +1,61 @@
+# 行为树节点接口
+
+节点名和端口名可直接用于行为树 XML。下表中，未单独标注类型的端口均为 `double`，位置、距离和高度以米计，时长以秒计，经纬度以度计。`string` 表示 `std::string`，“—”表示该方向没有 BT 端口。类型按节点基类区分为同步动作、有状态动作和条件。
+
+## 飞行控制
+
+| 节点 | 类型 | 功能 | 输入 | 输出 |
+|---|---|---|---|---|
+| ConnectCheck | 有状态动作 | 等待飞控连接及本地位姿有效 | `map_x, map_y` 地图参考点；`fact_x, fact_y` 对应的 SLAM 参考点 | — |
+| Takeoff | 有状态动作 | 等待解锁并爬升到指定相对高度 | `target_alt` 起飞高度增量 | `takeoff_yaw_raw` 解锁时本地偏航角（弧度）；`home_raw_x, home_raw_y, home_raw_z` 起飞点原始本地坐标；`takeoff_target_z_raw, return_z` 起飞点 Z 加高度增量 |
+| Hover | 有状态动作 | 在当前位置定时悬停 | `hover_duration` 悬停时长 | — |
+| Px4Hold | 有状态动作 | 请求并确认 PX4 Hold 模式 | — | — |
+| WaitStep | 有状态动作 | 等待指定时长 | `wait_duration` 等待时长 | — |
+| ReHeading | 有状态动作 | 保持位置并调整航向 | `timeout` 超时时长 | — |
+| Round | 有状态动作 | 绕指定圆心飞行 | `center_x, center_y, center_z` 圆心；`radius` 半径（0 为自动）；`angular_speed` 角速度（度/秒）；`total_angle` 转角（度）；`tolerance` 到达容差；`timeout` 超时；`ramp_time` 加减速时长 | — |
+| TouchDown | 有状态动作 | 保持水平位置下降，确认着陆后锁桨 | — | — |
+
+## 导航与坐标转换
+
+下表的“断点”代表四个输出端口：`breakpoint_x, breakpoint_y, breakpoint_z`（double）为导航断点坐标，`breakpoint_valid`（bool）表示该断点是否有效。
+
+| 节点 | 类型 | 功能 | 输入 | 输出 |
+|---|---|---|---|---|
+| Nav | 有状态动作 | 导航至地图坐标点 | `x, y, z` 目标坐标；`timeout` 超时 | 断点 |
+| NavRaw | 有状态动作 | 导航至原始本地坐标点 | `x, y, z` 目标坐标；`timeout` 超时 | 断点 |
+| NavGeo | 有状态动作 | 按经纬度导航 | `latitude, longitude` 目标纬度、经度；`strict_reach`（bool）是否要求严格到达；`timeout` 超时 | 断点 |
+| BasePointAzimuthFix | 同步动作 | 采集方位导航基点 | — | `bp_x_raw, bp_y_raw, bp_z_raw` 基点原始本地坐标 |
+| NavAzimuth | 有状态动作 | 根据基点和方位计算目标并导航 | `bp_x_raw, bp_y_raw, bp_z_raw` 基点；`nav_n, nav_t, nav_a` 方位坐标系三轴偏移；`azimuth_rad` 可选参考偏航角（弧度）；`strict_reach`（bool）是否要求位置和低速均达标；`timeout` 超时 | 断点 |
+| CapturePose | 有状态动作 | 采集当前位置并叠加高度偏移 | `height_offset` 高度增量 | `x, y, z` 采集坐标，Z 已加偏移 |
+| Geo2Local | 同步动作 | 将经纬度转换为本地平面坐标 | `longitude, latitude` 经度、纬度 | `x, y` 本地目标坐标 |
+| Heading2Local | 同步动作 | 根据地理基点、航向和位移计算本地目标 | `base_Longitude, base_Latitude` 基点经纬度；`headingYaw` 罗盘航向（度）；`target_n, target_e` 向前、向右位移 | `x, y` 本地目标坐标 |
+| HightRef2Local | 同步动作 | 将相对高度换算为目标 Z | `home_alt` 参考高度；`target_hight` 高度增量 | `z` 两者之和 |
+
+## 航点与任务协作
+
+`RegionWaypoints` 是按访问顺序排列的 XY 航点数组，C++ 类型为 `std::vector<std::array<double, 2>>`。
+
+| 节点 | 类型 | 功能 | 输入 | 输出 |
+|---|---|---|---|---|
+| TraversePathGenerator | 同步动作 | 生成矩形区域遍历航线 | `origin_x, origin_y` 起点；`lenth_n, lenth_e` 两方向边长；`heading_yaw` 罗盘航向（度）；`coverage_step` 扫描间距 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数 |
+| PolygonCoverageWpG | 同步动作 | 根据四个地理顶点生成覆盖航线 | `Longitude1`～`Longitude4`、`Latitude1`～`Latitude4` 对应顶点经纬度；`coverage_step` 扫描间距；`work_hight` 作业高度 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数；`z` 作业高度 |
+| GetRegionWaypoint | 同步动作 | 按索引读取一个航点 | `waypoints`（RegionWaypoints）航点序列；`index`（int）当前索引 | `x, y` 航点坐标；`next_index`（int）下一索引 |
+| FoundCheck | 条件 | 检查检测话题是否有有效目标 ID | `topic`（string）检测话题；`record`（bool）是否记录 | `target_id`（string）检测到的 ID |
+| TargetCheck | 有状态动作 | 获取目标 ID 及检测位置 | `topic`（string）检测话题；`record`（bool）是否记录观测 | `target_id`（string）目标 ID；`target_pose`（geometry_msgs::PoseStamped）记录时取平均观测位置，否则取最近原始位姿 |
+| ListRecordedTargets | 同步动作 | 列出已记录目标并安排访问顺序 | `sort_by_distance`（bool）是否按距离排序；`last_id_param`（string）指定末位目标 ID 的 ROS 参数名 | `target_ids`（std::vector<std::string>）有序 ID 列表；`target_count`（int）数量；`last_id`（string）配置的末位 ID |
+| GetRecordedTarget | 同步动作 | 按索引查找已记录的目标位置 | `target_ids`（std::vector<std::string>）ID 列表；`index`（int）当前索引 | `target_id`（string）所选 ID；`x, y, z` 记录位置；`next_index`（int）下一索引 |
+| Guidance | 有状态动作 | 对准或持续跟踪指定目标 | `target_id`（string）目标 ID；`timeout` 超时；`tracking_duration` 跟踪时长（0 为单次对准）；`aligned_topic`（string）对准后发布 ID 的话题 | `message`（string）完成原因或服务端结果 |
+| UgvCowork | 有状态动作 | 向地面车发送目标并等待到达 | `action_name`（string）动作服务名；`follow_drone`（bool）是否随无人机更新目标；`timeout` 超时；`update_period` 最小更新间隔；`target_tolerance` 触发更新的水平位移；`settle_time` 接受到达前最终目标需保持的时长 | `message`（string）完成原因 |
+| PlayAudio | 同步动作 | 提交语音播报 | `filename`（string）WAV 文件名；`level`（string）通知级别；`priority`（bool）忙时是否仍排队；`waypoint_number`（int）航点编号；`x, y` 航点坐标 | — |
+| SendGeoPose | 同步动作 | 通过 ROS 发布地理位姿 | — | — |
+
+## 可选二维码巡检节点
+
+启用 `MAXT_ENABLE_QR_SURVEY` 时注册以下节点。
+
+| 节点 | 类型 | 功能 | 输入 | 输出 |
+|---|---|---|---|---|
+| QrSurveySetup | 有状态动作 | 初始化巡检任务及航线 | — | `mission_id, drop_target_id`（string）任务 ID、指定目标 ID；`waypoints`（RegionWaypoints）巡检航点；`waypoint_count`（int）航点数；`survey_height, drop_height` 巡检高度、投放高度 |
+| QrCapture | 有状态动作 | 在指定航点采集二维码观测 | `mission_id`（string）任务 ID；`waypoint_number`（int）航点编号 | — |
+| QrFinish | 有状态动作 | 汇总巡检结果并读取指定目标定位 | `mission_id, drop_target_id`（string）任务 ID、指定目标 ID | `latitude, longitude` 目标纬度、经度 |
+| QrHold | 有状态动作 | 保持当前位置 | `recover`（bool）是否允许短暂停留后恢复导航 | — |

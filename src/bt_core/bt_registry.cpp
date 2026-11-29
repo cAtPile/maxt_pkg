@@ -1,3 +1,6 @@
+#include <maxt_pkg/maxt_nodes/qr_center_reciver.hpp>
+#include <maxt_pkg/maxt_nodes/qr_info.hpp>
+#include <maxt_pkg/maxt_nodes/qr_detector_check.hpp>
 #include <maxt_pkg/maxt_core.hpp>
 #include <maxt_pkg/maxt_nodes/play_audio_node.hpp>
 #include <maxt_pkg/maxt_nodes/traverse_path_generator_node.hpp>
@@ -81,6 +84,19 @@ void MaxtCore::registerNodes() {
     factory_.registerBuilder<UgvCoworkNode>("UgvCowork",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<UgvCoworkNode>(name, config, *mav_);
+        });
+    auto scan_records = std::make_shared<QrScanRecords>();
+    factory_.registerBuilder<QrCenterReciver>("QrCenterReciver",
+        [this, scan_records](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<QrCenterReciver>(name, config, nh_, *mav_, scan_records);
+        });
+    factory_.registerBuilder<QrInfo>("QrInfo",
+        [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<QrInfo>(name, config, scan_records);
+        });
+    factory_.registerBuilder<QrDetectorCheck>("QrDetectorCheck",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<QrDetectorCheck>(name, config, nh_);
         });
     factory_.registerBuilder<FoundCheckNode>("FoundCheck",
         [this](const std::string& name, const BT::NodeConfiguration& config) {

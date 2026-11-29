@@ -422,13 +422,9 @@ rosrun maxt_pkg moving_target.py _x:=-4.0 _y:=4.0 _amplitude:=2.0 _period:=25.13
 #### 当前主任务：TraverseGuidanceMission
 
 `sim_geo_treverse.launch` 默认启动 `qr_center.py`，使用系统 Python 的
-`zxing-cpp==2.2.0` 和 AG Client V2 分支生成的 `slicer_air_ground_msgs`。
+`zxing-cpp==2.2.0` 解码二维码。
 识别通过 `/qr_center/content` 向遍历树提供白名单 ID，回访继续使用
 `/guidance`。仿真角色和相机话题在 `config/qr_center.yaml` 配置。
-
-对准后，识别节点以当时无人机的 GPS 经纬度作为地面位置的水平近似值。
-目标码通过 `SET_TARGET`、上报码通过 `REPORT_QR` 提交给 AG Client V2。
-识别节点在 ROS 回调中直接发布 V2 消息。车端连接和转发由 AG Client 处理。
 
 ```bash
 roslaunch maxt_pkg sim_geo_treverse.launch
@@ -864,3 +860,14 @@ roslaunch maxt_pkg sim_navheading.launch
 基准经纬度指定矩形角点。子树沿南北方向往返、向东西方向换带，并在 `HightRef2Local` 算出的 MAVROS local 高度巡航。示例将 `Takeoff` 输出的 `home_raw_z` 作为高度基准，巡航高度设为起飞点上方 6 米。边长和航带间距以米计，负边长表示反方向。上述配置产生 3 条航带、6 个航点。
 
 单独使用 `TraversePathGenerator` 时，可设置 `heading_yaw`（罗盘角，单位度，默认 0，顺时针为正）。此时 `lenth_n` 沿指定航向，`lenth_e` 沿其右侧，输出为相对于 local 原点的绝对 XY 坐标。
+
+## 二维码识别开关
+
+`qr_center.py` 默认开启识别，兼容现有任务。向 `/qr_center/trigger` 发布 `std_msgs/Bool`，
+`false` 暂停图像解码并清空缓存帧，`true` 从下一帧恢复识别。
+行为树节点 `QrDetectorCheck` 接收布尔输入 `qr_trigger`。开启后等待首条识别消息（含空帧结果），3 秒超时返回失败；关闭时发布指令后立即成功。
+
+任务 XML 可通过 `<include path="subtree/PatrolNavTree.xml"/>` 引入巡检航段。
+启动识别后，向 `PatrolNavTree` 传入 MAVROS 原始本地坐标 `target_x/y/z`（米）。
+航行时 `QrCenterReciver` 按二维码 ID 累计收到消息时的飞机水平位置；航段结束时停止采集。
+同一任务的多个航段共享样本，执行 `<QrInfo/>` 可在 INFO 日志查看各 ID 的平均位置和样本数。

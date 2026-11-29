@@ -1,25 +1,22 @@
 #!/usr/bin/env python3
-"""持续识别白名单二维码，提供视觉伺服反馈，并在对准后异步上报。"""
+"""持续识别白名单二维码并提供视觉伺服反馈。"""
 
 from collections import deque
 import threading
-from uuid import uuid4
 
 import actionlib
 import cv2  # Load OpenCV before its ROS bridge in the onboard Python environment.
 from cv_bridge import CvBridge, CvBridgeError
 import rospy
-from sensor_msgs.msg import Image, NavSatFix, NavSatStatus
-from std_msgs.msg import String
+from sensor_msgs.msg import Image
+from std_msgs.msg import Bool, String
 import zxingcpp
 
 from maxt_pkg.msg import GuidanceAction, GuidanceFeedback, GuidanceResult
-from slicer_air_ground_msgs.msg import V2Command
 
 
 FRAME_MAX_AGE = 0.3
 REVISIT_MISSING_TIMEOUT = 3.0
-POSITION_MAX_AGE = 2.0
 
 
 class QrCenter:
@@ -33,18 +30,15 @@ class QrCenter:
             raise ValueError("target_id 和 report_id 必须是非空且互不重复的二维码原文")
         self.allowed_ids = set(ids)
         self.publish_order = deque(ids)
-        self.task_id = f"qr-traverse-{uuid4().hex}"
         self.bridge = CvBridge()
         self.lock = threading.Lock()
+        self.enabled = True
+        self.trigger_generation = 0
         self.frame = None
-        self.fix = None
-        self.published = set()
 
         self.content_pub = rospy.Publisher("~content", String, queue_size=1)
-        self.intent_pub = rospy.Publisher("/air_ground/v2/uav_intent", V2Command, queue_size=8)
         self.subscribers = [
-            rospy.Subscriber("~aligned", String, self.on_aligned, queue_size=8),
-            rospy.Subscriber("/mavros/global_position/global", NavSatFix, self.on_fix, queue_size=1),
+            rospy.Subscriber("/qr_center/trigger", Bool, self.on_trigger, queue_size=1),
         ]
         if rospy.get_param("~run_guidance", False):
             self.server = actionlib.SimpleActionServer(
@@ -57,7 +51,18 @@ class QrCenter:
         rospy.loginfo("二维码识别已启动，目标码 %s，上报码 %s，图像 %s",
                       self.target_id, report_ids, topic)
 
+    def on_trigger(self, msg):
+        with self.lock:
+            if self.enabled != msg.data:
+                self.enabled = msg.data
+                self.trigger_generation += 1
+                self.frame = None
+
     def on_image(self, msg):
+        with self.lock:
+            if not self.enabled:
+                return
+            generation = self.trigger_generation
         try:
             gray = self.bridge.imgmsg_to_cv2(msg, desired_encoding="mono8")
         except CvBridgeError as error:
@@ -77,14 +82,17 @@ class QrCenter:
             errors[barcode.text] = (u - (msg.width - 1) / 2, v - (msg.height - 1) / 2)
 
         with self.lock:
+            # 丢弃解码期间跨越开关切换的旧帧。
+            if generation != self.trigger_generation:
+                return
             self.frame = (msg.header.stamp, errors)
 
-        # 同一画面有多个白名单码时轮流发布，保持 TargetCheck 的 String 接口。
-        code = next((code for code in self.publish_order if code in errors), "")
-        if code:
-            self.publish_order.remove(code)
-            self.publish_order.append(code)
-        self.content_pub.publish(String(data=code))
+            # 同一画面有多个白名单码时轮流发布，保持 TargetCheck 的 String 接口。
+            code = next((code for code in self.publish_order if code in errors), "")
+            if code:
+                self.publish_order.remove(code)
+                self.publish_order.append(code)
+            self.content_pub.publish(String(data=code))
 
     def execute_guidance(self, goal):
         code = goal.target_id
@@ -119,41 +127,6 @@ class QrCenter:
                         self.server.set_aborted(GuidanceResult(message="QR_NOT_VISIBLE"))
                         return
             rate.sleep()
-
-    def on_fix(self, fix):
-        with self.lock:
-            self.fix = fix
-
-    def on_aligned(self, msg):
-        code = msg.data
-        now = rospy.Time.now()
-        with self.lock:
-            if code not in self.allowed_ids or code in self.published:
-                return
-            fix = self.fix
-            if (fix is None or fix.status.status < NavSatStatus.STATUS_FIX or
-                    fix.header.stamp.is_zero() or not 0 <= (now - fix.header.stamp).to_sec() <= POSITION_MAX_AGE or
-                    not abs(fix.latitude) <= 90 or not abs(fix.longitude) <= 180):
-                rospy.logwarn("二维码 %s 已对准，但没有新鲜有效的 GPS，跳过上报", code)
-                return
-            # 下视对准时的无人机经纬度作为标靶水平位置的近似值，不填地面海拔。
-            command = V2Command(task_id=self.task_id)
-            if code == self.target_id:
-                command.op = "SET_TARGET"
-                command.has_target = True
-                command.target.lat = fix.latitude
-                command.target.lon = fix.longitude
-            else:
-                command.op = "REPORT_QR"
-                command.qr.qr_id = code
-                command.qr.lat = fix.latitude
-                command.qr.lon = fix.longitude
-                command.qr.measured_at = fix.header.stamp.to_sec()
-                command.qr.revision = 1
-            self.intent_pub.publish(command)
-            self.published.add(code)
-        rospy.loginfo("二维码 %s 已发布上报，操作 %s，任务 %s",
-                      code, command.op, command.task_id)
 
 
 if __name__ == "__main__":
