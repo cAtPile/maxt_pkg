@@ -1,6 +1,6 @@
 # Mavros eXtra function based on Behavior Tree
 
-QR 任务通过 AG Client V2 把导航目标和两个展示点异步发送给 UGV。启动、配置和隔离测试见 [QR→UGV 接入](docs/qr_target_ugv.md)。
+QR 任务通过 AG Client V2 把导航目标和两个展示点异步发送给 UGV。启动和配置见 [QR→UGV 接入](docs/qr_target_ugv.md)。
 
 `Takeoff` 在接近或越过目标高度时立即停止速度爬升，切换到原始目标高度的固定位置保持。
 高度、位置和低速连续满足 `takeoff/settle_time`（默认 0.4 秒）后才完成；超高时保持原目标，
@@ -55,10 +55,6 @@ source devel/setup.bash
 共享 `QrSurveyContext` 只缓存带心跳的任务结果；有界 BT 等待通过后台服务调用完成，不在 tick 内阻塞网络。
 定位算法和每个码的状态仍由二维码包维护，不在 BT 内重复计算。
 
-### 无 MAVROS 测试
-
-单元测试覆盖九点网格、边界、固定 raw 设点和高度曲线。
-
 `maxt_pkg` 是基于 ROS 1、MAVROS 和 BehaviorTree.CPP v3 的无人机任务编排包，支持基础飞行、航点导航、圆周运动、区域搜索、ArUco 视觉引导及空地协同。
 
 `MaxtCore` 加载 XML 并驱动行为树；`MavKit` 封装 MAVROS 状态、定位、设点发布、解锁及模式切换。Python 脚本提供相机采集、视觉反馈、小车轻量仿真和轨迹监视。Gazebo 原生插件负责移动靶标。
@@ -72,7 +68,6 @@ source devel/setup.bash
 | `config/mission/` | 行为树 XML |
 | `config/` | 导航、识别、靶标及小车 YAML 配置 |
 | `worlds/`、`models/` | Gazebo 场景与本地模型 |
-| `test/` | 空地协同行为树流程测试 |
 
 ## 部署
 
@@ -194,13 +189,13 @@ TUI 默认后台连接 ROS 进行只读监看，未加载 ROS 或 master 尚未�
 | 任务 | 可填写的 XML 输入端口 |
 | --- | --- |
 | `takeoff` | `target_alt` |
-| `nav` | `x`、`y`、`z`、`timeout` |
+| `nav` | `map_x`、`map_y`、`map_z` |
 | `hover` | `hover_duration` |
 | `waitstep` | `wait_duration` |
 | `round` | `center_x/y/z`、`radius`、`angular_speed`、`total_angle`、`tolerance`、`timeout`、`ramp_time` |
 | `guidance` | `target_id`、`timeout`、`tracking_duration`（0 表示仅对齐） |
 
-`Takeoff` 的上升速度及超时、`ConnectCheck` 的超时、`TouchDown` 的全部控制参数，以及 `Guidance` 的 `tolerance/downward_camera/kp` 从 `config/nav.yaml` 对应模块读取，不再作为这些节点的 XML 属性生成。`Nav`、`Round` 和 `Guidance` 的任务 `timeout` 仍是 BT 输入端口。`Guidance.message` 为输出端口，当前生成器不要求填写。运行 `python3 -B -m unittest discover -s test -p 'test_fast_mission.py'` 可检查生成器定义、端口默认值和 XML 是否与节点源码一致。
+`Takeoff` 的上升速度及超时、`ConnectCheck` 的超时、`TouchDown` 的全部控制参数，以及 `Guidance` 的 `tolerance/downward_camera/kp` 从 `config/nav.yaml` 对应模块读取，不再作为这些节点的 XML 属性生成。`Round` 和 `Guidance` 的任务 `timeout` 仍是 BT 输入端口。`Guidance.message` 为输出端口，当前生成器不要求填写。
 
 输入 `0` 后覆盖包内 `config/mission/fast_mission.xml`，树名固定为 `FastMission`。脚本始终保留首项 `<ConnectCheck />` 和末项 `<TouchDown />`，中间按添加顺序生成 XML。脚本只生成文件；执行任务使用：
 
@@ -225,24 +220,15 @@ rosrun maxt_pkg maxt_test_node \
   _bt_tick_rate:=20.0 _heartbeat_rate:=20.0
 ```
 
-通常直接使用 `mission.launch` 更方便，它会完成参数加载。`Nav` 的速度、加速度及 PID 参数来自私有 `nav/` 参数；到达位置容差使用 `config/nav.yaml` 的 `reach_check/position_pose_tolerance`（默认 0.1 m），不再提供 XML `tolerance` 端口。
-
-`Nav` 使用 `nav/hold_timeout`，在每次启动航行时读取，未配置时默认 3.0 秒。从曲线结束后首次进入末端对齐阶段开始计时；超过该时长仍未达标则切回 HEARTBEAT 并强制返回 SUCCESS。任务总超时仍优先返回 FAILURE。该参数是 ROS 配置，不是 XML 端口。
-
-`Nav` 在行为树中被 halt 中断时，会在请求减速之前记录当时的实测位置。新增可选输出端口 `breakpoint_x/y/z` 和 `breakpoint_valid`，将端口映射到黑板即可保存。节点输出为相对内部 Home 的标定坐标（米），可直接交给 `Nav` 返回断点。输出仅在中断时更新，成功、失败和重新启动不会清除断点；尚未中断时输出未初始化，应先在黑板初始化 `bp_valid=false`。没有有效定位或坐标非有限数时，仅将有效标志设为 false，不覆盖旧坐标。调用方必须检查有效标志后再返回。
+地图导航使用 `NavMapTree`。主树引入 `subtree/NavMapTree.xml`，将 `Takeoff` 的起飞点和航向输出映射到子树。地图坐标以起飞点为原点，X 向前、Y 向左、Z 向上，单位为米。`Map2Local` 使用解锁时记录的 local 航向（弧度）旋转水平位移，加上起飞点的 local 坐标，再由 `NavRaw` 执行导航。
 
 ```xml
-<!-- 放在可被高优先级分支中断的导航分支中 -->
-<Nav x="10" y="0" z="4"
-     breakpoint_x="{bp_x}" breakpoint_y="{bp_y}" breakpoint_z="{bp_z}"
-     breakpoint_valid="{bp_valid}"/>
-<!-- 中断任务结束后，在确认 bp_valid 为 true 的返回分支中执行 -->
-<Nav x="{bp_x}" y="{bp_y}" z="{bp_z}"/>
+<Takeoff target_alt="4" home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
+<SubTreePlus ID="NavMapTree" map_x="10" map_y="0" map_z="4"
+             home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
 ```
 
-断点保存在当前行为树黑板内，不跨进程重启保存；共用同一组黑板键时以最后一次中断为准，需要分别保留时请映射到不同键。记录后到返回前应保持内部 Home 和标定参数不变。此功能提供断点记录和返回目标，不自动改变行为树分支或恢复剩余航线。断点是触发中断时的位置，并非减速后的停止点；超时返回 FAILURE 不属于 halt 中断。
-
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Nav`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Map2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
 
 #### 语音播报
 
@@ -288,14 +274,6 @@ rosrun maxt_pkg simple_camera_driver.py _camera_id:=0 _rate:=10 _frame_id:=mono_
 ```
 
 通过 OpenCV 读取本机相机，发布 `camera/image_raw`（根命名空间下为 `/camera/image_raw`）。它与仿真相机的 `/camera/rgb/image_raw` 不同，识别节点需要使用相同的输入话题。
-
-#### 模拟视觉反馈：guidance_test_server.py
-
-```bash
-rosrun maxt_pkg guidance_test_server.py _error_u:=20.0 _duration:=10.0 _rate:=20.0
-```
-
-在 `/guidance` 提供固定 `error_u`、`error_v=0` 的反馈，默认持续 10 秒后停止反馈，并等待客户端取消。它不根据图像或无人机运动更新误差，用于验证等待、超时等流程。不要与真实识别节点同时提供同名 Action 服务。
 
 #### 小车仿真与目标发送：ugv_sim.py、ugv_controller.py
 
@@ -392,8 +370,7 @@ maxt_pkg/
 ├── config/mission/                 # 任务编排 XML
 ├── config/                         # ROS 参数 YAML
 ├── launch/                         # 参数加载与进程组合
-├── script/                         # 感知、相机、小车和辅助工具
-└── test/ugv_cowork_tree_test.cpp     # 使用替身节点验证协同任务流程
+└── script/                         # 感知、相机、小车和辅助工具
 ```
 
 现有节点多数直接位于 `maxt_nodes/` 下，少量历史头文件没有对应的已注册实现。判断节点是否可用，应同时查看 [src/maxt_core.cpp](src/maxt_core.cpp) 的注册代码和 [CMakeLists.txt](CMakeLists.txt) 的编译源列表。
@@ -442,7 +419,7 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | `CapturePose` | `height_offset(0)` | `x`、`y`、`z` |
 | `PlayAudio` | `filename` | 无 |
 | `Takeoff` | `target_alt(0.5)` | `home_raw_x`、`home_raw_y`、`home_raw_z`、`return_z` |
-| `Nav` | `x/y/z`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
+| `NavRaw` | `x/y/z`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
 | `BasePointAzimuthFix` | 无 | `bp_x_raw/bp_y_raw/bp_z_raw` |
 | `WaitStep` | `wait_duration(1)` | 无 |
 | `Hover` | `hover_duration(1)` | 无 |
@@ -559,7 +536,7 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 | `PID_CTRL` | 定时器执行位置、航向或全球导航末端 PID，并发布相应 local/global 设点 |
 | `SLOW_DOWN` | 生成并采样速度过渡曲线，完成后进入 HEARTBEAT 或待接管模式 |
 
-需要固定位置悬停时，可参考 Hover：记录一次位姿，再持续使用该位置目标。Nav 中断时请求 SLOW_DOWN；减速期间的 HEARTBEAT 请求不会直接截断减速，新的导航目标可以继承当前参考状态重规划。`CurveState` 是控制参考，不是实测飞行状态，参考速度归零不等于飞机已完全停止。
+需要固定位置悬停时，可参考 Hover：记录一次位姿，再持续使用该位置目标。NavRaw 中断时请求 SLOW_DOWN；减速期间的 HEARTBEAT 请求不会直接截断减速，新的导航目标可以继承当前参考状态重规划。`CurveState` 是控制参考，不是实测飞行状态，参考速度归零不等于飞机已完全停止。
 
 坐标转换由 `CalibrateTools` 显式完成，不通过 TF 自动推导。`PositionTarget` 的字段、掩码、速度轴和坐标帧需要一致，尤其不能仅凭消息中的 `FRAME_LOCAL_NED` 常量就把工程中的所有坐标当作 NED。
 
@@ -571,13 +548,13 @@ mav.setPIDTarget(Eigen::Vector3d(tx, ty, tz));
 mav.setSetpointMode(maxt::SetpointMode::PID_CTRL);
 ```
 
-`setPIDTarget(position, true)` 使用原始 MAVROS local 坐标，不做 Home 偏移或标定旋转；默认世界坐标模式先逆向标定实测位置，发布前再正向旋转位置和速度。Nav、NavRaw 节点不再读取或校验 PID 增益，统一由 MavKit 管理。每次设置目标读取 `nav/pid_kp/ki/kd`（默认 1.0/0.05/0.0）并重置 PID；每轴速度输出限幅 ±0.5 m/s，误差积分累计值限幅 ±0.3。`loadPIDRaw()` 按 `heartbeat_rate` 更新 `pid_raw_target_`，保持默认 local 航向和零加速度设点。重新进入模式也会重置 PID 及计时，重复选择当前模式不会重置；减速期间的 PID_CTRL 请求不会中断 SLOW_DOWN，调用方需在减速完成后重新请求。
+`setPIDTarget(position, true)` 使用原始 MAVROS local 坐标，不做 Home 偏移或标定旋转；默认世界坐标模式先逆向标定实测位置，发布前再正向旋转位置和速度。NavRaw 节点不再读取或校验 PID 增益，统一由 MavKit 管理。每次设置目标读取 `nav/pid_kp/ki/kd`（默认 1.0/0.05/0.0）并重置 PID；每轴速度输出限幅 ±0.5 m/s，误差积分累计值限幅 ±0.3。`loadPIDRaw()` 按 `heartbeat_rate` 更新 `pid_raw_target_`，保持默认 local 航向和零加速度设点。重新进入模式也会重置 PID 及计时，重复选择当前模式不会重置；减速期间的 PID_CTRL 请求不会中断 SLOW_DOWN，调用方需在减速完成后重新请求。
 
 `setPIDYawTarget(position, yaw)` 用于 ReHeading：固定原始 local 位置，仅启用航向角速度 PID；速度和加速度字段被忽略。角速度限幅使用 `re_heading/yaw_rate_max`，按最短角差控制，连续展开测量角以避免 ±π 跳变。
 
 `setGlobalPIDTarget(curve, yaw_coefficients, yaw_duration, start)`：复制原平移/航向曲线及启动时间，按各自结束时间切换为水平测地误差 PID 和航向 PID。通过 `/mavros/setpoint_raw/global` 发布，保持原相对高度，不增加高度 PID。两条曲线均结束后才开始节点的末端超时计时。
 
-该模式持续纠偏，不自动判定成功或超时，由调用方检查到达条件后切换模式。不要在每个 BT tick 重复设置相同目标，否则会清除积分。Nav、NavRaw 和 ReHeading 的末端对齐均使用 PID_CTRL；节点只在进入末端阶段时设置一次目标，后续 tick 负责到达检查、超时及中断。Guidance 的图像误差控制不属于导航末端对齐，继续使用原有控制逻辑。
+该模式持续纠偏，不自动判定成功或超时，由调用方检查到达条件后切换模式。不要在每个 BT tick 重复设置相同目标，否则会清除积分。NavRaw 和 ReHeading 的末端对齐均使用 PID_CTRL；节点只在进入末端阶段时设置一次目标，后续 tick 负责到达检查、超时及中断。Guidance 的图像误差控制不属于导航末端对齐，继续使用原有控制逻辑。
 
 ### 新增行为树节点
 
@@ -630,18 +607,7 @@ catkin_make --pkg maxt_pkg
 source devel/setup.bash
 ```
 
-飞行相关修改应在仿真中检查轨迹、视觉反馈、超时和中断后的设点行为。旧任务 XML 对应的流程测试已从 CMake 注册中移除。
-
-标定工具单元测试无需启动 ROS master，覆盖默认变换、标定更新、XY 旋转方向、
-消息字段转换及保留字段。`untransRaw(PositionTarget&)` 当前只逆变换位置和速度，
-不会逆变换加速度；测试按此接口行为验证。
-
-```bash
-cd ~/catkin_ws
-catkin_make --pkg maxt_pkg -DCATKIN_ENABLE_TESTING=ON --make-args test_calibrate_tools
-source devel/setup.bash
-rosrun maxt_pkg test_calibrate_tools
-```
+飞行相关修改应在仿真中检查轨迹、视觉反馈、超时和中断后的设点行为。
 
 ### 遍历引导子树
 

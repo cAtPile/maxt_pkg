@@ -21,7 +21,7 @@
 
 | 节点 | 类型 | 功能 | 输入 | 输出 |
 |---|---|---|---|---|
-| Nav | 有状态动作 | 导航至地图坐标点 | `x, y, z` 目标坐标；`timeout` 超时 | 断点 |
+| Map2Local | 同步动作 | 将相对起飞点的前、左、上坐标转换为原始 local 坐标 | `map_x/y/z`、`home_raw_x/y/z`、`takeoff_yaw_raw`（弧度） | `local_x/y/z` |
 | NavRaw | 有状态动作 | 导航至原始本地坐标点 | `x, y, z` 目标坐标；`timeout` 超时 | 断点 |
 | BasePointAzimuthFix | 同步动作 | 采集方位导航基点 | — | `bp_x_raw, bp_y_raw, bp_z_raw` 基点原始本地坐标 |
 | CapturePose | 有状态动作 | 采集当前位置并叠加高度偏移 | `height_offset` 高度增量 | `x, y, z` 采集坐标，Z 已加偏移 |

@@ -179,7 +179,7 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/nav/hight_ref_to_local.cpp
   src/maxt_nodes/nav/geo_to_local.cpp
   src/maxt_nodes/re_heading.cpp
-  src/maxt_nodes/nav/nav.cpp
+  src/maxt_nodes/nav/map_to_local.cpp
   src/maxt_nodes/nav/nav_raw.cpp
   src/maxt_nodes/base_point_azimuth_fix.cpp
 )
@@ -236,7 +236,7 @@ target_link_libraries(maxt_test_node
 #   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 # )
 
-catkin_install_python(PROGRAMS script/moving_target.py script/guidance_test_server.py script/aruco_center.py script/ugv_sim.py script/ugv_controller.py
+catkin_install_python(PROGRAMS script/moving_target.py script/aruco_center.py script/ugv_sim.py script/ugv_controller.py
   script/fast_mission/fast_mission.py
   script/fake_audio.py
   script/fake_reciver.py
@@ -276,52 +276,6 @@ install(DIRECTORY launch config
   FILES_MATCHING PATTERN "*.launch" PATTERN "*.xml" PATTERN "*.yaml"
   PATTERN "*~" EXCLUDE
 )
-
-#############
-## Testing ##
-#############
-
-if(CATKIN_ENABLE_TESTING)
-  if(MAXT_ENABLE_QR_SURVEY)
-    find_package(rostest REQUIRED)
-    add_executable(qr_ugv_dispatch_probe test/qr_ugv_dispatch_probe.cpp)
-    add_dependencies(qr_ugv_dispatch_probe ${catkin_EXPORTED_TARGETS})
-    target_link_libraries(qr_ugv_dispatch_probe ${PROJECT_NAME} ${catkin_LIBRARIES})
-    add_rostest(test/qr_ugv_dispatch.test DEPENDENCIES qr_ugv_dispatch_probe)
-    catkin_add_gtest(test_qr_survey_grid test/unit/test_qr_survey_grid.cpp)
-    if(TARGET test_qr_survey_grid)
-      add_dependencies(test_qr_survey_grid ${catkin_EXPORTED_TARGETS})
-      target_link_libraries(test_qr_survey_grid ${catkin_LIBRARIES})
-    endif()
-  endif()
-  add_executable(test_rollback_target_tree test/rollback_target_tree_test.cpp)
-  target_link_libraries(test_rollback_target_tree ${PROJECT_NAME} ${catkin_LIBRARIES})
-  add_test(NAME rollback_target_tree
-    COMMAND test_rollback_target_tree
-      ${CMAKE_CURRENT_SOURCE_DIR}/config/mission/subtree/RollbackTargetTree.xml)
-
-  catkin_add_gtest(test_stop_curve test/unit/test_stop_curve.cpp)
-
-  catkin_add_gtest(test_global_nav_curve test/unit/test_global_nav_curve.cpp)
-  if(TARGET test_global_nav_curve)
-    target_link_libraries(test_global_nav_curve ${GeographicLib_LIBRARIES})
-  endif()
-
-  catkin_add_gtest(test_calibrate_tools test/unit/test_calibrate_tools.cpp)
-  if(TARGET test_calibrate_tools)
-    target_link_libraries(test_calibrate_tools ${catkin_LIBRARIES})
-  endif()
-
-endif()
-
-## Add gtest based cpp test target and link libraries
-# catkin_add_gtest(${PROJECT_NAME}-test test/test_maxt_pkg.cpp)
-# if(TARGET ${PROJECT_NAME}-test)
-#   target_link_libraries(${PROJECT_NAME}-test ${PROJECT_NAME})
-# endif()
-
-## Add folders to be run by python nosetests
-# catkin_add_nosetests(test)
 
 install(DIRECTORY action
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}

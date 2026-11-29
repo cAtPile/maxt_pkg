@@ -19,9 +19,7 @@ from xml.dom import minidom
 # 每项依次声明菜单名称、BT 注册名及端口默认值；None 表示必填。
 MISSIONS = (
     ("takeoff", "Takeoff", (("target_alt", "0.5"),)),
-    ("nav", "Nav", (
-        ("x", None), ("y", None), ("z", None),
-        ("timeout", "60.0"))),
+    ("nav", "NavMapTree", (("map_x", None), ("map_y", None), ("map_z", None))),
     ("hover", "Hover", (("hover_duration", "1.0"),)),
     ("waitstep", "WaitStep", (("wait_duration", "1.0"),)),
     ("round", "Round", (
@@ -38,7 +36,7 @@ MISSIONS = (
 # 对应节点的 ROS 私有参数位于 config/nav.yaml，和任务端口分别配置。
 MISSION_HINTS = {
     "Takeoff": "持续等待外部解锁；ROS 配置 takeoff/: ascent_speed、timeout（解锁后）；此处仅填写起飞高度。",
-    "Nav": "目标、timeout 填写在 XML；到达容差见 reach_check/position_pose_tolerance，速度、加速度、PID 配置见 nav/。",
+    "NavMapTree": "相对起飞点的前、左、上位移，单位 m。",
     "Hover": "hover_duration 为悬停时长，单位 s。",
     "WaitStep": "wait_duration 为等待时长，单位 s。",
     "Round": "圆心、半径、角速度、总角度、容差、超时及 ramp_time 均为 XML 端口。",
@@ -94,11 +92,21 @@ def read_parameter(mission, port, default):
 def build_xml(tasks):
     tasks = list(tasks)
     root = ET.Element("root", main_tree_to_execute="FastMission")
+    uses_map = any(tag == "NavMapTree" for tag, _ in tasks)
+    reference = {key: "{" + key + "}" for key in
+                 ("home_raw_x", "home_raw_y", "home_raw_z", "takeoff_yaw_raw")}
+    if uses_map:
+        ET.SubElement(root, "include", path="subtree/NavMapTree.xml")
     tree = ET.SubElement(root, "BehaviorTree", ID="FastMission")
     sequence = ET.SubElement(tree, "Sequence")
     ET.SubElement(sequence, "ConnectCheck")
     for tag, parameters in tasks:
-        ET.SubElement(sequence, tag, parameters)
+        if tag == "NavMapTree":
+            ET.SubElement(sequence, "SubTreePlus", ID=tag, **parameters, **reference)
+        elif tag == "Takeoff" and uses_map:
+            ET.SubElement(sequence, tag, {**parameters, **reference})
+        else:
+            ET.SubElement(sequence, tag, parameters)
     ET.SubElement(sequence, "TouchDown")
     # minidom 的缩进接口兼容 ROS Noetic 使用的 Python 3.8。
     return minidom.parseString(ET.tostring(root)).documentElement.toprettyxml(
@@ -663,7 +671,7 @@ def main():
     tasks = []
     print("快速 BT XML 任务编排器（距离 m，时间 s，角度 °）")
     print("参数回车使用默认值；Ctrl+C / Ctrl+D 退出且不保存。")
-    print("起降速度与超时、视觉控制参数见 config/nav.yaml；Nav/Round/Guidance 的任务超时仍在 XML 中填写。")
+    print("起降速度与超时、视觉控制参数见 config/nav.yaml；Round/Guidance 的任务超时仍在 XML 中填写。")
     while True:
         print("\nmission list:")
         for index, (name, _, _) in enumerate(MISSIONS, 1):

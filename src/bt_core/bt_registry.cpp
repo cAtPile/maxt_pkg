@@ -26,7 +26,7 @@
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
 #include <maxt_pkg/maxt_nodes/touch_down_node.hpp>
 
-#include <maxt_pkg/maxt_nodes/nav/nav_node.hpp>
+#include <maxt_pkg/maxt_nodes/nav/map_to_local.hpp>
 #include <maxt_pkg/maxt_nodes/nav/nav_raw_node.hpp>
 #include <maxt_pkg/maxt_nodes/re_heading_node.hpp>
 #include <maxt_pkg/maxt_nodes/nav/geo_to_local.hpp>
@@ -143,10 +143,7 @@ void MaxtCore::registerNodes() {
             return std::make_unique<ReHeadingNode>(name, config, *mav_, nh_);
         });
 
-    factory_.registerBuilder<NavNode>("Nav",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<NavNode>(name, config, *mav_, nh_);
-        });
+    factory_.registerNodeType<Map2Local>("Map2Local");
 
     factory_.registerBuilder<NavRawNode>("NavRaw",
         [this](const std::string& name, const BT::NodeConfiguration& config) {

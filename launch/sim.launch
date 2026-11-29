@@ -28,7 +28,7 @@
     <arg name="verbose" default="false"/>
     <arg name="paused" default="false"/>
     <arg name="respawn_gazebo" default="true"/>
-    <!-- Moving image target in tracking_test.world. -->
+    <!-- Moving image target parameters. -->
     <arg name="move_target" default="true"/>
     <arg name="target_x" default="-2.0"/>
     <arg name="target_y" default="2.0"/>
