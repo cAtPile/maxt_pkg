@@ -33,7 +33,6 @@
 #include <maxt_pkg/maxt_nodes/nav/heading_to_local.hpp>
 #include <maxt_pkg/maxt_nodes/nav/hight_ref_to_local.hpp>
 #include <maxt_pkg/maxt_nodes/base_point_azimuth_fix_node.hpp>
-#include <maxt_pkg/maxt_nodes/nav/nav_azimuth_node.hpp>
 #include <maxt_pkg/maxt_nodes/found_check_node.hpp>
 #include <maxt_pkg/maxt_nodes/target_check_node.hpp>
 #include <maxt_pkg/maxt_nodes/recorded_targets_node.hpp>
@@ -68,10 +67,6 @@ void MaxtCore::registerNodes() {
     factory_.registerBuilder<BasePointAzimuthFixNode>("BasePointAzimuthFix",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<BasePointAzimuthFixNode>(name, config, *mav_);
-        });
-    factory_.registerBuilder<NavAzimuth>("NavAzimuth",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<NavAzimuth>(name, config, *mav_, nh_);
         });
     factory_.registerBuilder<PlayAudioNode>("PlayAudio",
         [this](const std::string& name, const BT::NodeConfiguration& config) {

@@ -55,9 +55,6 @@ source devel/setup.bash
 共享 `QrSurveyContext` 只缓存带心跳的任务结果；有界 BT 等待通过后台服务调用完成，不在 tick 内阻塞网络。
 定位算法和每个码的状态仍由二维码包维护，不在 BT 内重复计算。
 
-`NavAzimuth` 支持 `strict_reach`，默认 false 保持旧任务行为。
-严格模式要求新鲜定位/速度及真实到达，末端超时返回 FAILURE，不强制成功。
-
 ### 无 MAVROS 测试
 
 单元测试覆盖九点网格、边界、固定 raw 设点和高度曲线。
@@ -230,9 +227,9 @@ rosrun maxt_pkg maxt_test_node \
 
 通常直接使用 `mission.launch` 更方便，它会完成参数加载。`Nav` 的速度、加速度及 PID 参数来自私有 `nav/` 参数；到达位置容差使用 `config/nav.yaml` 的 `reach_check/position_pose_tolerance`（默认 0.1 m），不再提供 XML `tolerance` 端口。
 
-`Nav` 和 `NavAzimuth` 共用 `nav/hold_timeout`，在每次启动航行时读取，未配置时默认 3.0 秒。从曲线结束后首次进入末端对齐阶段开始计时；超过该时长仍未达标则切回 HEARTBEAT 并强制返回 SUCCESS。任务总超时仍优先返回 FAILURE。该参数是 ROS 配置，不是 XML 端口。
+`Nav` 使用 `nav/hold_timeout`，在每次启动航行时读取，未配置时默认 3.0 秒。从曲线结束后首次进入末端对齐阶段开始计时；超过该时长仍未达标则切回 HEARTBEAT 并强制返回 SUCCESS。任务总超时仍优先返回 FAILURE。该参数是 ROS 配置，不是 XML 端口。
 
-`Nav` 和 `NavAzimuth` 在行为树中被 halt 中断时，会在请求减速之前记录当时的实测位置。新增可选输出端口 `breakpoint_x/y/z` 和 `breakpoint_valid`，将端口映射到黑板即可保存。两个节点输出均为相对内部 Home 的标定坐标（米），可直接交给 `Nav` 返回断点。输出仅在中断时更新，成功、失败和重新启动不会清除断点；尚未中断时输出未初始化，应先在黑板初始化 `bp_valid=false`。没有有效定位或坐标非有限数时，仅将有效标志设为 false，不覆盖旧坐标。调用方必须检查有效标志后再返回。
+`Nav` 在行为树中被 halt 中断时，会在请求减速之前记录当时的实测位置。新增可选输出端口 `breakpoint_x/y/z` 和 `breakpoint_valid`，将端口映射到黑板即可保存。节点输出为相对内部 Home 的标定坐标（米），可直接交给 `Nav` 返回断点。输出仅在中断时更新，成功、失败和重新启动不会清除断点；尚未中断时输出未初始化，应先在黑板初始化 `bp_valid=false`。没有有效定位或坐标非有限数时，仅将有效标志设为 false，不覆盖旧坐标。调用方必须检查有效标志后再返回。
 
 ```xml
 <!-- 放在可被高优先级分支中断的导航分支中 -->
@@ -245,23 +242,7 @@ rosrun maxt_pkg maxt_test_node \
 
 断点保存在当前行为树黑板内，不跨进程重启保存；共用同一组黑板键时以最后一次中断为准，需要分别保留时请映射到不同键。记录后到返回前应保持内部 Home 和标定参数不变。此功能提供断点记录和返回目标，不自动改变行为树分支或恢复剩余航线。断点是触发中断时的位置，并非减速后的停止点；超时返回 FAILURE 不属于 halt 中断。
 
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Nav`、`BasePointAzimuthFix`、`NavAzimuth`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
-
-方位角固定航行使用 `BasePointAzimuthFix` 和 `NavAzimuth`。前者在一次 tick 内调用 `GetRawPose()`，将当前原始位置写入黑板；后者以该基点为原点，按照 `config/nav.yaml` 中的 `nav/azimuth_angle` 投影位移。角度单位为度，0° 沿原始 X 正向，90° 沿原始 Y 正向；`nav_n` 沿该方向，`nav_t` 正向为左侧，`nav_a` 为相对基点的 Z 增量，距离单位为米。每个目标都相对于保存的基点，不累计上一段位移，也不设置机头朝向。
-
-目标原始坐标为 `x = bp_x_raw + nav_n*cos(angle) - nav_t*sin(angle)`、`y = bp_y_raw + nav_n*sin(angle) + nav_t*cos(angle)`、`z = bp_z_raw + nav_a`。节点在 BT tick 中采样五次曲线，通过 `RAW_CTRL` 发布原始位置、速度、加速度；曲线结束后调用 `setPIDTarget(position, true)` 并切换 `PID_CTRL`。两个阶段均不应用 Home 偏移或标定旋转。曲线起点采用当前原始位置，起终点参考速度和加速度均为零；与已有 Nav 的连续参考重规划不同。速度、加速度、PID 配置仍使用 `nav/`，到达位置容差使用 `reach_check/position_pose_tolerance`。沿用 Nav 的 60 秒默认超时、末端按 `nav/hold_timeout`（默认 3 秒）强制成功及中断减速逻辑；尚未进行仿真飞行验证。
-
-例如，在完成连接和起飞后记录基点，再沿配置方向移动 2 m 并保持基点高度：
-
-```xml
-<Sequence>
-    <BasePointAzimuthFix bp_x_raw="{bp_x_raw}" bp_y_raw="{bp_y_raw}" bp_z_raw="{bp_z_raw}" />
-    <NavAzimuth nav_n="2" nav_t="0" nav_a="0"
-                   bp_x_raw="{bp_x_raw}" bp_y_raw="{bp_y_raw}" bp_z_raw="{bp_z_raw}"
-                   timeout="60" />
-</Sequence>
-```
-
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Nav`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
 
 #### 语音播报
 
@@ -463,7 +444,6 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | `Takeoff` | `target_alt(0.5)` | `home_raw_x`、`home_raw_y`、`home_raw_z`、`return_z` |
 | `Nav` | `x/y/z`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
 | `BasePointAzimuthFix` | 无 | `bp_x_raw/bp_y_raw/bp_z_raw` |
-| `NavAzimuth` | `nav_n/nav_t/nav_a`、`bp_x_raw/bp_y_raw/bp_z_raw`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
 | `WaitStep` | `wait_duration(1)` | 无 |
 | `Hover` | `hover_duration(1)` | 无 |
 | `Round` | `center_x/center_y/center_z`、`radius(0)`、`angular_speed(30)`、`total_angle(360)`、`tolerance(0.3)`、`timeout(60)`、`ramp_time(2)` | 无 |
@@ -591,13 +571,13 @@ mav.setPIDTarget(Eigen::Vector3d(tx, ty, tz));
 mav.setSetpointMode(maxt::SetpointMode::PID_CTRL);
 ```
 
-`setPIDTarget(position, true)` 使用原始 MAVROS local 坐标，不做 Home 偏移或标定旋转；默认世界坐标模式先逆向标定实测位置，发布前再正向旋转位置和速度。Nav、NavRaw、NavAzimuth 节点不再读取或校验 PID 增益，统一由 MavKit 管理。每次设置目标读取 `nav/pid_kp/ki/kd`（默认 1.0/0.05/0.0）并重置 PID；每轴速度输出限幅 ±0.5 m/s，误差积分累计值限幅 ±0.3。`loadPIDRaw()` 按 `heartbeat_rate` 更新 `pid_raw_target_`，保持默认 local 航向和零加速度设点。重新进入模式也会重置 PID 及计时，重复选择当前模式不会重置；减速期间的 PID_CTRL 请求不会中断 SLOW_DOWN，调用方需在减速完成后重新请求。
+`setPIDTarget(position, true)` 使用原始 MAVROS local 坐标，不做 Home 偏移或标定旋转；默认世界坐标模式先逆向标定实测位置，发布前再正向旋转位置和速度。Nav、NavRaw 节点不再读取或校验 PID 增益，统一由 MavKit 管理。每次设置目标读取 `nav/pid_kp/ki/kd`（默认 1.0/0.05/0.0）并重置 PID；每轴速度输出限幅 ±0.5 m/s，误差积分累计值限幅 ±0.3。`loadPIDRaw()` 按 `heartbeat_rate` 更新 `pid_raw_target_`，保持默认 local 航向和零加速度设点。重新进入模式也会重置 PID 及计时，重复选择当前模式不会重置；减速期间的 PID_CTRL 请求不会中断 SLOW_DOWN，调用方需在减速完成后重新请求。
 
 `setPIDYawTarget(position, yaw)` 用于 ReHeading：固定原始 local 位置，仅启用航向角速度 PID；速度和加速度字段被忽略。角速度限幅使用 `re_heading/yaw_rate_max`，按最短角差控制，连续展开测量角以避免 ±π 跳变。
 
 `setGlobalPIDTarget(curve, yaw_coefficients, yaw_duration, start)`：复制原平移/航向曲线及启动时间，按各自结束时间切换为水平测地误差 PID 和航向 PID。通过 `/mavros/setpoint_raw/global` 发布，保持原相对高度，不增加高度 PID。两条曲线均结束后才开始节点的末端超时计时。
 
-该模式持续纠偏，不自动判定成功或超时，由调用方检查到达条件后切换模式。不要在每个 BT tick 重复设置相同目标，否则会清除积分。Nav、NavRaw、NavAzimuth 和 ReHeading 的末端对齐均使用 PID_CTRL；节点只在进入末端阶段时设置一次目标，后续 tick 负责到达检查、超时及中断。Guidance 的图像误差控制不属于导航末端对齐，继续使用原有控制逻辑。
+该模式持续纠偏，不自动判定成功或超时，由调用方检查到达条件后切换模式。不要在每个 BT tick 重复设置相同目标，否则会清除积分。Nav、NavRaw 和 ReHeading 的末端对齐均使用 PID_CTRL；节点只在进入末端阶段时设置一次目标，后续 tick 负责到达检查、超时及中断。Guidance 的图像误差控制不属于导航末端对齐，继续使用原有控制逻辑。
 
 ### 新增行为树节点
 
@@ -636,7 +616,7 @@ mav.setSetpointMode(maxt::SetpointMode::PID_CTRL);
 </root>
 ```
 
-需要在导航中持续检查目标时，参考 `subtree/NavgeoDetectTree.xml` 中的检测与导航编排，检测成功会 halt 当前航段并在处理断点后继续巡航。普通 Sequence 子节点失败后不会执行其后的降落节点；需要返航、降落等失败处理时，应像协同任务一样显式编排。使用 ForceSuccess 包裹动作会改变上层看到的结果，应通过 `message` 或业务结果黑板键保留真实执行原因。
+普通 Sequence 子节点失败后不会执行其后的降落节点；需要返航、降落等失败处理时，应像协同任务一样显式编排。使用 ForceSuccess 包裹动作会改变上层看到的结果，应通过 `message` 或业务结果黑板键保留真实执行原因。
 
 修改视觉反馈协议时，保持 `.action`、感知服务端和 Guidance 客户端一致；更换小车服务端时，保留目标抢占、取消、反馈和最终 `succeed` 的约定。新增 YAML 参数需要明确加载命名空间，例如任务的 `nav/` 位于 `/maxt_test_node/nav/`，识别配置位于 `/aruco_center/`；在 launch 顶层加载同名参数不会自动成为节点私有参数。
 
@@ -665,7 +645,6 @@ rosrun maxt_pkg test_calibrate_tools
 
 ### 遍历引导子树
 
-- `TraverseRecoreTree.xml`：飞行期间持续检测，按 ID 累计目标观察位置并取平均。
 - `RollbackTargetTree.xml`：遍历结束后按距离从近到远返回记录点并伺服，跳过已完成目标。
 
 `TargetCheck` 对同一 ID 的有效检测消息逐条累计，将无人机原始本地位置 x/y/z 的算术平均写入 `target_local_poses`，累计次数写入 `target_local_pose_sample_counts`。同一消息不会因重复 tick 被重复计数，跨航段继续累计；不同 ID 独立统计。姿态和时间戳沿用最新有效样本，`target_pose` 输出与黑板中的平均位姿一致。过期、未定位、非有限位置及已完成目标的样本不参与平均；`record="false"` 仍只检查可见性。若要重置记录，应同时清空位姿和累计次数。这是观察位置的平均，不是目标坐标估计，单次观测仍只能保留该位置。

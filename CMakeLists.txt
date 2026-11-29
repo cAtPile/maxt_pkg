@@ -182,7 +182,6 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/nav/nav.cpp
   src/maxt_nodes/nav/nav_raw.cpp
   src/maxt_nodes/base_point_azimuth_fix.cpp
-  src/maxt_nodes/nav/nav_azimuth.cpp
 )
 
 if(MAXT_ENABLE_QR_SURVEY)

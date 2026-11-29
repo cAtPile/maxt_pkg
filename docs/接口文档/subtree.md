@@ -21,8 +21,5 @@
 
 | 子树 | 输入 | 输出与执行结果 |
 |---|---|---|
-| NavgeoDetectTree | 航段输入 | 同时执行方位导航和目标检测。到达时返回成功且 `result=complete`；先在 `/aruco_center/content` 检出目标时，中止导航并返回成功，写入 `result=found` 和 `detected_target_id`。调用方用断点有效标志判断能否恢复。失败时 `result=failed`。 |
 | GuidanceRecoveryTree | 断点、`detected_target_id`（待对准目标 ID）、`tracking_duration` | 返回断点，执行 Guidance 并写入 `guidance_message`，随后发送地理位姿并再次返回断点。断点无效、导航或对准失败均返回失败；发送位姿失败仍执行最后一次导航。 |
-| TraverseDetectTree | 航段输入、`tracking_duration` | 调用 NavgeoDetectTree。发现目标即执行 GuidanceRecoveryTree，恢复成功后重新执行同一航段，直到到达并写入 `result=complete`；检测导航或恢复失败则以 `result=failed` 退出。可映射 `guidance_message` 读取伺服结果。每次重新检测都会清空 `detected_target_id`，航段结束时该键可能为空。 |
-| TraverseRecoreTree | 航段输入 | 飞行中持续从 `/qr_center/content` 检测目标，记录观测后继续当前航段。`detected_target_id` 为本段最近记录的 ID，未检出时为空。平均观测位置保存在共享任务黑板 `target_local_poses`，可跨航段累积。到达时 `result=complete`，失败时为 `failed`。 |
 | RollbackTargetTree | `tracking_duration`；可选 `last_id_param`（string，保存末位目标 ID 的 ROS 参数名）；读取共享任务黑板的目标记录及已处理集合 `processed_qr` | 按执行开始时距无人机的三维距离由近到远回访待处理目标，可指定一个目标最后访问。逐个飞回记录位置并执行 Guidance；重新识别失败且消息为 `QR_NOT_VISIBLE` 时跳过该目标。无待处理目标或遍历结束时 `result=complete`，导航或其他伺服错误使其以 `failed` 退出。`detected_target_id`、`guidance_message`、`last_id` 分别为当前回访 ID、伺服结果、配置的末位 ID。 |
