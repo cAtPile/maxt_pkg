@@ -1,5 +1,6 @@
 <launch>
     <!-- 区域巡航与二维码采集仿真。 -->
+    <arg name="mission_file" default="sim_bousQr.xml" />
     <arg name="sim" default="true" />
     <arg name="run_detection" default="true" />
     <arg name="run_guidance" default="true" />
@@ -16,7 +17,7 @@
     </node>
 
     <include file="$(find maxt_pkg)/launch/mission.launch">
-        <arg name="bt_xml_path" value="$(find maxt_pkg)/config/mission/sim/sim_bousQr.xml" />
+        <arg name="bt_xml_path" value="$(find maxt_pkg)/config/mission/sim/$(arg mission_file)" />
         <arg name="sim" value="$(arg sim)" />
         <arg name="nav_config" value="$(arg nav_config)" />
         <arg name="run_fake_audio" value="$(arg run_fake_audio)" />

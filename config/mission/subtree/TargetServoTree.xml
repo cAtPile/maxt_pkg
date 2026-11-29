@@ -1,0 +1,10 @@
+<root>
+    <BehaviorTree ID="TargetServoTree">
+        <Sequence>
+            <TargetSelect target_id="{target_id}" TargetQr_x="{TargetQr_x}" TargetQr_y="{TargetQr_y}" />
+            <NavRaw x="{TargetQr_x}" y="{TargetQr_y}" z="{target_z}" />
+            <Guidance target_id="{target_id}" tracking_duration="0.0" message="{guidance_message}" />
+            <SendGeoPose />
+        </Sequence>
+    </BehaviorTree>
+</root>

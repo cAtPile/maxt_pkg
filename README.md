@@ -871,3 +871,13 @@ roslaunch maxt_pkg sim_navheading.launch
 启动识别后，向 `PatrolNavTree` 传入 MAVROS 原始本地坐标 `target_x/y/z`（米）。
 航行时 `QrCenterReciver` 按二维码 ID 累计收到消息时的飞机水平位置；航段结束时停止采集。
 同一任务的多个航段共享样本，执行 `<QrInfo/>` 可在 INFO 日志查看各 ID 的平均位置和样本数。
+
+### 单个二维码回访与视觉对准
+
+巡检完成后可调用 `TargetServoTree`。父树需 include `subtree/TargetServoTree.xml`（路径相对父树文件调整），并传入二维码字符串 ID 和 MAVROS 原始局部坐标系的绝对 Z（米）。例如：
+
+```xml
+<SubTreePlus ID="TargetServoTree" target_id="QR002" target_z="{return_z}" />
+```
+
+`TargetSelect` 从同一任务的 `QrCenterReciver` 记录中按 ID 查找，输出观测时飞机位置的平均 XY（`TargetQr_x`、`TargetQr_y`，double，米）。调用期间需保持二维码识别开启，并启用 qr_center 的 `run_guidance`。找到记录后，子树依次执行 NavRaw 回访、Guidance 对准同一码、SendGeoPose 上报对准时飞机的 GPS 定位。若缺少该码记录、导航失败或对准失败，子树返回 FAILURE，跳过上报。

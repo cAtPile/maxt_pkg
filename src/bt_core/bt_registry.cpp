@@ -1,5 +1,6 @@
 #include <maxt_pkg/maxt_nodes/qr_center_reciver.hpp>
 #include <maxt_pkg/maxt_nodes/qr_info.hpp>
+#include <maxt_pkg/maxt_nodes/target_select.hpp>
 #include <maxt_pkg/maxt_nodes/qr_detector_check.hpp>
 #include <maxt_pkg/maxt_core.hpp>
 #include <maxt_pkg/maxt_nodes/play_audio_node.hpp>
@@ -89,6 +90,10 @@ void MaxtCore::registerNodes() {
     factory_.registerBuilder<QrCenterReciver>("QrCenterReciver",
         [this, scan_records](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<QrCenterReciver>(name, config, nh_, *mav_, scan_records);
+        });
+    factory_.registerBuilder<TargetSelect>("TargetSelect",
+        [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<TargetSelect>(name, config, scan_records);
         });
     factory_.registerBuilder<QrInfo>("QrInfo",
         [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
