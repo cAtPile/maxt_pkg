@@ -5,12 +5,12 @@
         <Sequence>
             <!-- 经纬度单位为度。矩形边长、航带间距和相对高度单位为米。 -->
             <SetBlackboard output_key="work_alt" value="6.0" />
-            <SetBlackboard output_key="base_Longitude" value="8.5455939" />
-            <SetBlackboard output_key="base_Latitude" value="47.3977419" />
-            <SetBlackboard output_key="heading_yaw" value="0" />
-            <SetBlackboard output_key="coverage_step" value="6" />
-            <SetBlackboard output_key="lenth_n" value="30" />
-            <SetBlackboard output_key="lenth_e" value="30" />
+            <SetBlackboard output_key="base_Longitude" value="118.781678" />
+            <SetBlackboard output_key="base_Latitude" value="31.9398747" />
+            <SetBlackboard output_key="heading_yaw" value="85" />
+            <SetBlackboard output_key="coverage_step" value="3" />
+            <SetBlackboard output_key="lenth_n" value="12" />
+            <SetBlackboard output_key="lenth_e" value="12" />
 
             <ConnectCheck />
             <QrDetectorCheck qr_trigger="true" />

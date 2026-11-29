@@ -1,7 +1,8 @@
 <launch>
-    <!-- 二维码覆盖巡检试飞，默认复用外部 MAVROS 和相机。 -->
+    <!-- 二维码覆盖巡检试飞，默认启动实机 USB 相机。 -->
     <arg name="sim" default="false" />
     <arg name="run_uav" default="false" />
+    <arg name="run_usb_cam" default="$(eval not arg('sim'))" />
     <arg name="run_detection" default="true" />
     <arg name="run_guidance" default="true" />
     <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
@@ -9,6 +10,8 @@
     <arg name="run_fake_audio" default="false" />
     <arg name="bt_tick_rate" default="20.0" />
     <arg name="heartbeat_rate" default="20.0" />
+
+    <include if="$(arg run_usb_cam)" file="$(dirname)/usb_cam_hires.launch" />
 
     <node if="$(arg run_detection)" pkg="maxt_pkg" type="qr_center.py" name="qr_center" output="screen">
         <rosparam command="load" file="$(arg detection_config)" />
