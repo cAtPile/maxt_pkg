@@ -7,11 +7,8 @@ option(MAXT_ENABLE_QR_SURVEY "Build the QR stop-and-capture survey nodes" ON)
 if(MAXT_ENABLE_QR_SURVEY)
   set(MAXT_QR_CATKIN_COMPONENTS uav_qr_mission slicer_air_ground_msgs)
   set(MAXT_QR_SOURCES
-    src/maxt_nodes/qr_survey_setup.cpp
     src/maxt_nodes/qr_ugv_dispatch.cpp
     src/maxt_nodes/qr_capture.cpp
-    src/maxt_nodes/qr_finish.cpp
-    src/maxt_nodes/qr_hold.cpp
   )
 endif()
 
@@ -156,22 +153,13 @@ add_library(${PROJECT_NAME}
   src/maxt_mav/maxt_mav_con.cpp
   src/maxt_mav/maxt_mav_request.cpp
   src/maxt_nodes/guidance.cpp
-  src/maxt_nodes/ugv_cowork_node.cpp
-  src/maxt_nodes/capture_pose_node.cpp
   src/maxt_nodes/send_geo_pose_node.cpp
   ${MAXT_QR_SOURCES}
 
   src/maxt_nodes/takeoff.cpp
-  src/maxt_nodes/waitstep.cpp
   src/maxt_nodes/hover.cpp
   src/maxt_nodes/traverse_path_generator.cpp
-  src/maxt_nodes/polygon_coverage_wpg.cpp
   src/maxt_nodes/get_region_waypoint.cpp
-  src/maxt_nodes/found_check.cpp
-  src/maxt_nodes/target_check.cpp
-  src/maxt_nodes/recorded_targets.cpp
-  src/maxt_nodes/list_recorded_targets.cpp
-  src/maxt_nodes/round.cpp
   src/maxt_nodes/connect_check.cpp
 
   src/maxt_nodes/touch_down.cpp
@@ -182,7 +170,6 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/re_heading.cpp
   src/maxt_nodes/nav/map_to_local.cpp
   src/maxt_nodes/nav/nav_raw.cpp
-  src/maxt_nodes/base_point_azimuth_fix.cpp
 )
 
 if(MAXT_ENABLE_QR_SURVEY)
