@@ -23,7 +23,6 @@ private:
     ros::WallTime received_at_;
     bool valid_{false};
     ros::Publisher publisher_;
-    ros::Publisher message_publisher_;
     ros::Subscriber subscriber_;
 };
 

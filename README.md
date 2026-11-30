@@ -645,7 +645,7 @@ source devel/setup.bash
 
 目标黑名单 `processed_qr` 由 Guidance 在成功收尾时更新（再次返回断点前）。FoundCheck 只检查历史并输出目标 ID；仅发现、伺服失败、超时或中止均不会加入黑名单。`record="false"` 仍只检查可见性。
 
-导航中断处理在 Guidance 成功后执行 `SendGeoPose`，将新的 GPS 定位发布到 `QRCode_pose/Global_pose`，发送成功后再返回断点继续原航段。等待有效定位或接收端超过 10 秒时返回 FAILURE。
+地图巡检任务在 `Guidance` 成功后执行 `SendGeoPose`，向 `/QRCode_pose/servo_result` 发布一条 `maxt_pkg/QrServoResult`。消息包含二维码内容和最近的完整 GPS 定位。缺少二维码输入或有效定位时，节点返回 `FAILURE`。
 
 ## 经纬度导航子树 NavGeoTree
 
