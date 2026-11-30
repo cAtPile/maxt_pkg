@@ -228,6 +228,16 @@ rosrun maxt_pkg maxt_test_node \
              home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
 ```
 
+地图二维码巡检任务位于 `config/mission/test/MapbasedMission.xml`。任务在地图系生成往返航点，逐点转换到 local 系并同步采集二维码。默认区域从 `(5, -25)` 沿地图 +X 和 +Y 各延伸 50 m，航带间距为 3 m，相对起飞高度为 6 m。可在任务树顶部修改区域起点、边长、间距、高度和目标码。生成器以右侧为宽度正向，因此 `width_to_right=-50` 表示沿地图 +Y 延伸 50 m。
+
+巡检完成后，任务使用已记录的目标码位置执行伺服，默认目标码为 `QR002`。未找到目标码或巡检、伺服失败时，任务尝试返航降落，随后报告失败。使用 `launch/mission.launch` 时，将 `bt_xml_path` 指向该任务文件，并配套启动相机和启用 `run_guidance` 的 `qr_center.py`。
+
+使用以下命令同时启动 Gazebo、PX4 SITL、MAVROS、二维码识别与伺服服务，以及地图巡检行为树。行为树等待外部解锁后起飞。
+
+```bash
+roslaunch maxt_pkg sim_mapbased_mission.launch
+```
+
 当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Map2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
 
 #### 语音播报

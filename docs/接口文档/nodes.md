@@ -57,3 +57,13 @@
 | QrCapture | 有状态动作 | 在指定航点采集二维码观测 | `mission_id`（string）任务 ID；`waypoint_number`（int）航点编号 | — |
 | QrFinish | 有状态动作 | 汇总巡检结果并读取指定目标定位 | `mission_id, drop_target_id`（string）任务 ID、指定目标 ID | `latitude, longitude` 目标纬度、经度 |
 | QrHold | 有状态动作 | 保持当前位置 | `recover`（bool）是否允许短暂停留后恢复导航 | — |
+
+### TargetList
+
+同步动作节点，无输入端口。读取 ROS 参数 `/qr_center/target_id` 和 `/qr_center/report_id`，按配置顺序去重，只保留有巡检坐标记录的编号，再输出 `target_ids`（`std::vector<std::string>`，二维码编号列表）和 `target_num`（`int`，列表长度）。两个输出端口均需绑定黑板变量。缺少配置时返回 FAILURE。
+
+列表为空时输出零并返回 SUCCESS，TargetServoTree 跳过伺服循环。
+
+### TargetSelect
+
+每轮读取无人机当前原始局部 XY，在双向端口 `target_ids` 的剩余编号中选择水平距离最近的一项。距离相同时优先选择配置顺序靠前的编号。输出 `target_id` 和巡检均值坐标 `TargetQr_x/y`（米），并将剩余列表写回同一端口。子树先执行 NavRaw 和 Guidance。伺服成功后执行 SendGeoPose；回访未见当前码（`QR_NOT_VISIBLE`）时跳过坐标上报并继续下一个编号。导航、其他伺服错误或上报失败会结束循环。

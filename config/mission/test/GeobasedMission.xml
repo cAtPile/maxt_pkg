@@ -1,7 +1,7 @@
-<root main_tree_to_execute="BoustrophedonQrMission">
+<root main_tree_to_execute="GeobasedMission">
     <include path="../subtree/CoveragePatrolTree.xml" />
     <include path="../subtree/TargetServoTree.xml" />
-    <BehaviorTree ID="BoustrophedonQrMission">
+    <BehaviorTree ID="GeobasedMission">
         <Sequence>
             <!-- 经纬度单位为度。矩形边长、航带间距和相对高度单位为米。 -->
             <SetBlackboard output_key="work_alt" value="6.0" />
@@ -24,7 +24,7 @@
                                  lenth_n="{lenth_n}" lenth_e="{lenth_e}" coverage_step="{coverage_step}"
                                  heading_yaw="{heading_yaw}" target_hight="{work_alt}" home_raw_z="{home_raw_z}" />
                     <QrInfo />
-                    <SubTreePlus ID="TargetServoTree" target_id="QR002" target_z="{return_z}" />
+                    <SubTreePlus ID="TargetServoTree" target_z="{return_z}" />
                 </Sequence>
                 <SetBlackboard output_key="mission_result" value="failed" />
             </Fallback>

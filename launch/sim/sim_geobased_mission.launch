@@ -1,7 +1,7 @@
 <launch>
-    <!-- 二维码覆盖巡检试飞，默认复用外部 MAVROS 和相机。 -->
-    <arg name="sim" default="false" />
-    <arg name="run_uav" default="false" />
+    <!-- 区域巡航与二维码采集仿真。 -->
+    <arg name="mission_file" default="sim_GeobasedMission.xml" />
+    <arg name="sim" default="true" />
     <arg name="run_detection" default="true" />
     <arg name="run_guidance" default="true" />
     <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
@@ -12,13 +12,13 @@
 
     <node if="$(arg run_detection)" pkg="maxt_pkg" type="qr_center.py" name="qr_center" output="screen">
         <rosparam command="load" file="$(arg detection_config)" />
+        <remap from="/usb_cam/image_raw" to="/camera/image_raw" />
         <param name="run_guidance" value="$(arg run_guidance)" />
     </node>
 
     <include file="$(find maxt_pkg)/launch/mission.launch">
-        <arg name="bt_xml_path" value="$(find maxt_pkg)/config/mission/test/bousQr.xml" />
+        <arg name="bt_xml_path" value="$(find maxt_pkg)/config/mission/sim/$(arg mission_file)" />
         <arg name="sim" value="$(arg sim)" />
-        <arg name="run_uav" value="$(arg run_uav)" />
         <arg name="nav_config" value="$(arg nav_config)" />
         <arg name="run_fake_audio" value="$(arg run_fake_audio)" />
         <arg name="bt_tick_rate" value="$(arg bt_tick_rate)" />

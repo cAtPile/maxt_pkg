@@ -3,18 +3,20 @@
 #include <behaviortree_cpp_v3/action_node.h>
 #include <maxt_pkg/maxt_nodes/qr_scan_records.hpp>
 #include <memory>
+#include <maxt_pkg/mavkit/maxt_mav.hpp>
 
 namespace maxt {
 class TargetSelect : public BT::SyncActionNode {
 public:
     TargetSelect(const std::string& name, const BT::NodeConfiguration& config,
-                 std::shared_ptr<QrScanRecords> records)
-        : BT::SyncActionNode(name, config), records_(records) {}
+                 MavKit& mav, std::shared_ptr<QrScanRecords> records)
+        : BT::SyncActionNode(name, config), mav_(mav), records_(records) {}
 
     static BT::PortsList providedPorts();
     BT::NodeStatus tick() override;
 
 private:
+    MavKit& mav_;
     std::shared_ptr<QrScanRecords> records_;
 };
 }

@@ -140,6 +140,7 @@ add_library(${PROJECT_NAME}
   src/audio_caller.cpp
   src/maxt_nodes/qr_center_reciver.cpp
   src/maxt_nodes/qr_info.cpp
+  src/maxt_nodes/target_list.cpp
   src/maxt_nodes/target_select.cpp
   src/maxt_nodes/qr_detector_check.cpp
   src/maxt_nodes/play_audio.cpp
