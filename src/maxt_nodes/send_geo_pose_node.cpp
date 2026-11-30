@@ -1,5 +1,6 @@
 #include <maxt_pkg/maxt_nodes/send_geo_pose_node.hpp>
 #include <cmath>
+#include <std_msgs/String.h>
 
 namespace maxt {
 
@@ -7,12 +8,13 @@ SendGeoPoseNode::SendGeoPoseNode(const std::string& name,
                                const BT::NodeConfiguration& config, ros::NodeHandle& nh)
     : BT::SyncActionNode(name, config) {
     publisher_ = nh.advertise<sensor_msgs::NavSatFix>("/QRCode_pose/Global_pose", 10);
+    message_publisher_ = nh.advertise<std_msgs::String>("/QRCode_pose/msg", 10);
     subscriber_ = nh.subscribe("/mavros/global_position/global", 1,
                                &SendGeoPoseNode::onFix, this);
 }
 
 BT::PortsList SendGeoPoseNode::providedPorts() {
-    return {};
+    return {BT::InputPort<std::string>("msg")};
 }
 
 void SendGeoPoseNode::onFix(const sensor_msgs::NavSatFix::ConstPtr& message) {
@@ -37,6 +39,18 @@ BT::NodeStatus SendGeoPoseNode::tick() {
     }
     ROS_INFO("SendGeoPose: preparing to send latitude=%.9f longitude=%.9f",
              message.latitude, message.longitude);
+    if (message_publisher_.getNumSubscribers() > 0) {
+        auto payload = getInput<std::string>("msg");
+        if (payload) {
+            std_msgs::String qr_message;
+            qr_message.data = payload.value();
+            try {
+                message_publisher_.publish(qr_message);
+            } catch (const ros::Exception& error) {
+                ROS_WARN("SendGeoPose: failed to publish QR message: %s", error.what());
+            }
+        }
+    }
     if (publisher_.getNumSubscribers() == 0) {
         ROS_INFO("SendGeoPose: warning: no receiver connected, skipping send");
         return BT::NodeStatus::SUCCESS;

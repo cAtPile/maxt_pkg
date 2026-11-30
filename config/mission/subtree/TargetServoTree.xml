@@ -9,7 +9,7 @@
                     <Fallback>
                         <Sequence>
                             <Guidance target_id="{target_id}" tracking_duration="0.0" message="{guidance_message}" />
-                            <SendGeoPose />
+                            <SendGeoPose msg="{target_id}" />
                         </Sequence>
                         <!-- 回访未见当前码时结束本轮，继续处理剩余编号。 -->
                         <BlackboardCheckString value_A="{guidance_message}" value_B="QR_NOT_VISIBLE"

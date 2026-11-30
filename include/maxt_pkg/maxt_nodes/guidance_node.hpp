@@ -44,7 +44,7 @@ private:
     void sendGoal();
     
     BT::NodeStatus finish(BT::NodeStatus status, const std::string& message);
-    // 与 FoundCheck 共用任务根黑板，只有伺服成功才提交处理记录。
+    // 伺服成功后将处理记录提交到任务根黑板。
     BT::Blackboard::Ptr history_;
     ros::Publisher aligned_pub_;
     std::unique_ptr<Client> client_;
