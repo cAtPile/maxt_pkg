@@ -4,12 +4,12 @@
     <BehaviorTree ID="MapbasedMission">
         <Sequence>
             <!-- 地图 X 向前、Y 向左。坐标、边长、航带间距和相对高度均以米为单位。 -->
-            <SetBlackboard output_key="origin_map_x" value="5" />
-            <SetBlackboard output_key="origin_map_y" value="-25" />
-            <SetBlackboard output_key="length_map_x" value="50" />
-            <SetBlackboard output_key="width_to_right" value="-50" />
-            <SetBlackboard output_key="coverage_step" value="3" />
-            <SetBlackboard output_key="work_alt" value="6.0" />
+            <SetBlackboard output_key="origin_map_x" value="填写" />
+            <SetBlackboard output_key="origin_map_y" value="填写" />
+            <SetBlackboard output_key="length_map_x" value="填写" />
+            <SetBlackboard output_key="width_to_right" value="填写" />
+            <SetBlackboard output_key="coverage_step" value="填写" />
+            <SetBlackboard output_key="work_alt" value="填写" />
 
             <ConnectCheck />
             <QrDetectorCheck qr_trigger="true" />
