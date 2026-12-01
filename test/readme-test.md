@@ -13,8 +13,7 @@ test/
 │   ├── test_nav_node.cpp
 │   ├── test_touch_down_node.cpp
 │   ├── test_guidance_node.cpp
-│   ├── test_region_traverse.cpp
-│   └── test_ugv_cowork_tree.cpp
+│   └── test_region_traverse.cpp
 │
 ├── integration/                  # 真实 ROS 通信 + 模拟外部节点
 │   ├── test_mavkit_topics.cpp
@@ -26,15 +25,13 @@ test/
 ├── sitl/                         # PX4 + MAVROS + Gazebo
 │   ├── test_takeoff_land.py
 │   ├── test_navigation.py
-│   ├── test_visual_guidance.py
-│   └── test_ugv_cowork.py
+│   └── test_visual_guidance.py
 │
 ├── support/                      # 测试替身与公共工具
 │   ├── fake_vehicle.hpp          # 模拟状态、记录控制请求
 │   ├── fake_clock.hpp            # 手动推进时间
 │   ├── mock_mavros.py            # 模拟话题、服务与状态反馈
 │   ├── mock_guidance_server.py
-│   ├── mock_ugv_server.py
 │   └── assertions.hpp           # 坐标、设点、轨迹断言
 │
 ├── fixtures/                     # 小型、固定的测试输入

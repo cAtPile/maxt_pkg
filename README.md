@@ -1,6 +1,6 @@
 # Mavros eXtra function based on Behavior Tree
 
-`maxt_pkg` 是基于 ROS 1、MAVROS 和 BehaviorTree.CPP v3 的无人机任务编排包，支持基础飞行、航点导航、圆周运动、区域搜索、ArUco 视觉引导及空地协同。
+`maxt_pkg` 是基于 ROS 1、MAVROS 和 BehaviorTree.CPP v3 的无人机任务编排包，支持基础飞行、航点导航、圆周运动、区域搜索、ArUco 视觉引导及小车独立仿真。
 
 `MaxtCore` 加载 XML 并驱动行为树；`MavKit` 封装 MAVROS 状态、定位、设点发布、解锁及模式切换。Python 脚本提供相机采集、视觉反馈、小车轻量仿真和轨迹监视。Gazebo 原生插件负责移动靶标。
 
@@ -13,7 +13,7 @@
 | `config/mission/` | 行为树 XML |
 | `config/` | 导航、识别、靶标及小车 YAML 配置 |
 | `worlds/`、`models/` | Gazebo 场景与本地模型 |
-| `test/` | 空地协同行为树流程测试 |
+| `test/` | 行为树和任务工具测试 |
 
 ## 部署
 
@@ -183,7 +183,7 @@ rosrun maxt_pkg maxt_test_node \
 
 断点保存在当前行为树黑板内，不跨进程重启保存；共用同一组黑板键时以最后一次中断为准，需要分别保留时请映射到不同键。记录后到返回前应保持内部 Home 和标定参数不变。此功能提供断点记录和返回目标，不自动改变行为树分支或恢复剩余航线。断点是触发中断时的位置，并非减速后的停止点；超时返回 FAILURE 不属于 halt 中断。
 
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Nav`、`NavGeo`、`BasePointAzimuthFix`、`NavAzimuth`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Nav`、`NavGeo`、`BasePointAzimuthFix`、`NavAzimuth`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
 
 方位角固定航行使用 `BasePointAzimuthFix` 和 `NavAzimuth`。前者在一次 tick 内调用 `GetRawPose()`，将当前原始位置写入黑板；后者以该基点为原点，按照 `config/nav.yaml` 中的 `nav/azimuth_angle` 投影位移。角度单位为度，0° 沿原始 X 正向，90° 沿原始 Y 正向；`nav_n` 沿该方向，`nav_t` 正向为左侧，`nav_a` 为相对基点的 Z 增量，距离单位为米。每个目标都相对于保存的基点，不累计上一段位移，也不设置机头朝向。
 
@@ -418,7 +418,7 @@ maxt_pkg/
 ├── config/                         # ROS 参数 YAML
 ├── launch/                         # 参数加载与进程组合
 ├── script/                         # 感知、相机、小车和辅助工具
-└── test/ugv_cowork_tree_test.cpp     # 使用替身节点验证协同任务流程
+└── test/                           # 行为树和任务工具测试
 ```
 
 现有节点多数直接位于 `maxt_nodes/` 下，少量历史头文件没有对应的已注册实现。判断节点是否可用，应同时查看 [src/maxt_core.cpp](src/maxt_core.cpp) 的注册代码和 [CMakeLists.txt](CMakeLists.txt) 的编译源列表。
@@ -453,9 +453,9 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | Action 名称 | 定义与角色 | Goal | Result | Feedback |
 | --- | --- | --- | --- | --- |
 | `/guidance` | [Guidance.action](action/Guidance.action)；Guidance 为客户端，识别或模拟反馈节点为服务端 | `string target_id` | `string message` | `bool target_visible`、`float32 error_u/error_v` |
-| `/ugv_mover` | [ugv_mover.action](action/ugv_mover.action)；UgvCowork 或小车控制脚本为客户端，小车仿真为服务端 | `float32 target_x/target_y` | `bool succeed` | `uint8 state`：WAITING=0、STARTING=1、MOVING=2、REACHED=3 |
+| `/ugv_mover` | [ugv_mover.action](action/ugv_mover.action)；小车控制脚本为客户端，小车仿真为服务端 | `float32 target_x/target_y` | `bool succeed` | `uint8 state`：WAITING=0、STARTING=1、MOVING=2、REACHED=3 |
 
-视觉误差单位必须与控制增益、容差匹配，现有 ArUco 服务使用像素误差。小车目标是绝对 XY，单位为米，Action 定义约定为 MAVROS 本地 ENU；服务端不负责坐标转换。`UgvCowork` 可通过 `action_name` 更改小车服务名，Guidance 当前使用 `/guidance`。
+视觉误差单位必须与控制增益、容差匹配，现有 ArUco 服务使用像素误差。小车目标是绝对 XY，单位为米，Action 定义约定为 MAVROS 本地 ENU；服务端不负责坐标转换。Guidance 当前使用 `/guidance`。
 
 #### 行为树端口
 
@@ -479,7 +479,6 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | `TraversePathGenerator` | `origin_x/y`、`length_x/y`、`coverage_step` | `waypoints`、`waypoint_count` |
 | `GetRegionWaypoint` | `waypoints`、`index` | `x`、`y`、`next_index` |
 | `FoundCheck` | `topic(/aruco_center/is_found)` | 无 |
-| `UgvCowork` | `action_name(/ugv_mover)`、`timeout(60)`、`follow_drone(false)`、`update_period(0.2)`、`target_tolerance(0.2)`、`settle_time(1)` | `message` |
 
 以下参数与 Nav 参数统一存放在 `config/nav.yaml`，由所有行为树任务共用，不再作为 BT 端口。统一配置采用连接超时 60s、起飞超时 60s、上升速度 0.5m/s、下视相机开启、视觉比例增益 0.006；切换任务不会切换这些参数。未加载某个键时使用下表中的代码默认值。
 
@@ -502,7 +501,7 @@ roslaunch maxt_pkg mission.launch bt_xml_path:=/path/custom.xml nav_config:=/pat
 
 直接 `rosrun` 时，需要先通过 `rosparam load /path/params.yaml /maxt_test_node` 加载到正确的私有命名空间。快速任务脚本只生成 XML，起降和视觉控制参数在 `config/nav.yaml` 中调整。
 
-时间通常以秒、距离以米、速度以 m/s 表示；Round 的角速度和总角度分别使用 °/s、°，MavKit 的 yaw 使用弧度。Guidance 容差沿用反馈误差单位。不同节点的超时可能使用 ROS 时间或墙钟时间，例如 FoundCheck、CapturePose 和 UgvCowork 使用墙钟，Hover 使用 ROS 时间；新增节点应明确选择时钟，并考虑仿真暂停时的行为。
+时间通常以秒、距离以米、速度以 m/s 表示；Round 的角速度和总角度分别使用 °/s、°，MavKit 的 yaw 使用弧度。Guidance 容差沿用反馈误差单位。不同节点的超时可能使用 ROS 时间或墙钟时间，例如 FoundCheck 和 CapturePose 使用墙钟，Hover 使用 ROS 时间；新增节点应明确选择时钟，并考虑仿真暂停时的行为。
 
 黑板通过 `{键名}` 连接输入输出。`RegionWaypoints` 定义为 `std::vector<std::array<double, 2>>`，适合在节点间以强类型黑板值传递，不直接写成普通 XML 字符串。
 
@@ -516,7 +515,6 @@ roslaunch maxt_pkg mission.launch bt_xml_path:=/path/custom.xml nav_config:=/pat
 | `FoundCheckNode` | 继承 `BT::ConditionNode`，根据检测值与消息新鲜度返回 SUCCESS/FAILURE |
 | `TraversePathGeneratorNode`、`GetRegionWaypointNode` | 同步规划和航点读取，不直接控制飞行 |
 | `GuidanceNode` | 视觉 Action 客户端，根据反馈计算水平速度，管理等待、跟踪和完成状态 |
-| `UgvCoworkNode` | 小车 Action 客户端，支持单目标及持续跟随无人机模式 |
 | `QuinticCurve`、`CurveState` | 生成、采样三轴五次曲线，并保存参考位置/速度/加速度 |
 | `PIDController` | 提供增益设置、积分/输出限幅、状态复位及控制量计算 |
 | `CalibrateTools` | 根据参考方向计算 yaw 偏移，对 XY 位置、速度、加速度进行旋转 |
@@ -643,7 +641,7 @@ mav.setSetpointMode(maxt::SetpointMode::PID_CTRL);
 </root>
 ```
 
-需要在导航中持续检查目标时，参考 `subtree/NavgeoDetectTree.xml` 中的检测与导航编排，检测成功会 halt 当前航段并在处理断点后继续巡航。普通 Sequence 子节点失败后不会执行其后的降落节点；需要返航、降落等失败处理时，应像协同任务一样显式编排。使用 ForceSuccess 包裹动作会改变上层看到的结果，应通过 `message` 或业务结果黑板键保留真实执行原因。
+需要在导航中持续检查目标时，参考 `subtree/NavgeoDetectTree.xml` 中的检测与导航编排，检测成功会 halt 当前航段并在处理断点后继续巡航。普通 Sequence 子节点失败后不会执行其后的降落节点；需要返航、降落等失败处理时，应在行为树中显式编排。使用 ForceSuccess 包裹动作会改变上层看到的结果，应通过 `message` 或业务结果黑板键保留真实执行原因。
 
 修改视觉反馈协议时，保持 `.action`、感知服务端和 Guidance 客户端一致；更换小车服务端时，保留目标抢占、取消、反馈和最终 `succeed` 的约定。新增 YAML 参数需要明确加载命名空间，例如任务的 `nav/` 位于 `/maxt_test_node/nav/`，识别配置位于 `/aruco_center/`；在 launch 顶层加载同名参数不会自动成为节点私有参数。
 

@@ -46,8 +46,7 @@ maxt_pkg/
 │   ├── pkg_structor.md
 │   ├── todo.md
 │   ├── tui_plan.md
-│   ├── uav_audio_接入说明(1).md
-│   └── ugvCoworkNode_guide.md
+│   └── uav_audio_接入说明(1).md
 ├── include/                                     # C++ 头文件，声明飞控、导航和行为树接口
 │   └── maxt_pkg/
 │       ├── mavkit/                              # 飞控工具接口，涵盖位姿读取、控制与到点判断
@@ -78,7 +77,6 @@ maxt_pkg/
 │       │   ├── target_check_node.hpp
 │       │   ├── touch_down_node.hpp
 │       │   ├── traverse_path_generator_node.hpp
-│       │   ├── ugv_cowork_node.hpp
 │       │   └── waitstep_node.hpp
 │       ├── audio_caller.hpp
 │       ├── calibrate_tools.hpp
@@ -193,7 +191,6 @@ maxt_pkg/
 │   │   ├── target_check.cpp
 │   │   ├── touch_down.cpp
 │   │   ├── traverse_path_generator.cpp
-│   │   ├── ugv_cowork_node.cpp
 │   │   └── waitstep.cpp
 │   ├── sim/
 │   │   └── moving_target_plugin.cpp
@@ -211,8 +208,7 @@ maxt_pkg/
 │   ├── nav_breakpoint_tree_test.cpp
 │   ├── readme-test.md
 │   ├── rollback_target_tree_test.cpp
-│   ├── test_fast_mission.py
-│   └── ugv_cowork_tree_test.cpp
+│   └── test_fast_mission.py
 ├── worlds/                                      # Gazebo 场景，包含比赛场地、障碍物和跟踪测试环境
 │   ├── competition.world
 │   ├── obstacle_world.world

@@ -140,7 +140,6 @@ add_library(${PROJECT_NAME}
   src/maxt_mav/maxt_mav_con.cpp
   src/maxt_mav/maxt_mav_request.cpp
   src/maxt_nodes/guidance.cpp
-  src/maxt_nodes/ugv_cowork_node.cpp
   src/maxt_nodes/capture_pose_node.cpp
   src/maxt_nodes/send_geo_pose_node.cpp
 

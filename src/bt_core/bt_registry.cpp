@@ -3,7 +3,6 @@
 #include <maxt_pkg/maxt_nodes/traverse_path_generator_node.hpp>
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
-#include <maxt_pkg/maxt_nodes/ugv_cowork_node.hpp>
 #include <maxt_pkg/maxt_nodes/capture_pose_node.hpp>
 #include <maxt_pkg/maxt_nodes/send_geo_pose_node.hpp>
 
@@ -49,10 +48,6 @@ void MaxtCore::registerNodes() {
     factory_.registerBuilder<CapturePoseNode>("CapturePose",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<CapturePoseNode>(name, config, *mav_);
-        });
-    factory_.registerBuilder<UgvCoworkNode>("UgvCowork",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<UgvCoworkNode>(name, config, *mav_);
         });
     factory_.registerBuilder<FoundCheckNode>("FoundCheck",
         [this](const std::string& name, const BT::NodeConfiguration& config) {

@@ -35,7 +35,7 @@ def input_ports(source):
 
 class FastMissionPortsTest(unittest.TestCase):
     def test_input_names_and_defaults_match_nodes(self):
-        sources = {"waitstep": "waitstep", "takeoff": "takeoff", "nav": "nav",
+        sources = {"waitstep": "waitstep", "takeoff": "takeoff", "nav": "nav/nav",
                    "hover": "hover", "round": "round", "guidance": "guidance"}
         for name, tag, ports in mission.MISSIONS:
             with self.subTest(node=tag):
@@ -180,11 +180,11 @@ class MissionMonitorTest(unittest.TestCase):
         monitor.pose_at -= 3
         monitor.on_mission(SimpleNamespace(data=json.dumps({
             "state": "RUNNING", "stamp": time.time() - 5,
-            "active": [{"name": "Guidance", "uid": "12"}, {"name": "UgvCowork", "uid": "13"}]})))
+            "active": [{"name": "Guidance", "uid": "12"}, {"name": "TargetCheck", "uid": "13"}]})))
         lines = mission.monitor_lines(monitor.snapshot())
         self.assertIn("任务: 状态已过期", lines)
         self.assertIn("定位: 已过期", lines)
-        self.assertTrue(any("Guidance #12, UgvCowork #13" in line for line in lines))
+        self.assertTrue(any("Guidance #12, TargetCheck #13" in line for line in lines))
         monitor.on_mission(SimpleNamespace(data='{"state": "SUCCESS"}'))
         self.assertIn("任务: SUCCESS", mission.monitor_lines(monitor.snapshot()))
         monitor.on_mission(SimpleNamespace(data='{"active": 1}'))
