@@ -13,7 +13,6 @@
 | `config/mission/` | 行为树 XML |
 | `config/` | 导航、识别、靶标及小车 YAML 配置 |
 | `worlds/`、`models/` | Gazebo 场景与本地模型 |
-| `test/` | 行为树和任务工具测试 |
 
 ## 部署
 
@@ -102,54 +101,6 @@ PX4 的具体版本未在本仓库锁定；本包不包含 PX4 源码或 SITL �
 ## 使用方法
 
 ### nodes
-
-#### 快速任务编排：fast_mission.py
-
-无需启动 ROS，即可用 Python 3 交互式生成顺序行为树：
-
-```bash
-python3 script/fast_mission/fast_mission.py
-# 编译并加载工作空间后也可运行：
-rosrun maxt_pkg fast_mission.py
-```
-
-添加 `--tui` 可启动终端界面，无需第三方 Python 依赖，支持 SSH 终端，界面随窗口尺寸自动调整：
-
-```bash
-python3 script/fast_mission/fast_mission.py --tui
-# 或：rosrun maxt_pkg fast_mission.py --tui
-```
-
-界面采用 Claude 陶橙色主题和 VS Code 式工作区：左侧任务库选择 `takeoff/nav/hover` 等任务，中间展示编排序列，右侧显示运行监看，下方参数输入框用于填写具体参数，底栏说明快捷键。支持 256 色的终端使用橙色与深灰背景，低色或无色终端自动降级。窗口较小时自动切换单栏，Tab 在任务库、编排序列和监看之间切换，`m` 直接切换到监看，列表随选中项滚动。
-
-上下键选择任务，Enter 添加或编辑；编排序列中 `d` 删除、`J/K` 下移或上移。参数输入框支持左右键移动光标、Backspace/Delete 删除、Ctrl+U 清空；Enter/Tab 确认当前参数并进入下一项，最后一项确认后提交任务，↑ 返回上一项，Esc 放弃本次编辑。`p` 在中央面板预览 XML，`s` 覆盖保存，`q` 退出。保存后可以继续编辑，每次启动从空序列开始，退出丢弃尚未保存的编辑；连接检查与降落固定在序列首尾。
-
-TUI 默认后台连接 ROS 进行只读监看，未加载 ROS 或 master 尚未启动时仍可编排；使用 `--offline` 完全关闭连接。右栏订阅 `/mavros/local_position/pose` 展示 XYZ（m）、偏航角（deg）及消息坐标系，坐标来自 MAVROS 本地 ENU，未应用 MavKit 的工程坐标标定。数据超过 2 秒没有更新会标记过期。通过 `--pose-topic` 和 `--task-topic` 可指定其他定位或任务状态话题。
-
-当前任务来自执行器发布的 `/maxt_test_node/mission_status`（`std_msgs/String`，JSON），包含 `state`、`xml_path`、墙钟 `stamp`，以及可选的 `active` 节点数组（`uid/name/type`）；没有运行节点时省略 `active`。支持显示并行运行的多个动作，与编辑器选中项分别显示。需要重新编译并加载工作空间后，执行器才会发布该话题；旧执行器没有此话题时显示“等待状态”。TUI 保留本次连接期间收到的最终状态，执行器退出后再打开界面无法恢复上一次结果。此侧栏为后续完整任务监看器预留，当前不提供任务控制或历史回放。
-
-按编号添加 `takeoff`、`nav`、`hover` 或 `guidance`，逐项输入端口参数，回车使用显示的默认值。可重复添加同一任务；`u` 撤销最后一项，`q` 或 Ctrl+C / Ctrl+D 退出且不保存。距离单位为米、时间为秒；`guidance` 的误差容差使用像素。
-
-生成器按当前 `providedPorts()` 填写任务输入，命令行和 TUI 共用同一份端口定义：
-
-| 任务 | 可填写的 XML 输入端口 |
-| --- | --- |
-| `takeoff` | `target_alt` |
-| `nav` | `x`、`y`、`z`、`timeout` |
-| `hover` | `hover_duration` |
-| `guidance` | `target_id`、`timeout`、`tracking_duration`（0 表示仅对齐） |
-
-`Takeoff` 的上升速度及超时、`ConnectCheck` 的超时、`TouchDown` 的全部控制参数，以及 `Guidance` 的 `tolerance/downward_camera/kp` 从 `config/nav.yaml` 对应模块读取，不再作为这些节点的 XML 属性生成。`Nav` 和 `Guidance` 的任务 `timeout` 仍是 BT 输入端口。`Guidance.message` 为输出端口，当前生成器不要求填写。运行 `python3 -B -m unittest discover -s test -p 'test_fast_mission.py'` 可检查生成器定义、端口默认值和 XML 是否与节点源码一致。
-
-输入 `0` 后覆盖包内 `config/mission/fast_mission.xml`，树名固定为 `FastMission`。脚本始终保留首项 `<ConnectCheck />` 和末项 `<TouchDown />`，中间按添加顺序生成 XML。脚本只生成文件；执行任务使用：
-
-```bash
-roslaunch maxt_pkg mission.launch bt_xml_path:="$(rospack find maxt_pkg)/config/mission/fast_mission.xml"
-```
-
-通用入口自动加载 `config/nav.yaml`；快速编排器生成的 XML 可通过 `bt_xml_path` 显式执行。
-
-该顺序树中，前面的任务失败会使整棵树失败，后续降落节点也不会执行。
 
 下面的命令均在已加载工作空间的终端执行。`rosrun` 不会自动加载 launch 中的 YAML，也不会启动依赖节点。
 
@@ -415,8 +366,7 @@ maxt_pkg/
 ├── config/mission/                 # 任务编排 XML
 ├── config/                         # ROS 参数 YAML
 ├── launch/                         # 参数加载与进程组合
-├── script/                         # 感知、相机、小车和辅助工具
-└── test/                           # 行为树和任务工具测试
+└── script/                         # 感知、相机、小车和辅助工具
 ```
 
 现有节点多数直接位于 `maxt_nodes/` 下，少量历史头文件没有对应的已注册实现。判断节点是否可用，应同时查看 [src/maxt_core.cpp](src/maxt_core.cpp) 的注册代码和 [CMakeLists.txt](CMakeLists.txt) 的编译源列表。
@@ -429,7 +379,7 @@ maxt_pkg/
 
 | 接口 | 类型 | 方向与用途 |
 | --- | --- | --- |
-| `/maxt_test_node/mission_status` | `std_msgs/String`（JSON） | 执行器发布任务状态和运行节点，快速编排 TUI 订阅；节点重命名或使用其他命名空间时需相应修改 `--task-topic` |
+| `/maxt_test_node/mission_status` | `std_msgs/String`（JSON） | 执行器发布任务状态、XML 路径、时间戳和当前运行的节点 |
 | `/mavros/state` | `mavros_msgs/State` | MavKit 订阅连接、解锁和飞行模式 |
 | `/mavros/extended_state` | `mavros_msgs/ExtendedState` | MavKit 订阅接地状态 |
 | `/mavros/local_position/pose` | `geometry_msgs/PoseStamped` | MavKit 订阅定位 |
@@ -495,7 +445,7 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 roslaunch maxt_pkg mission.launch bt_xml_path:=/path/custom.xml nav_config:=/path/params.yaml
 ```
 
-直接 `rosrun` 时，需要先通过 `rosparam load /path/params.yaml /maxt_test_node` 加载到正确的私有命名空间。快速任务脚本只生成 XML，起降和视觉控制参数在 `config/nav.yaml` 中调整。
+直接 `rosrun` 时，需要先通过 `rosparam load /path/params.yaml /maxt_test_node` 加载到正确的私有命名空间。起降和视觉控制参数在 `config/nav.yaml` 中调整。
 
 时间通常以秒、距离以米、速度以 m/s 表示；MavKit 的 yaw 使用弧度。Guidance 容差沿用反馈误差单位。不同节点的超时可能使用 ROS 时间或墙钟时间，例如 FoundCheck 和 CapturePose 使用墙钟，Hover 使用 ROS 时间；新增节点应明确选择时钟，并考虑仿真暂停时的行为。
 
@@ -651,18 +601,7 @@ catkin_make --pkg maxt_pkg
 source devel/setup.bash
 ```
 
-飞行相关修改应在仿真中检查轨迹、视觉反馈、超时和中断后的设点行为。旧任务 XML 对应的流程测试已从 CMake 注册中移除。
-
-标定工具单元测试无需启动 ROS master，覆盖默认变换、标定更新、XY 旋转方向、
-消息字段转换及保留字段。`untransRaw(PositionTarget&)` 当前只逆变换位置和速度，
-不会逆变换加速度；测试按此接口行为验证。
-
-```bash
-cd ~/catkin_ws
-catkin_make --pkg maxt_pkg -DCATKIN_ENABLE_TESTING=ON --make-args test_calibrate_tools
-source devel/setup.bash
-rosrun maxt_pkg test_calibrate_tools
-```
+飞行相关修改应在仿真中检查轨迹、视觉反馈、超时和中断后的设点行为。
 
 ### 遍历引导子树
 

@@ -45,7 +45,6 @@ maxt_pkg/
 │   ├── new_timer_guide.md
 │   ├── pkg_structor.md
 │   ├── todo.md
-│   ├── tui_plan.md
 │   └── uav_audio_接入说明(1).md
 ├── include/                                     # C++ 头文件，声明飞控、导航和行为树接口
 │   └── maxt_pkg/
@@ -137,10 +136,6 @@ maxt_pkg/
 │   ├── __pycache__/                             # Python 自动生成的字节码缓存
 │   │   ├── aruco_center.cpython-38.pyc
 │   │   └── ugv_sim.cpython-38.pyc
-│   ├── fast_mission/
-│   │   ├── __pycache__/                         # Python 自动生成的字节码缓存
-│   │   │   └── fast_mission.cpython-38.pyc
-│   │   └── fast_mission.py
 │   ├── tools/                                   # 速度与平面轨迹监测脚本
 │   │   ├── xvel_monitor.py
 │   │   └── xytraj_monitor.py
@@ -194,17 +189,6 @@ maxt_pkg/
 │   └── maxt_core.cpp
 ├── srv/                                         # ROS 服务接口定义
 │   └── PlayAudio.srv                            # 音频播放服务的请求与响应格式
-├── test/                                        # 任务行为树、轨迹算法和脚本测试
-│   ├── __pycache__/                             # Python 自动生成的字节码缓存
-│   │   └── test_fast_mission.cpython-38.pyc
-│   ├── unit/                                    # 标定工具与轨迹曲线的单元测试
-│   │   ├── test_calibrate_tools.cpp
-│   │   ├── test_global_nav_curve.cpp
-│   │   └── test_stop_curve.cpp
-│   ├── nav_breakpoint_tree_test.cpp
-│   ├── readme-test.md
-│   ├── rollback_target_tree_test.cpp
-│   └── test_fast_mission.py
 ├── worlds/                                      # Gazebo 场景，包含比赛场地、障碍物和跟踪测试环境
 │   ├── competition.world
 │   ├── obstacle_world.world
