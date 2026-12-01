@@ -35,8 +35,8 @@ def input_ports(source):
 
 class FastMissionPortsTest(unittest.TestCase):
     def test_input_names_and_defaults_match_nodes(self):
-        sources = {"waitstep": "waitstep", "takeoff": "takeoff", "nav": "nav/nav",
-                   "hover": "hover", "round": "round", "guidance": "guidance"}
+        sources = {"takeoff": "takeoff", "nav": "nav/nav",
+                   "hover": "hover", "guidance": "guidance"}
         for name, tag, ports in mission.MISSIONS:
             with self.subTest(node=tag):
                 actual = input_ports((PACKAGE / "src/maxt_nodes" /

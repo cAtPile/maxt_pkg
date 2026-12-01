@@ -23,12 +23,6 @@ MISSIONS = (
         ("x", None), ("y", None), ("z", None),
         ("timeout", "60.0"))),
     ("hover", "Hover", (("hover_duration", "1.0"),)),
-    ("waitstep", "WaitStep", (("wait_duration", "1.0"),)),
-    ("round", "Round", (
-        ("center_x", None), ("center_y", None), ("center_z", None),
-        ("radius", "0.0"), ("angular_speed", "30.0"),
-        ("total_angle", "360.0"), ("tolerance", "0.3"),
-        ("timeout", "60.0"), ("ramp_time", "2.0"))),
     ("guidance", "Guidance", (
         ("target_id", None), ("timeout", "30.0"),
         ("tracking_duration", "0.0"))),
@@ -40,8 +34,6 @@ MISSION_HINTS = {
     "Takeoff": "持续等待外部解锁；ROS 配置 takeoff/: ascent_speed、timeout（解锁后）；此处仅填写起飞高度。",
     "Nav": "目标、timeout 填写在 XML；到达容差见 reach_check/position_pose_tolerance，速度、加速度、PID 配置见 nav/。",
     "Hover": "hover_duration 为悬停时长，单位 s。",
-    "WaitStep": "wait_duration 为等待时长，单位 s。",
-    "Round": "圆心、半径、角速度、总角度、容差、超时及 ramp_time 均为 XML 端口。",
     "Guidance": "ROS 配置 guidance/: tolerance、downward_camera、kp；时长填在 XML。",
 }
 
@@ -57,10 +49,6 @@ PORT_LABELS = {
     "timeout": "timeout (s)",
     "tracking_duration": "tracking_duration (s, 0=仅对齐)",
     "hover_duration": "hover_duration (s)",
-    "wait_duration": "wait_duration (s)",
-    "angular_speed": "angular_speed (deg/s)",
-    "total_angle": "total_angle (deg)",
-    "ramp_time": "ramp_time (s)",
 }
 
 
@@ -662,7 +650,7 @@ def main():
     tasks = []
     print("快速 BT XML 任务编排器（距离 m，时间 s，角度 °）")
     print("参数回车使用默认值；Ctrl+C / Ctrl+D 退出且不保存。")
-    print("起降速度与超时、视觉控制参数见 config/nav.yaml；Nav/Round/Guidance 的任务超时仍在 XML 中填写。")
+    print("起降速度与超时、视觉控制参数见 config/nav.yaml；Nav/Guidance 的任务超时仍在 XML 中填写。")
     while True:
         print("\nmission list:")
         for index, (name, _, _) in enumerate(MISSIONS, 1):

@@ -17,7 +17,6 @@
 | [NavAvoide](../../src/maxt_nodes/nav/nav_avoide.cpp) | `x` (double)<br>`y` (double)<br>`z` (double)<br>`timeout` (double = `60.0`)<br>`tolerance` (double = `0.1`) | 无 | 通过避障规划器飞往 MAVROS 本地坐标目标，按终点距离容差判断到达。 |
 | [ReHeading](../../src/maxt_nodes/re_heading.cpp) | `timeout` (double = `60.0`) | 无 | 在当前位置调整机头，使航向对齐 nav/azimuth_angle。 |
 | [Hover](../../src/maxt_nodes/hover.cpp) | `hover_duration` (double = `1.0`) | 无 | 在当前位置悬停指定时长。 |
-| [Round](../../src/maxt_nodes/round.cpp) | `center_x` (double)<br>`center_y` (double)<br>`center_z` (double)<br>`radius` (double = `0.0`)<br>`angular_speed` (double = `30.0`)<br>`total_angle` (double = `360.0`)<br>`tolerance` (double = `0.3`)<br>`timeout` (double = `60.0`)<br>`ramp_time` (double = `2.0`) | 无 | 绕指定圆心飞行给定角度。半径为 0 时按当前位置计算，角速度单位为度/秒。 |
 | [TouchDown](../../src/maxt_nodes/touch_down.cpp) | 无 | 无 | 控制无人机下降，确认着陆后上锁。 |
 
 ## 基点、位姿与航点
@@ -45,4 +44,3 @@
 | 节点 | 输入（Input） | 输出（Output） | 功能概述 |
 | --- | --- | --- | --- |
 | [PlayAudio](../../src/maxt_nodes/play_audio.cpp) | `filename` (string) | 无 | 请求播放 filename 指定的 WAV 文件。 |
-| [WaitStep](../../src/maxt_nodes/waitstep.cpp) | `wait_duration` (double = `1.0`) | 无 | 按 ROS 时间等待指定时长。 |

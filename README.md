@@ -1,6 +1,6 @@
 # Mavros eXtra function based on Behavior Tree
 
-`maxt_pkg` 是基于 ROS 1、MAVROS 和 BehaviorTree.CPP v3 的无人机任务编排包，支持基础飞行、航点导航、圆周运动、区域搜索、ArUco 视觉引导及小车独立仿真。
+`maxt_pkg` 是基于 ROS 1、MAVROS 和 BehaviorTree.CPP v3 的无人机任务编排包，支持基础飞行、航点导航、区域搜索、ArUco 视觉引导及小车独立仿真。
 
 `MaxtCore` 加载 XML 并驱动行为树；`MavKit` 封装 MAVROS 状态、定位、设点发布、解锁及模式切换。Python 脚本提供相机采集、视觉反馈、小车轻量仿真和轨迹监视。Gazebo 原生插件负责移动靶标。
 
@@ -128,7 +128,7 @@ TUI 默认后台连接 ROS 进行只读监看，未加载 ROS 或 master 尚未�
 
 当前任务来自执行器发布的 `/maxt_test_node/mission_status`（`std_msgs/String`，JSON），包含 `state`、`xml_path`、墙钟 `stamp`，以及可选的 `active` 节点数组（`uid/name/type`）；没有运行节点时省略 `active`。支持显示并行运行的多个动作，与编辑器选中项分别显示。需要重新编译并加载工作空间后，执行器才会发布该话题；旧执行器没有此话题时显示“等待状态”。TUI 保留本次连接期间收到的最终状态，执行器退出后再打开界面无法恢复上一次结果。此侧栏为后续完整任务监看器预留，当前不提供任务控制或历史回放。
 
-按编号添加 `takeoff`、`nav`、`hover`、`waitstep`、`round` 或 `guidance`，逐项输入端口参数，回车使用显示的默认值。可重复添加同一任务；`u` 撤销最后一项，`q` 或 Ctrl+C / Ctrl+D 退出且不保存。距离单位为米、时间为秒，圆周角度为度；`guidance` 的误差容差使用像素。
+按编号添加 `takeoff`、`nav`、`hover` 或 `guidance`，逐项输入端口参数，回车使用显示的默认值。可重复添加同一任务；`u` 撤销最后一项，`q` 或 Ctrl+C / Ctrl+D 退出且不保存。距离单位为米、时间为秒；`guidance` 的误差容差使用像素。
 
 生成器按当前 `providedPorts()` 填写任务输入，命令行和 TUI 共用同一份端口定义：
 
@@ -137,11 +137,9 @@ TUI 默认后台连接 ROS 进行只读监看，未加载 ROS 或 master 尚未�
 | `takeoff` | `target_alt` |
 | `nav` | `x`、`y`、`z`、`timeout` |
 | `hover` | `hover_duration` |
-| `waitstep` | `wait_duration` |
-| `round` | `center_x/y/z`、`radius`、`angular_speed`、`total_angle`、`tolerance`、`timeout`、`ramp_time` |
 | `guidance` | `target_id`、`timeout`、`tracking_duration`（0 表示仅对齐） |
 
-`Takeoff` 的上升速度及超时、`ConnectCheck` 的超时、`TouchDown` 的全部控制参数，以及 `Guidance` 的 `tolerance/downward_camera/kp` 从 `config/nav.yaml` 对应模块读取，不再作为这些节点的 XML 属性生成。`Nav`、`Round` 和 `Guidance` 的任务 `timeout` 仍是 BT 输入端口。`Guidance.message` 为输出端口，当前生成器不要求填写。运行 `python3 -B -m unittest discover -s test -p 'test_fast_mission.py'` 可检查生成器定义、端口默认值和 XML 是否与节点源码一致。
+`Takeoff` 的上升速度及超时、`ConnectCheck` 的超时、`TouchDown` 的全部控制参数，以及 `Guidance` 的 `tolerance/downward_camera/kp` 从 `config/nav.yaml` 对应模块读取，不再作为这些节点的 XML 属性生成。`Nav` 和 `Guidance` 的任务 `timeout` 仍是 BT 输入端口。`Guidance.message` 为输出端口，当前生成器不要求填写。运行 `python3 -B -m unittest discover -s test -p 'test_fast_mission.py'` 可检查生成器定义、端口默认值和 XML 是否与节点源码一致。
 
 输入 `0` 后覆盖包内 `config/mission/fast_mission.xml`，树名固定为 `FastMission`。脚本始终保留首项 `<ConnectCheck />` 和末项 `<TouchDown />`，中间按添加顺序生成 XML。脚本只生成文件；执行任务使用：
 
@@ -183,7 +181,7 @@ rosrun maxt_pkg maxt_test_node \
 
 断点保存在当前行为树黑板内，不跨进程重启保存；共用同一组黑板键时以最后一次中断为准，需要分别保留时请映射到不同键。记录后到返回前应保持内部 Home 和标定参数不变。此功能提供断点记录和返回目标，不自动改变行为树分支或恢复剩余航线。断点是触发中断时的位置，并非减速后的停止点；超时返回 FAILURE 不属于 halt 中断。
 
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Nav`、`NavGeo`、`BasePointAzimuthFix`、`NavAzimuth`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Nav`、`NavGeo`、`BasePointAzimuthFix`、`NavAzimuth`、`Hover`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
 
 方位角固定航行使用 `BasePointAzimuthFix` 和 `NavAzimuth`。前者在一次 tick 内调用 `GetRawPose()`，将当前原始位置写入黑板；后者以该基点为原点，按照 `config/nav.yaml` 中的 `nav/azimuth_angle` 投影位移。角度单位为度，0° 沿原始 X 正向，90° 沿原始 Y 正向；`nav_n` 沿该方向，`nav_t` 正向为左侧，`nav_a` 为相对基点的 Z 增量，距离单位为米。每个目标都相对于保存的基点，不累计上一段位移，也不设置机头朝向。
 
@@ -471,9 +469,7 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | `Nav` | `x/y/z`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
 | `BasePointAzimuthFix` | 无 | `bp_x_raw/bp_y_raw/bp_z_raw` |
 | `NavAzimuth` | `nav_n/nav_t/nav_a`、`bp_x_raw/bp_y_raw/bp_z_raw`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
-| `WaitStep` | `wait_duration(1)` | 无 |
 | `Hover` | `hover_duration(1)` | 无 |
-| `Round` | `center_x/center_y/center_z`、`radius(0)`、`angular_speed(30)`、`total_angle(360)`、`tolerance(0.3)`、`timeout(60)`、`ramp_time(2)` | 无 |
 | `TouchDown` | 无 | 无 |
 | `Guidance` | `target_id`、`timeout(30)`、`tracking_duration(0)` | `message` |
 | `TraversePathGenerator` | `origin_x/y`、`length_x/y`、`coverage_step` | `waypoints`、`waypoint_count` |
@@ -501,7 +497,7 @@ roslaunch maxt_pkg mission.launch bt_xml_path:=/path/custom.xml nav_config:=/pat
 
 直接 `rosrun` 时，需要先通过 `rosparam load /path/params.yaml /maxt_test_node` 加载到正确的私有命名空间。快速任务脚本只生成 XML，起降和视觉控制参数在 `config/nav.yaml` 中调整。
 
-时间通常以秒、距离以米、速度以 m/s 表示；Round 的角速度和总角度分别使用 °/s、°，MavKit 的 yaw 使用弧度。Guidance 容差沿用反馈误差单位。不同节点的超时可能使用 ROS 时间或墙钟时间，例如 FoundCheck 和 CapturePose 使用墙钟，Hover 使用 ROS 时间；新增节点应明确选择时钟，并考虑仿真暂停时的行为。
+时间通常以秒、距离以米、速度以 m/s 表示；MavKit 的 yaw 使用弧度。Guidance 容差沿用反馈误差单位。不同节点的超时可能使用 ROS 时间或墙钟时间，例如 FoundCheck 和 CapturePose 使用墙钟，Hover 使用 ROS 时间；新增节点应明确选择时钟，并考虑仿真暂停时的行为。
 
 黑板通过 `{键名}` 连接输入输出。`RegionWaypoints` 定义为 `std::vector<std::array<double, 2>>`，适合在节点间以强类型黑板值传递，不直接写成普通 XML 字符串。
 

@@ -8,9 +8,7 @@
 
 #include <maxt_pkg/maxt_nodes/takeoff_node.hpp>
 
-#include <maxt_pkg/maxt_nodes/waitstep_node.hpp>
 #include <maxt_pkg/maxt_nodes/hover_node.hpp>
-#include <maxt_pkg/maxt_nodes/round_node.hpp>
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
 #include <maxt_pkg/maxt_nodes/touch_down_node.hpp>
 
@@ -99,19 +97,9 @@ void MaxtCore::registerNodes() {
             return std::make_unique<NavRawNode>(name, config, *mav_, nh_);
         });
 
-    factory_.registerBuilder<WaitStepNode>("WaitStep",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<WaitStepNode>(name, config, *mav_);
-        });
-
     factory_.registerBuilder<HoverNode>("Hover",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<HoverNode>(name, config, *mav_);
-        });
-
-    factory_.registerBuilder<RoundNode>("Round", 
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<RoundNode>(name, config, *mav_);
         });
 
     // 注册连接检查节点

@@ -144,7 +144,6 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/send_geo_pose_node.cpp
 
   src/maxt_nodes/takeoff.cpp
-  src/maxt_nodes/waitstep.cpp
   src/maxt_nodes/hover.cpp
   src/maxt_nodes/traverse_path_generator.cpp
   src/maxt_nodes/get_region_waypoint.cpp
@@ -152,7 +151,6 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/target_check.cpp
   src/maxt_nodes/recorded_targets.cpp
   src/maxt_nodes/list_recorded_targets.cpp
-  src/maxt_nodes/round.cpp
   src/maxt_nodes/connect_check.cpp
 
   src/maxt_nodes/touch_down.cpp

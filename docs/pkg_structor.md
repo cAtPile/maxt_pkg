@@ -71,13 +71,11 @@ maxt_pkg/
 │       │   ├── re_heading_node.hpp
 │       │   ├── recorded_targets_node.hpp
 │       │   ├── region_waypoints.hpp
-│       │   ├── round_node.hpp
 │       │   ├── send_geo_pose_node.hpp
 │       │   ├── takeoff_node.hpp
 │       │   ├── target_check_node.hpp
 │       │   ├── touch_down_node.hpp
-│       │   ├── traverse_path_generator_node.hpp
-│       │   └── waitstep_node.hpp
+│       │   └── traverse_path_generator_node.hpp
 │       ├── audio_caller.hpp
 │       ├── calibrate_tools.hpp
 │       ├── global_nav_curve.hpp
@@ -185,13 +183,11 @@ maxt_pkg/
 │   │   ├── play_audio.cpp
 │   │   ├── re_heading.cpp
 │   │   ├── recorded_targets.cpp
-│   │   ├── round.cpp
 │   │   ├── send_geo_pose_node.cpp
 │   │   ├── takeoff.cpp
 │   │   ├── target_check.cpp
 │   │   ├── touch_down.cpp
-│   │   ├── traverse_path_generator.cpp
-│   │   └── waitstep.cpp
+│   │   └── traverse_path_generator.cpp
 │   ├── sim/
 │   │   └── moving_target_plugin.cpp
 │   ├── audio_caller.cpp
