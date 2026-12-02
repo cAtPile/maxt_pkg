@@ -6,7 +6,8 @@
 
 | 节点 | 类型 | 功能 | 输入 | 输出 |
 |---|---|---|---|---|
-| ConnectCheck | 有状态动作 | 等待飞控连接及本地位姿有效 | `map_x, map_y` 地图参考点；`fact_x, fact_y` 对应的 SLAM 参考点 | — |
+| ConnectCheck | 有状态动作 | 等待飞控连接及有效姿态，将任务 +X 对齐当前机头航向 | — | — |
+| MapAlignment | 同步动作 | 使用对应参考向量标定航向偏移 | `map_x, map_y` 地图参考点；`fact_x, fact_y` 对应的 SLAM 参考点 | — |
 | Takeoff | 有状态动作 | 等待解锁并爬升到指定相对高度 | `target_alt` 起飞高度增量 | `takeoff_yaw_raw` 解锁时本地偏航角（弧度）；`home_raw_x, home_raw_y, home_raw_z` 起飞点原始本地坐标；`takeoff_target_z_raw, return_z` 起飞点 Z 加高度增量 |
 | Hover | 有状态动作 | 在当前位置定时悬停 | `hover_duration` 悬停时长 | — |
 | Px4Hold | 有状态动作 | 请求并确认 PX4 Hold 模式 | — | — |

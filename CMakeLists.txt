@@ -162,6 +162,7 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/traverse_path_generator.cpp
   src/maxt_nodes/get_region_waypoint.cpp
   src/maxt_nodes/connect_check.cpp
+  src/maxt_nodes/map_alignment.cpp
 
   src/maxt_nodes/touch_down.cpp
 

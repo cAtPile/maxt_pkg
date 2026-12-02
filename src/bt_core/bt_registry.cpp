@@ -17,6 +17,7 @@
 
 #include <maxt_pkg/maxt_nodes/hover_node.hpp>
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
+#include <maxt_pkg/maxt_nodes/map_alignment_node.hpp>
 #include <maxt_pkg/maxt_nodes/touch_down_node.hpp>
 
 #include <maxt_pkg/maxt_nodes/nav/map_to_local.hpp>
@@ -104,6 +105,11 @@ void MaxtCore::registerNodes() {
     factory_.registerBuilder<ConnectCheckNode>("ConnectCheck", 
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<ConnectCheckNode>(name, config, *mav_);
+        });
+
+    factory_.registerBuilder<MapAlignmentNode>("MapAlignment",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<MapAlignmentNode>(name, config, *mav_);
         });
 
     factory_.registerBuilder<TouchDownNode>("TouchDown",
