@@ -160,6 +160,7 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/takeoff.cpp
   src/maxt_nodes/hover.cpp
   src/maxt_nodes/traverse_path_generator.cpp
+  src/maxt_nodes/report_path.cpp
   src/maxt_nodes/get_region_waypoint.cpp
   src/maxt_nodes/connect_check.cpp
   src/maxt_nodes/map_alignment.cpp
@@ -228,6 +229,7 @@ target_link_libraries(maxt_test_node
 
 catkin_install_python(PROGRAMS script/moving_target.py script/aruco_center.py script/ugv_sim.py script/ugv_controller.py
   script/fast_mission/fast_mission.py
+  script/mission_table/route_http_bridge.py
   script/fake_audio.py
   script/fake_reciver.py
   script/spawn_competition_qr.py

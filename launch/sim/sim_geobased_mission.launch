@@ -9,6 +9,14 @@
     <arg name="run_fake_audio" default="false" />
     <arg name="bt_tick_rate" default="20.0" />
     <arg name="heartbeat_rate" default="20.0" />
+    <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
+
+    <arg name="path_endpoint_url" default="$(eval arg('endpoint_url').rsplit('/', 1)[0] + '/path')" />
+
+    <node pkg="maxt_pkg" type="route_http_bridge.py" name="route_http_bridge" output="screen">
+        <param name="path_endpoint_url" value="$(arg path_endpoint_url)" />
+        <param name="endpoint_url" value="$(arg endpoint_url)" />
+    </node>
 
     <node if="$(arg run_detection)" pkg="maxt_pkg" type="qr_center.py" name="qr_center" output="screen">
         <rosparam command="load" file="$(arg detection_config)" />

@@ -6,6 +6,7 @@
 #include <maxt_pkg/maxt_core.hpp>
 #include <maxt_pkg/maxt_nodes/play_audio_node.hpp>
 #include <maxt_pkg/maxt_nodes/traverse_path_generator_node.hpp>
+#include <maxt_pkg/maxt_nodes/report_path_node.hpp>
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
 #include <maxt_pkg/maxt_nodes/send_geo_pose_node.hpp>
@@ -67,6 +68,7 @@ void MaxtCore::registerNodes() {
             return std::make_unique<QrDetectorCheck>(name, config, nh_);
         });
     factory_.registerNodeType<TraversePathGeneratorNode>("TraversePathGenerator");
+    factory_.registerNodeType<ReportPathNode>("ReportPath");
     factory_.registerNodeType<GetRegionWaypointNode>("GetRegionWaypoint");
 
     factory_.registerBuilder<TakeoffNode>("Takeoff", 
