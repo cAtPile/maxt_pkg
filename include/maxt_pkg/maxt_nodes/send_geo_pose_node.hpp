@@ -4,6 +4,7 @@
 #include <behaviortree_cpp_v3/action_node.h>
 #include <ros/ros.h>
 #include <sensor_msgs/NavSatFix.h>
+#include <geometry_msgs/PoseStamped.h>
 #include <mutex>
 
 namespace maxt {
@@ -16,6 +17,11 @@ public:
     BT::NodeStatus tick() override;
 
 private:
+    void onPose(const geometry_msgs::PoseStamped::ConstPtr& message);
+    geometry_msgs::PoseStamped local_pose_;
+    ros::WallTime pose_received_at_;
+    ros::Subscriber pose_subscriber_;
+    bool pose_valid_{false};
     void onFix(const sensor_msgs::NavSatFix::ConstPtr& message);
 
     std::mutex mutex_;

@@ -21,6 +21,7 @@ private:
     ros::NodeHandle nh_;
     MavKit& mav_;
     std::shared_ptr<QrScanRecords> records_;
+    ros::Publisher scan_publisher_;
     ros::Subscriber subscriber_;
 };
 }

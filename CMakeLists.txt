@@ -35,10 +35,10 @@ find_package(catkin REQUIRED COMPONENTS
 )
 
 ## System dependencies are found with CMake's conventions
-add_message_files(FILES QrServoResult.msg)
+add_message_files(FILES QrServoResult.msg QrScanPoint.msg QrScanSnapshot.msg)
 add_action_files(FILES Guidance.action ugv_mover.action)
 add_service_files(FILES PlayAudio.srv Say.srv)
-generate_messages(DEPENDENCIES actionlib_msgs sensor_msgs std_msgs)
+generate_messages(DEPENDENCIES actionlib_msgs geometry_msgs sensor_msgs std_msgs)
 
 find_package(Boost REQUIRED COMPONENTS system)
 find_package(Threads REQUIRED)

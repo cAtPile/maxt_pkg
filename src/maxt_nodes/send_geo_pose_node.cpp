@@ -8,12 +8,22 @@ SendGeoPoseNode::SendGeoPoseNode(const std::string& name,
                                const BT::NodeConfiguration& config, ros::NodeHandle& nh)
     : BT::SyncActionNode(name, config) {
     publisher_ = nh.advertise<maxt_pkg::QrServoResult>("/QRCode_pose/servo_result", 10);
+    pose_subscriber_ = nh.subscribe("/mavros/local_position/pose", 1, &SendGeoPoseNode::onPose, this);
     subscriber_ = nh.subscribe("/mavros/global_position/global", 1,
                                &SendGeoPoseNode::onFix, this);
 }
 
 BT::PortsList SendGeoPoseNode::providedPorts() {
     return {BT::InputPort<std::string>("msg")};
+}
+
+void SendGeoPoseNode::onPose(const geometry_msgs::PoseStamped::ConstPtr& message) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto& p = message->pose.position;
+    pose_valid_ = !message->header.frame_id.empty() && std::isfinite(p.x) &&
+                  std::isfinite(p.y) && std::isfinite(p.z);
+    local_pose_ = *message;
+    pose_received_at_ = ros::WallTime::now();
 }
 
 void SendGeoPoseNode::onFix(const sensor_msgs::NavSatFix::ConstPtr& message) {
@@ -41,6 +51,12 @@ BT::NodeStatus SendGeoPoseNode::tick() {
             ROS_WARN("SendGeoPose: no valid recent GPS, skipping send");
             return BT::NodeStatus::FAILURE;
         }
+        if (!pose_valid_ || (ros::WallTime::now() - pose_received_at_).toSec() > 2.0) {
+            ROS_WARN("SendGeoPose: no valid recent local position, skipping send");
+            return BT::NodeStatus::FAILURE;
+        }
+        result.local_position.header = local_pose_.header;
+        result.local_position.point = local_pose_.pose.position;
         result.fix = fix_;
     }
     publisher_.publish(result);
