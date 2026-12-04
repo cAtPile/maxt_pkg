@@ -160,7 +160,7 @@ class PoseBridge:
 if __name__ == "__main__":
     rospy.init_node("route_http_bridge")
     bridge = PoseBridge()
-    rate = rospy.Rate(rospy.get_param("~rate_hz", 2.0))
+    rate = rospy.Rate(rospy.get_param("~rate_hz", 20.0))
     while not rospy.is_shutdown():
         bridge.upload_targets()
         bridge.upload_scan()

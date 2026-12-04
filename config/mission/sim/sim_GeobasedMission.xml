@@ -20,6 +20,8 @@
             <!-- 保存任务失败状态，返航降落后再返回结果。 -->
             <Fallback>
                 <Sequence>
+                    <!-- 对齐首条航带；修改 heading_yaw 时同步设置 azimuth_angle = 90° − heading_yaw。 -->
+                    <ReHeading azimuth_angle="90" />
                     <SubTreePlus ID="CoveragePatrolTree" base_Longitude="{base_Longitude}" base_Latitude="{base_Latitude}"
                                  lenth_n="{lenth_n}" lenth_e="{lenth_e}" coverage_step="{coverage_step}"
                                  heading_yaw="{heading_yaw}" target_hight="{work_alt}" home_raw_z="{home_raw_z}" />

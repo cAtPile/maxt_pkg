@@ -6,7 +6,7 @@
 rosrun maxt_pkg route_http_bridge.py _endpoint_url:=http://192.168.1.10:8000/api/mission_table/pose
 ```
 
-节点订阅 `/mavros/local_position/pose`（geometry_msgs/PoseStamped），默认以 2 Hz 检查更新。可通过私有参数 `rate_hz` 修改频率，`timeout_s` 设置网络超时（默认 2 秒）。发送失败后，下个周期重试当时最新的位姿。
+节点订阅 `/mavros/local_position/pose`（geometry_msgs/PoseStamped），默认以 20 Hz 检查更新。可通过私有参数 `rate_hz` 修改频率，`timeout_s` 设置网络超时（默认 2 秒）。发送失败后，下个周期重试当时最新的位姿。
 
 地面站后端应实现 `PUT /api/mission_table/pose`，接收 Content-Type 为 application/json 的请求，更新当前位姿并返回 2xx，例如 204。单机请求示例：
 
@@ -32,7 +32,7 @@ rosrun maxt_pkg route_http_bridge.py _endpoint_url:=http://192.168.1.10:8000/api
 
 ## 飞行扫描回访点
 
-每次有效二维码采样后，机载端将所有已发现 ID 的最新位置发布到 `/mission_table/qr_scan_records`（maxt_pkg/QrScanSnapshot，保留最新一条）。桥接节点默认以 2 Hz 检查更新，向位姿接口同目录的 `PUT /api/mission_table/qr_scan_records` 发送最新快照。可通过私有参数 `~scan_endpoint_url` 覆盖地址。地面站收到快照后整组替换回访点，返回 2xx。
+每次有效二维码采样后，机载端将所有已发现 ID 的最新位置发布到 `/mission_table/qr_scan_records`（maxt_pkg/QrScanSnapshot，保留最新一条）。桥接节点默认以 20 Hz 检查更新，向位姿接口同目录的 `PUT /api/mission_table/qr_scan_records` 发送最新快照。可通过私有参数 `~scan_endpoint_url` 覆盖地址。地面站收到快照后整组替换回访点，返回 2xx。
 
 `stamp` 和 `frame_id` 来自本次采样的本地位姿。每个 ID 的 x、y 是识别到该码时飞机本地位置的累计均值（米），count 是累计采样次数。
 
