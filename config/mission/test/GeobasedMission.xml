@@ -14,7 +14,7 @@
 
             <ConnectCheck />
             <QrDetectorCheck qr_trigger="true" />
-            <WaitArm />
+            <AutoArm />
             <Takeoff target_alt="{work_alt}" home_raw_x="{home_raw_x}" home_raw_y="{home_raw_y}"
                      home_raw_z="{home_raw_z}" return_z="{return_z}" />
             <SetBlackboard output_key="mission_result" value="success" />
@@ -22,7 +22,7 @@
             <Fallback>
                 <Sequence>
                     <!-- 对齐首条航带；修改 heading_yaw 时同步设置 azimuth_angle = 90° − heading_yaw。 -->
-                    <ReHeading azimuth_angle="5" />
+                    <ReHeading azimuth_angle="{heading_yaw}" />
                     <SubTreePlus ID="CoveragePatrolTree" base_Longitude="{base_Longitude}" base_Latitude="{base_Latitude}"
                                  lenth_n="{lenth_n}" lenth_e="{lenth_e}" coverage_step="{coverage_step}"
                                  heading_yaw="{heading_yaw}" target_hight="{work_alt}" home_raw_z="{home_raw_z}" />

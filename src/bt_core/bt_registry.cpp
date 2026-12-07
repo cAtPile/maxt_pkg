@@ -30,47 +30,60 @@
 namespace maxt {
 
 void MaxtCore::registerNodes() {
+
+    factory_.registerNodeType<TraversePathGeneratorNode>("TraversePathGenerator");
+    factory_.registerNodeType<ReportPathNode>("ReportPath");
+    factory_.registerNodeType<GetRegionWaypointNode>("GetRegionWaypoint");
+    factory_.registerNodeType<Map2Local>("Map2Local");
+    factory_.registerNodeType<HightRef2Local>("HightRef2Local");
+
+    auto scan_records = std::make_shared<QrScanRecords>();
+
     factory_.registerBuilder<SendGeoPoseNode>("SendGeoPose",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<SendGeoPoseNode>(name, config, nh_);
         });
+        
     factory_.registerBuilder<PlayAudioNode>("PlayAudio",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<PlayAudioNode>(name, config, *mav_, nh_);
         });
-    auto scan_records = std::make_shared<QrScanRecords>();
+
     factory_.registerBuilder<TargetList>("TargetList",
         [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<TargetList>(name, config, scan_records);
         });
+
     factory_.registerBuilder<QrCenterReciver>("QrCenterReciver",
         [this, scan_records](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<QrCenterReciver>(name, config, nh_, *mav_, scan_records);
         });
+
     factory_.registerBuilder<TargetSelect>("TargetSelect",
         [this, scan_records](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<TargetSelect>(name, config, *mav_, scan_records);
         });
+
     factory_.registerBuilder<QrInfo>("QrInfo",
         [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<QrInfo>(name, config, scan_records);
         });
+
     factory_.registerBuilder<QrDetectorCheck>("QrDetectorCheck",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<QrDetectorCheck>(name, config, nh_);
         });
-    factory_.registerNodeType<TraversePathGeneratorNode>("TraversePathGenerator");
-    factory_.registerNodeType<ReportPathNode>("ReportPath");
-    factory_.registerNodeType<GetRegionWaypointNode>("GetRegionWaypoint");
 
     factory_.registerBuilder<WaitArmNode>("WaitArm",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<WaitArmNode>(name, config, *mav_);
         });
+
     factory_.registerBuilder<AutoArmNode>("AutoArm",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<AutoArmNode>(name, config, *mav_);
         });
+
     factory_.registerBuilder<TakeoffNode>("Takeoff", 
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<TakeoffNode>(name, config, *mav_);
@@ -80,7 +93,6 @@ void MaxtCore::registerNodes() {
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<Heading2Local>(name, config, *mav_);
         });
-    factory_.registerNodeType<HightRef2Local>("HightRef2Local");
     factory_.registerBuilder<Geo2Local>("Geo2Local",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<Geo2Local>(name, config, *mav_);
@@ -90,8 +102,6 @@ void MaxtCore::registerNodes() {
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<ReHeadingNode>(name, config, *mav_, nh_);
         });
-
-    factory_.registerNodeType<Map2Local>("Map2Local");
 
     factory_.registerBuilder<NavRawNode>("NavRaw",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
@@ -103,7 +113,6 @@ void MaxtCore::registerNodes() {
             return std::make_unique<HoverNode>(name, config, *mav_);
         });
 
-    // 注册连接检查节点
     factory_.registerBuilder<ConnectCheckNode>("ConnectCheck", 
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<ConnectCheckNode>(name, config, *mav_);
