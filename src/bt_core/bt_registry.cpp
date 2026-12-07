@@ -10,11 +10,10 @@
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
 #include <maxt_pkg/maxt_nodes/send_geo_pose_node.hpp>
-#ifdef MAXT_ENABLE_QR_SURVEY
-#include <maxt_pkg/maxt_nodes/qr_capture_node.hpp>
-#endif
 
 #include <maxt_pkg/maxt_nodes/takeoff_node.hpp>
+#include <maxt_pkg/maxt_nodes/auto_arm/auto_arm_node.hpp>
+#include <maxt_pkg/maxt_nodes/wait_arm_node.hpp>
 
 #include <maxt_pkg/maxt_nodes/hover_node.hpp>
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
@@ -31,13 +30,6 @@
 namespace maxt {
 
 void MaxtCore::registerNodes() {
-#ifdef MAXT_ENABLE_QR_SURVEY
-    auto qr = std::make_shared<QrSurveyContext>(nh_);
-    factory_.registerBuilder<QrCapture>("QrCapture",
-        [this, qr](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<QrCapture>(name, config, *mav_, nh_, qr);
-        });
-#endif
     factory_.registerBuilder<SendGeoPoseNode>("SendGeoPose",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<SendGeoPoseNode>(name, config, nh_);
@@ -71,6 +63,14 @@ void MaxtCore::registerNodes() {
     factory_.registerNodeType<ReportPathNode>("ReportPath");
     factory_.registerNodeType<GetRegionWaypointNode>("GetRegionWaypoint");
 
+    factory_.registerBuilder<WaitArmNode>("WaitArm",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<WaitArmNode>(name, config, *mav_);
+        });
+    factory_.registerBuilder<AutoArmNode>("AutoArm",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<AutoArmNode>(name, config, *mav_);
+        });
     factory_.registerBuilder<TakeoffNode>("Takeoff", 
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<TakeoffNode>(name, config, *mav_);

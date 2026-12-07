@@ -8,7 +8,9 @@
 |---|---|---|---|---|
 | ConnectCheck | 有状态动作 | 等待飞控连接及有效姿态，将任务 +X 对齐当前机头航向 | — | — |
 | MapAlignment | 同步动作 | 使用对应参考向量标定航向偏移 | `map_x, map_y` 地图参考点；`fact_x, fact_y` 对应的 SLAM 参考点 | — |
-| Takeoff | 有状态动作 | 等待解锁并爬升到指定相对高度 | `target_alt` 起飞高度增量 | `takeoff_yaw_raw` 解锁时本地偏航角（弧度）；`home_raw_x, home_raw_y, home_raw_z` 起飞点原始本地坐标；`takeoff_target_z_raw, return_z` 起飞点 Z 加高度增量 |
+| AutoArm | 有状态动作 | 自动请求解锁并确认 OFFBOARD | — | — |
+| WaitArm | 有状态动作 | 等待外部解锁并确认 OFFBOARD | — | — |
+| Takeoff | 有状态动作 | 已解锁且处于 OFFBOARD 时爬升到指定相对高度 | `target_alt` 起飞高度增量 | `takeoff_yaw_raw` 爬升前采样的本地偏航角（弧度）；`home_raw_x, home_raw_y, home_raw_z` 起飞点原始本地坐标；`takeoff_target_z_raw, return_z` 起飞点 Z 加高度增量 |
 | Hover | 有状态动作 | 在当前位置定时悬停 | `hover_duration` 悬停时长 | — |
 | Px4Hold | 有状态动作 | 请求并确认 PX4 Hold 模式 | — | — |
 | WaitStep | 有状态动作 | 等待指定时长 | `wait_duration` 等待时长 | — |
@@ -48,16 +50,7 @@
 | PlayAudio | 同步动作 | 提交语音播报 | `filename`（string）WAV 文件名；`level`（string）通知级别；`priority`（bool）忙时是否仍排队；`waypoint_number`（int）航点编号；`x, y` 航点坐标 | — |
 | SendGeoPose | 同步动作 | 通过 ROS 发布地理位姿 | — | — |
 
-## 可选二维码巡检节点
-
-启用 `MAXT_ENABLE_QR_SURVEY` 时注册以下节点。
-
-| 节点 | 类型 | 功能 | 输入 | 输出 |
-|---|---|---|---|---|
-| QrSurveySetup | 有状态动作 | 初始化巡检任务及航线 | — | `mission_id, drop_target_id`（string）任务 ID、指定目标 ID；`waypoints`（RegionWaypoints）巡检航点；`waypoint_count`（int）航点数；`survey_height, drop_height` 巡检高度、投放高度 |
-| QrCapture | 有状态动作 | 在指定航点采集二维码观测 | `mission_id`（string）任务 ID；`waypoint_number`（int）航点编号 | — |
-| QrFinish | 有状态动作 | 汇总巡检结果并读取指定目标定位 | `mission_id, drop_target_id`（string）任务 ID、指定目标 ID | `latitude, longitude` 目标纬度、经度 |
-| QrHold | 有状态动作 | 保持当前位置 | `recover`（bool）是否允许短暂停留后恢复导航 | — |
+## 二维码回访节点
 
 ### TargetList
 

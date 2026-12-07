@@ -35,7 +35,7 @@ MISSIONS = (
 
 # 对应节点的 ROS 私有参数位于 config/nav.yaml，和任务端口分别配置。
 MISSION_HINTS = {
-    "Takeoff": "持续等待外部解锁；ROS 配置 takeoff/: ascent_speed、timeout（解锁后）；此处仅填写起飞高度。",
+    "Takeoff": "自动插入 WaitArm 等待解锁并切入 OFFBOARD；起飞配置 takeoff/: ascent_speed、timeout；此处仅填写起飞高度。",
     "NavMapTree": "相对起飞点的前、左、上位移，单位 m。",
     "Hover": "hover_duration 为悬停时长，单位 s。",
     "WaitStep": "wait_duration 为等待时长，单位 s。",
@@ -101,6 +101,8 @@ def build_xml(tasks):
     sequence = ET.SubElement(tree, "Sequence")
     ET.SubElement(sequence, "ConnectCheck")
     for tag, parameters in tasks:
+        if tag == "Takeoff":
+            ET.SubElement(sequence, "WaitArm")
         if tag == "NavMapTree":
             ET.SubElement(sequence, "SubTreePlus", ID=tag, **parameters, **reference)
         elif tag == "Takeoff" and uses_map:

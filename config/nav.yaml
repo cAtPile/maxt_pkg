@@ -27,7 +27,7 @@ connect_check:
 takeoff:
   ascent_speed: 0.5
   settle_time: 0.4  # 目标位置、低速连续稳定时间；超高后回到原目标高度再计时
-  timeout: 60.0  # 解锁后 OFFBOARD、爬升、稳定保持的总超时，s
+  timeout: 60.0  # 起飞初始化、爬升、稳定保持的总超时，s
 touch_down:
   descent_speed: -0.3
   timeout: 60.0

@@ -13,6 +13,7 @@
 
             <ConnectCheck />
             <QrDetectorCheck qr_trigger="true" />
+            <WaitArm />
             <Takeoff target_alt="{work_alt}" home_raw_x="{home_raw_x}" home_raw_y="{home_raw_y}"
                      home_raw_z="{home_raw_z}" takeoff_yaw_raw="{takeoff_yaw_raw}" return_z="{return_z}" />
             <SetBlackboard output_key="mission_result" value="success" />

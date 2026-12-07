@@ -17,12 +17,10 @@ public:
 
 private:
     enum class Phase : uint8_t {
-        WAIT_ARM,
-        OFFBOARD,
         INIT,
         ASCEND,
         SETTLE
-    } phase_{Phase::WAIT_ARM};
+    } phase_{Phase::INIT};
 
     double target_alt_{1.5};
     double ascent_speed_{0.5};

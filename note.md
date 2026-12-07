@@ -17,7 +17,6 @@ altitude: 5.0"
 ```
 
 ```
-catkin_make -j3 -DMAXT_ENABLE_QR_SURVEY=OFF \
-  --only-pkg-with-deps maxt_pkg slicer_air_ground_msgs
+catkin_make -j3 --only-pkg-with-deps maxt_pkg
 source devel/setup.bash
 ```

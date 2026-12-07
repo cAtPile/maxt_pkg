@@ -6,7 +6,7 @@ namespace maxt {
 BT::PortsList TakeoffNode::providedPorts() {
     return {
         BT::InputPort<double>("target_alt", 0.5, "takeoff altitude"),
-        BT::OutputPort<double>("takeoff_yaw_raw", "Raw local yaw captured at external arming"),
+        BT::OutputPort<double>("takeoff_yaw_raw", "Raw local yaw measured immediately before ascent (rad)"),
         BT::OutputPort<double>("takeoff_target_z_raw", "Raw local takeoff target Z"),
         BT::OutputPort<double>("home_raw_x", "takeoff X in raw local frame"),
         BT::OutputPort<double>("home_raw_y", "takeoff Y in raw local frame"),
@@ -41,17 +41,15 @@ BT::NodeStatus TakeoffNode::onStart() {
         }
     }
 
-    hold_yaw_ = mav_.get_current_yaw();
-    mav_.setDefaultYaw(hold_yaw_);
-
-    phase_ = Phase::WAIT_ARM;
+    if (!mav_.isArmed() || mav_.getMode() != "OFFBOARD") {
+        ROS_ERROR("Takeoff: vehicle must be armed and in OFFBOARD.");
+        return BT::NodeStatus::FAILURE;
+    }
+    phase_ = Phase::INIT;
     start_time_ = ros::SteadyTime::now();
     stable_since_ = ros::SteadyTime();
     target_initialized_ = false;
 
-    mav_.setSetpointMode(SetpointMode::HEARTBEAT);
-    ROS_INFO("TakeoffNode: Waiting for external arming, target_alt=%.2f m, ascent_speed=%.2f m/s",
-             target_alt_, ascent_speed_);
     return BT::NodeStatus::RUNNING;
 }
 
@@ -67,57 +65,20 @@ BT::NodeStatus TakeoffNode::onRunning() {
         }
     }
 
-    // 持续等待外部解锁；解锁后才开始 OFFBOARD 和爬升超时计时。
-    if (phase_ != Phase::WAIT_ARM && (now - start_time_).toSec() > timeout_) {
+    if ((now - start_time_).toSec() > timeout_) {
         ROS_ERROR("TakeoffNode: Timeout (%.1f s)!", timeout_);
         stopClimb();
         return BT::NodeStatus::FAILURE;
     }
 
-    // Once climbing, loss of feedback or pilot takeover must remove the positive
-    // vertical-velocity command. Never request OFFBOARD again from these phases.
-    if ((phase_ == Phase::ASCEND || phase_ == Phase::SETTLE) &&
-        (!mav_.hasFreshNavigationData() || !mav_.isArmed() || mav_.getMode() != "OFFBOARD")) {
+    if (!mav_.isArmed() || mav_.getMode() != "OFFBOARD" ||
+        (phase_ != Phase::INIT && !mav_.hasFreshNavigationData())) {
         ROS_ERROR("TakeoffNode: feedback unavailable, disarmed, or OFFBOARD exited.");
         stopClimb();
         return BT::NodeStatus::FAILURE;
     }
 
     switch (phase_) {
-
-    // 只等待外部解锁，不主动请求 arming。
-    case Phase::WAIT_ARM: {
-        if (!mav_.isArmed()) {
-            return BT::NodeStatus::RUNNING;
-        }
-        // Survey axes are captured at arming, not while waiting on the ground.
-        // Other task trees retain their existing heading behavior.
-        if (config().output_ports.count("takeoff_yaw_raw")) {
-            if (!mav_.hasFreshNavigationData()) return BT::NodeStatus::RUNNING;
-            hold_yaw_ = mav_.get_current_yaw();
-            mav_.setDefaultYaw(hold_yaw_);
-        }
-        start_time_ = now;
-        ROS_INFO("TakeoffNode: Armed, switching to OFFBOARD...");
-        // 确认已解锁后只触发一次，随阶段切换避免每个 tick 重复播报。
-        mav_.playAudio("cn-armed.wav");
-        phase_ = Phase::OFFBOARD;
-        return BT::NodeStatus::RUNNING;
-    }
-
-    //OFFBOARD & 获得速度
-    case Phase::OFFBOARD: {
-        if (mav_.getMode() != "OFFBOARD") {
-            mav_.updateHomePose();
-            mav_.setSetpointMode(SetpointMode::HEARTBEAT);
-            mav_.requestMode("OFFBOARD");
-            return BT::NodeStatus::RUNNING;
-        }
-        mav_.playAudio("cn-takeoff.wav");
-        ROS_INFO("TakeoffNode: OFFBOARD confirmed");
-        phase_ = Phase::INIT;
-        return BT::NodeStatus::RUNNING;
-    }
 
     //初始化
     case Phase::INIT: {
@@ -126,6 +87,13 @@ BT::NodeStatus TakeoffNode::onRunning() {
         if (current.header.stamp.isZero() || !mav_.hasFreshNavigationData()) {
             return BT::NodeStatus::RUNNING;
         }
+        hold_yaw_ = mav_.get_current_yaw();
+        if (!std::isfinite(hold_yaw_)) {
+            ROS_ERROR("Takeoff: invalid heading.");
+            return BT::NodeStatus::FAILURE;
+        }
+        mav_.setDefaultYaw(hold_yaw_);
+        mav_.playAudio("cn-takeoff.wav");
         // 输出可选，兼容未配置黑板映射的已有任务树。仅在爬升前记录一次。
         const auto write_output = [this](const std::string& port, double value) {
             if (config().output_ports.count(port)) {
@@ -188,9 +156,6 @@ BT::NodeStatus TakeoffNode::onRunning() {
     //上升
     case Phase::ASCEND: {
 
-        // A sampled position may jump from below to ABOVE the tolerance band.
-        // A one-sided threshold catches both cases; immediately disable VZ and
-        // enable the fixed target Z, instead of waiting another tick to brake.
         if (mav_.GetRawPose().pose.position.z >= aim_altitude_raw_ - altitude_tolerance_) {
             holdTarget();
             stable_since_ = ros::SteadyTime();
@@ -235,8 +200,7 @@ void TakeoffNode::stopClimb() {
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return;
     }
-    // Abort at the last measured position, not at an unreached ascent goal.
-    // The mask also disables velocity, so no old positive VZ remains active.
+
     hold_target_.position = last_valid_position_;
     holdTarget();
 }

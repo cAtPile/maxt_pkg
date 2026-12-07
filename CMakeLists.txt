@@ -3,15 +3,6 @@ project(maxt_pkg)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-option(MAXT_ENABLE_QR_SURVEY "Build the QR stop-and-capture survey nodes" ON)
-if(MAXT_ENABLE_QR_SURVEY)
-  set(MAXT_QR_CATKIN_COMPONENTS uav_qr_mission slicer_air_ground_msgs)
-  set(MAXT_QR_SOURCES
-    src/maxt_nodes/qr_ugv_dispatch.cpp
-    src/maxt_nodes/qr_capture.cpp
-  )
-endif()
-
 ## Compile as C++14, supported in ROS Noetic and newer
 add_compile_options(-std=c++14)
 
@@ -31,7 +22,6 @@ find_package(catkin REQUIRED COMPONENTS
   tf2_ros
   behaviortree_cpp_v3
   std_msgs
-  ${MAXT_QR_CATKIN_COMPONENTS}
 )
 
 ## System dependencies are found with CMake's conventions
@@ -108,7 +98,7 @@ find_package(gazebo REQUIRED)
 catkin_package(
   INCLUDE_DIRS include
   LIBRARIES maxt_pkg
-  CATKIN_DEPENDS actionlib actionlib_msgs message_runtime roscpp mavros mavros_msgs geometry_msgs sensor_msgs tf2 tf2_ros behaviortree_cpp_v3 std_msgs ${MAXT_QR_CATKIN_COMPONENTS}
+  CATKIN_DEPENDS actionlib actionlib_msgs message_runtime roscpp mavros mavros_msgs geometry_msgs sensor_msgs tf2 tf2_ros behaviortree_cpp_v3 std_msgs
   DEPENDS Boost Eigen3 GeographicLib
 )
 
@@ -136,11 +126,11 @@ target_link_libraries(maxt_moving_target_plugin ${GAZEBO_LIBRARIES} ${catkin_LIB
 ## Declare a C++ library
 add_library(${PROJECT_NAME}
   src/audio_caller.cpp
-  src/maxt_nodes/qr_center_reciver.cpp
-  src/maxt_nodes/qr_info.cpp
-  src/maxt_nodes/target_list.cpp
-  src/maxt_nodes/target_select.cpp
-  src/maxt_nodes/qr_detector_check.cpp
+  src/maxt_nodes/qr/qr_center_reciver.cpp
+  src/maxt_nodes/qr/qr_info.cpp
+  src/maxt_nodes/qr/target_list.cpp
+  src/maxt_nodes/qr/target_select.cpp
+  src/maxt_nodes/qr/qr_detector_check.cpp
   src/maxt_nodes/play_audio.cpp
   src/maxt_core.cpp
   src/bt_core/bt_registry.cpp
@@ -155,8 +145,9 @@ add_library(${PROJECT_NAME}
   src/maxt_mav/maxt_mav_request.cpp
   src/maxt_nodes/guidance.cpp
   src/maxt_nodes/send_geo_pose_node.cpp
-  ${MAXT_QR_SOURCES}
 
+  src/maxt_nodes/auto_arm/auto_arm.cpp
+  src/maxt_nodes/wait_arm.cpp
   src/maxt_nodes/takeoff.cpp
   src/maxt_nodes/hover.cpp
   src/maxt_nodes/traverse_path_generator.cpp
@@ -174,10 +165,6 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/nav/map_to_local.cpp
   src/maxt_nodes/nav/nav_raw.cpp
 )
-
-if(MAXT_ENABLE_QR_SURVEY)
-  target_compile_definitions(${PROJECT_NAME} PRIVATE MAXT_ENABLE_QR_SURVEY)
-endif()
 
 ## Add cmake target dependencies of the library
 ## as an example, code may need to be generated before libraries

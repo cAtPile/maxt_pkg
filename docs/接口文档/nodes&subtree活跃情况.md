@@ -1,6 +1,6 @@
 # 行为树节点与子树活跃情况
 
-按仓库中的任务 launch 默认参数检查，3 个入口能定位任务 XML 并解析其子树路径，共可达 3 棵子树、16 个项目节点。注册表共列出 21 个节点 ID，其中 1 个仅在其他 XML 中出现，4 个没有任务或子树引用。
+按仓库中的任务 launch 默认参数检查，3 个入口能定位任务 XML 并解析其子树路径，共可达 3 棵子树、18 个项目节点。注册表共列出 24 个节点 ID，其中 1 个仅在其他 XML 中出现，5 个没有任务或子树引用。
 
 本报告按静态调用关系统计。检查从 `launch/mission.launch` 的 `bt_xml_path` 开始，按 XML 所在目录解析 include，再沿行为树中的 SubTreePlus 递归追踪。统计排除 XML 注释和 BehaviorTree.CPP 内置节点。未启动飞行任务或采集 tick 日志，条件分支和循环的实际执行次数取决于任务输入。
 
@@ -30,10 +30,11 @@
 
 ## 自定义节点
 
-以 [节点注册表](../../src/bt_core/bt_registry.cpp) 中的 XML ID 为准。带星号的 QrCapture 受 [CMake 选项](../../CMakeLists.txt) `MAXT_ENABLE_QR_SURVEY` 控制，默认开启。
+以 [节点注册表](../../src/bt_core/bt_registry.cpp) 中的 XML ID 为准。
 
 | 注册 ID | 状态 | 直接使用该节点的 XML |
 |---|---|---|
+| `AutoArm` | 无引用 | — |
 | `ConnectCheck` | 入口可达 | `sim/sim_GeobasedMission.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |
 | `Geo2Local` | 入口可达 | `subtree/BoustrophedonTree.xml`、`subtree/CoveragePatrolTree.xml`、`subtree/NavGeoTree.xml` |
 | `GetRegionWaypoint` | 入口可达 | `subtree/BoustrophedonTree.xml`、`subtree/CoveragePatrolTree.xml`、`test/MapbasedMission.xml` |
@@ -41,16 +42,18 @@
 | `Heading2Local` | 仅其他 XML 引用 | `subtree/NavHeadingTree.xml` |
 | `HightRef2Local` | 入口可达 | `subtree/BoustrophedonTree.xml`、`subtree/CoveragePatrolTree.xml`、`subtree/NavGeoTree.xml`、`subtree/NavHeadingTree.xml` |
 | `Hover` | 无引用 | — |
+| `MapAlignment` | 无引用 | — |
 | `Map2Local` | 入口可达 | `subtree/NavMapTree.xml`、`test/MapbasedMission.xml` |
 | `NavRaw` | 入口可达 | `sim/sim_GeobasedMission.xml`、`subtree/BoustrophedonTree.xml`、`subtree/NavGeoTree.xml`、`subtree/NavHeadingTree.xml`、`subtree/NavMapTree.xml`、`subtree/PatrolNavTree.xml`、`subtree/TargetServoTree.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |
 | `PlayAudio` | 无引用 | — |
-| `QrCapture` ＊ | 无引用 | — |
 | `QrCenterReciver` | 入口可达 | `subtree/PatrolNavTree.xml` |
 | `QrDetectorCheck` | 入口可达 | `sim/sim_GeobasedMission.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |
 | `QrInfo` | 入口可达 | `sim/sim_GeobasedMission.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |
 | `ReHeading` | 无引用 | — |
+| `ReportPath` | 入口可达 | `subtree/CoveragePatrolTree.xml` |
 | `SendGeoPose` | 入口可达 | `subtree/TargetServoTree.xml` |
 | `Takeoff` | 入口可达 | `sim/sim_GeobasedMission.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |
+| `WaitArm` | 入口可达 | `sim/sim_GeobasedMission.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |
 | `TargetList` | 入口可达 | `subtree/TargetServoTree.xml` |
 | `TargetSelect` | 入口可达 | `subtree/TargetServoTree.xml` |
 | `TouchDown` | 入口可达 | `sim/sim_GeobasedMission.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |

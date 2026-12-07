@@ -1,59 +1,8 @@
 # Mavros eXtra function based on Behavior Tree
 
-QR 任务通过 AG Client V2 把导航目标和两个展示点异步发送给 UGV。启动和配置见 [QR→UGV 接入](docs/qr_target_ugv.md)。
-
 `Takeoff` 在接近或越过目标高度时立即停止速度爬升，切换到原始目标高度的固定位置保持。
 高度、位置和低速连续满足 `takeoff/settle_time`（默认 0.4 秒）后才完成；超高时保持原目标，
 不会把超高位置当作起飞成功高度。超时、中止或飞行反馈丢失时清除正向爬升命令。
-
-### 参数与坐标
-
-编辑 `config/qr_stop_survey.yaml`：
-
-- `report_id: [QR002, QR003]`，`target_id: QR001`。
-- 当前试飞区域 5×5 m，步长 1 m，共 36 个停点。以起飞结束时的位置为水平原点，方向采用 `nav/azimuth_angle`。
-- `survey_height` 指定相对起飞点的起飞高度。
-- 先连续满足低速、位置及倾角约束 `stable_seconds=0.4`，再延时 `settle_seconds=1.0`；期间扰动会重新计时。
-- 从连续相机流选取该时刻之后的一张新图，图像与深度时间均校验；飞行阶段暂停视觉解码和 OYO 查询。
-
-当前沿 x=0 的 y=0→5、x=1 的 y=5→0，依次蛇形推进到 x=5 的 y=5→0。
-原 20×20 m、步长 10 m 的九点示例仍保留为回归场景：
-
-```text
-(0,0) → (0,10) → (0,20) → (10,20) → (10,10)
-      → (10,0) → (20,0) → (20,10) → (20,20)
-```
-
-即使第一点就找到全部码，也会完成全部配置航点。
-实际部署需按相机、码尺寸、飞行高度确认有效覆盖并留适当重叠。扫描路径是矩形网格，不包含避障规划。
-普通码缺失会在结果中保留未定位状态；投放码有效时仍可转场。投放码没有有效位置则保持等待并报错。
-
-### 构建与运行
-
-maxt 依赖新版本 `uav_qr_mission` 的消息/服务，二维码工作区须作为下层工作区先构建。
-
-```bash
-source /opt/ros/noetic/setup.bash
-source /home/dlab/devices_ws/devel/setup.bash
-cd /home/dlab/qr_visual_release_20261114_Q1tLWg/ws
-catkin_make --pkg uav_qr_mission -j2
-source devel/setup.bash
-cd /home/dlab/catkin_ws
-catkin_make --pkg maxt_pkg -j2
-source devel/setup.bash
-```
-
-### 新 BT 节点
-
-| 节点 | 职责 |
-|---|---|
-| `QrSurveySetup` | 读取配置、生成含边界的停点网格、幂等注册本轮任务并检查 RTK/IMU 就绪 |
-| `QrCapture` | 固定位置、稳定及延时检查、发起非阻塞采集、按 capture_id 等待结果 |
-| `QrFinish` | 冻结完整扫描结果、从投放码的有效位置输出经纬度 |
-| `QrHold` | 固定位置持续等待，保持执行器运行；也用于失败保持 |
-
-共享 `QrSurveyContext` 只缓存带心跳的任务结果；有界 BT 等待通过后台服务调用完成，不在 tick 内阻塞网络。
-定位算法和每个码的状态仍由二维码包维护，不在 BT 内重复计算。
 
 `maxt_pkg` 是基于 ROS 1、MAVROS 和 BehaviorTree.CPP v3 的无人机任务编排包，支持基础飞行、航点导航、圆周运动、区域搜索、ArUco 视觉引导及空地协同。
 
@@ -220,9 +169,10 @@ rosrun maxt_pkg maxt_test_node \
   _bt_tick_rate:=20.0 _heartbeat_rate:=20.0
 ```
 
-地图导航使用 `NavMapTree`。主树引入 `subtree/NavMapTree.xml`，将 `Takeoff` 的起飞点和航向输出映射到子树。地图坐标以起飞点为原点，X 向前、Y 向左、Z 向上，单位为米。`Map2Local` 使用解锁时记录的 local 航向（弧度）旋转水平位移，加上起飞点的 local 坐标，再由 `NavRaw` 执行导航。
+地图导航使用 `NavMapTree`。主树引入 `subtree/NavMapTree.xml`，将 `Takeoff` 的起飞点和航向输出映射到子树。地图坐标以起飞点为原点，X 向前、Y 向左、Z 向上，单位为米。`Map2Local` 使用爬升前记录的 local 航向（弧度）旋转水平位移，加上起飞点的 local 坐标，再由 `NavRaw` 执行导航。
 
 ```xml
+<WaitArm />
 <Takeoff target_alt="4" home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
 <SubTreePlus ID="NavMapTree" map_x="10" map_y="0" map_z="4"
              home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
@@ -238,13 +188,13 @@ rosrun maxt_pkg maxt_test_node \
 roslaunch maxt_pkg sim_mapbased_mission.launch
 ```
 
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Map2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`WaitArm`、`AutoArm`、`Takeoff`、`Map2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
 
 #### 语音播报
 
 MavKit 创建时提交 `cn-welcome.wav`；`ConnectCheck` 确认飞控连接并完成标定、即将返回 SUCCESS 时提交一次 `cn-ready.wav`。重新执行连接检查并成功时会再次提交，单纯断开重连不会自动播报。`stateCb` 只更新状态，不执行任何播放操作；解锁和上锁提示由起飞和降落行为树节点确认对应状态后触发。
 
-`Takeoff` 在等待解锁阶段确认已解锁时提交一次 `cn-armed.wav`；OFFBOARD 确认后、初始化爬升时提交 `cn-takeoff.wav`，进入爬升阶段后提交一次 `sample-6s.wav`。每次重新执行起飞节点会重置爬升播报触发。`TouchDown` 在已解锁、开始降落时提交 `cn-landing.wav`，进入下降阶段后提交一次 `cn-welcome-sua.wav`；在等待上锁阶段确认已上锁时提交 `cn-disarmed.wav`。每次重新执行降落节点会重置下降播报触发；节点启动时已经上锁则直接成功，不播报降落或上锁提示。未执行对应行为树节点时，外部解锁/上锁不会触发这两条提示。
+`WaitArm` 确认外部解锁时提交一次 `cn-armed.wav`。`Takeoff` 初始化爬升时提交 `cn-takeoff.wav`，进入爬升阶段后提交一次 `sample-6s.wav`。每次重新执行起飞节点会重置爬升播报触发。`TouchDown` 在已解锁、开始降落时提交 `cn-landing.wav`，进入下降阶段后提交一次 `cn-welcome-sua.wav`；在等待上锁阶段确认已上锁时提交 `cn-disarmed.wav`。每次重新执行降落节点会重置下降播报触发；节点启动时已经上锁则直接成功，不播报降落或上锁提示。未执行对应行为树节点时，外部解锁/上锁不会触发这两条提示。
 
 所有事件复用 `AudioCaller` 调用 `/audio/play`，类型为本包生成的 `maxt_pkg/PlayAudio`，与相同定义及 MD5 的 `uav_audio/PlayAudio` 兼容。服务检查和调用在单个后台线程中执行；主任务不等待结果，析构也不等待正在进行的服务调用。服务不存在、服务端 busy、客户端正在调用或已有待发请求时均可能丢弃播报，不重试。相邻事件的提示可能被丢弃，例如解锁提示尚在播放时起飞提示不会排队；该功能不保证每条音频实际播出。
 
@@ -428,7 +378,9 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | `ConnectCheck` | `map_x/map_y/fact_x/fact_y(0)` | 无 |
 | `CapturePose` | `height_offset(0)` | `x`、`y`、`z` |
 | `PlayAudio` | `filename` | 无 |
-| `Takeoff` | `target_alt(0.5)` | `home_raw_x`、`home_raw_y`、`home_raw_z`、`return_z` |
+| `WaitArm` | — | — |
+| `AutoArm` | — | — |
+| `Takeoff` | `target_alt(0.5)` | `home_raw_x`、`home_raw_y`、`home_raw_z`、`return_z`、`takeoff_yaw_raw`、`takeoff_target_z_raw` |
 | `NavRaw` | `x/y/z`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
 | `BasePointAzimuthFix` | 无 | `bp_x_raw/bp_y_raw/bp_z_raw` |
 | `WaitStep` | `wait_duration(1)` | 无 |
@@ -629,11 +581,13 @@ source devel/setup.bash
 
 区域原点偏移、边长和航带间距在主任务 XML 中配置，方向使用 `nav/azimuth_angle`。子树不负责起飞、返航或降落，这些步骤由主任务编排。
 
-`Takeoff` 持续等待外部解锁，不主动发送解锁请求，不设置等待解锁超时。检测到解锁后使用单调时钟重新计时，`takeoff.timeout` 限制 OFFBOARD 切换、爬升和稳定保持的总时长。
+需要自动解锁的任务可在 `Takeoff` 前将 `<WaitArm />` 替换为 `<AutoArm />`。`AutoArm` 每秒最多请求一次解锁，确认已解锁后进入 OFFBOARD 切换流程。
+
+`WaitArm` 持续等待外部解锁。检测到解锁后持续请求 OFFBOARD，直至模式确认。两个等待阶段均无超时限制；切换期间若重新上锁则返回失败。`Takeoff` 要求已解锁且处于 OFFBOARD，独立使用 `takeoff/timeout` 限制初始化、爬升和稳定保持时间。`Takeoff` 在发出爬升指令前采样本地航向，用于起飞航向保持和 `takeoff_yaw_raw` 输出。
 
 `Takeoff` 在开始爬升前等待有效定位，将未经标定变换的本地起飞位置输出到 `home_raw_x/home_raw_y/home_raw_z`，并将起飞 Z 加 `target_alt` 输出到 `return_z`。输出端口按需映射到黑板，每次执行重新记录，爬升过程中不覆盖。例如 `<Takeoff target_alt="4.0" home_raw_x="{home_raw_x}" home_raw_y="{home_raw_y}" home_raw_z="{home_raw_z}" return_z="{return_z}" />`；随后用 `<NavRaw x="{home_raw_x}" y="{home_raw_y}" z="{return_z}" />` 返回起飞点上方，再执行 `<TouchDown />`。
 
-初始化爬升时先调用 `RecordRawHomePose()` 记录未经处理的起飞位姿，再读取 `GetRawPose()`，保持该原始局部坐标的 XY，以 `takeoff.ascent_speed` 恒定垂直速度通过 `setRawTarget()` 和 `RAW_CTRL` 上升。目标原始高度为该次读取的 Z 加 `target_alt`，通过 `ReachAltitudeCheck()` 判定到达，随后切回 HEARTBEAT。
+初始化爬升时先调用 `RecordRawHomePose()` 记录未经处理的起飞位姿，再读取 `GetRawPose()`，保持该原始局部坐标的 XY，以 `takeoff.ascent_speed` 恒定垂直速度通过 `setRawTarget()` 和 `RAW_CTRL` 上升。目标原始高度为该次读取的 Z 加 `target_alt`，通过 `ReachAltitudeCheck()` 判定到达，随后保持目标位置直至下一个动作接管。
 
 `TouchDown` 使用 `GetRawPose()` 的 XY 作为下降保持位置，通过 `RAW_CTRL` 按配置速度下降。接地高度基准取自起飞前 `RecordRawHomePose()` 保存的位姿，即 `GetRawHomePose()` 的 Z；当前高度同样读取原始位姿，不做 Home 偏移或角度标定。原有高度、垂直速度、接地状态联合确认及持续确认时间、超时和上锁流程保持不变。
 
@@ -678,6 +632,7 @@ source devel/setup.bash
 在任务 XML 的根元素内引入 `<include path="subtree/NavHeadingTree.xml"/>`。父树显式传入起飞节点记录的 `home_raw_z`，例如：
 
 ```xml
+<WaitArm />
 <Takeoff target_alt="2" home_raw_z="{home_raw_z}" />
 <SubTreePlus ID="NavHeadingTree" base_Longitude="{longitude}" base_Latitude="{latitude}"
              headingYaw="0" target_n="5" target_e="1" target_hight="2" home_raw_z="{home_raw_z}" />
