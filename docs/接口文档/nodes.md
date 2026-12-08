@@ -45,7 +45,7 @@
 | TargetCheck | 有状态动作 | 获取目标 ID 及检测位置 | `topic`（string）检测话题；`record`（bool）是否记录观测 | `target_id`（string）目标 ID；`target_pose`（geometry_msgs::PoseStamped）记录时取平均观测位置，否则取最近原始位姿 |
 | ListRecordedTargets | 同步动作 | 列出已记录目标并安排访问顺序 | `sort_by_distance`（bool）是否按距离排序；`last_id_param`（string）指定末位目标 ID 的 ROS 参数名 | `target_ids`（std::vector<std::string>）有序 ID 列表；`target_count`（int）数量；`last_id`（string）配置的末位 ID |
 | GetRecordedTarget | 同步动作 | 按索引查找已记录的目标位置 | `target_ids`（std::vector<std::string>）ID 列表；`index`（int）当前索引 | `target_id`（string）所选 ID；`x, y, z` 记录位置；`next_index`（int）下一索引 |
-| Guidance | 有状态动作 | 对准或持续跟踪指定目标 | `target_id`（string）目标 ID；`timeout` 超时；`tracking_duration` 跟踪时长（0 为单次对准）；`aligned_topic`（string）对准后发布 ID 的话题 | `message`（string）完成原因或服务端结果 |
+| Guidance | 有状态动作 | 对准或持续跟踪指定目标 | `target_id`（string）目标 ID；`timeout` 超时；`tracking_duration` 跟踪时长（0 为单次对准） | `message`（string）完成原因或服务端结果 |
 | UgvCowork | 有状态动作 | 向地面车发送目标并等待到达 | `action_name`（string）动作服务名；`follow_drone`（bool）是否随无人机更新目标；`timeout` 超时；`update_period` 最小更新间隔；`target_tolerance` 触发更新的水平位移；`settle_time` 接受到达前最终目标需保持的时长 | `message`（string）完成原因 |
 | PlayAudio | 同步动作 | 提交语音播报 | `filename`（string）WAV 文件名；`level`（string）通知级别；`priority`（bool）忙时是否仍排队；`waypoint_number`（int）航点编号；`x, y` 航点坐标 | — |
 | SendGeoPose | 同步动作 | 通过 ROS 发布地理位姿 | — | — |

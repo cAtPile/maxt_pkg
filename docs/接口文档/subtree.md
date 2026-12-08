@@ -22,4 +22,4 @@
 | 子树 | 输入 | 输出与执行结果 |
 |---|---|---|
 | GuidanceRecoveryTree | 断点、`detected_target_id`（待对准目标 ID）、`tracking_duration` | 返回断点，执行 Guidance 并写入 `guidance_message`，随后发送地理位姿并再次返回断点。断点无效、导航或对准失败均返回失败；发送位姿失败仍执行最后一次导航。 |
-| RollbackTargetTree | `tracking_duration`；可选 `last_id_param`（string，保存末位目标 ID 的 ROS 参数名）；读取共享任务黑板的目标记录及已处理集合 `processed_qr` | 按执行开始时距无人机的三维距离由近到远回访待处理目标，可指定一个目标最后访问。逐个飞回记录位置并执行 Guidance；重新识别失败且消息为 `QR_NOT_VISIBLE` 时跳过该目标。无待处理目标或遍历结束时 `result=complete`，导航或其他伺服错误使其以 `failed` 退出。`detected_target_id`、`guidance_message`、`last_id` 分别为当前回访 ID、伺服结果、配置的末位 ID。 |
+| RollbackTargetTree | `tracking_duration`；可选 `last_id_param`（string，保存末位目标 ID 的 ROS 参数名）；读取共享任务黑板的目标记录 | 按执行开始时距无人机的三维距离由近到远回访待处理目标，可指定一个目标最后访问。逐个飞回记录位置并执行 Guidance；重新识别失败且消息为 `QR_NOT_VISIBLE` 时跳过该目标。无待处理目标或遍历结束时 `result=complete`，导航或其他伺服错误使其以 `failed` 退出。`detected_target_id`、`guidance_message`、`last_id` 分别为当前回访 ID、伺服结果、配置的末位 ID。 |
