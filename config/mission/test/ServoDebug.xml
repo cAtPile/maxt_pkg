@@ -1,0 +1,28 @@
+<root main_tree_to_execute="ServoDebug">
+    <BehaviorTree ID="ServoDebug">
+        <Sequence>
+            <SetBlackboard output_key="work_alt" value="1.5" />
+            <ConnectCheck />
+            <QrDetectorCheck qr_trigger="true" />
+            <WaitArm />
+            <Takeoff target_alt="{work_alt}" home_raw_x="{home_x}" home_raw_y="{home_y}"
+                     home_raw_z="{home_z}" takeoff_yaw_raw="{yaw}" return_z="{return_z}" />
+            <SetBlackboard output_key="result" value="success" />
+            <Fallback>
+                <Sequence>
+                    <Map2Local map_x="2.0" map_y="0" map_z="{work_alt}" home_raw_x="{home_x}"
+                               home_raw_y="{home_y}" home_raw_z="{home_z}" takeoff_yaw_raw="{yaw}"
+                               local_x="{x}" local_y="{y}" local_z="{z}" />
+                    <NavRaw name="Forward2m" x="{x}" y="{y}" z="{z}" />
+                    <Guidance target_id="QR002" tracking_duration="0.0" />
+                </Sequence>
+                <SetBlackboard output_key="result" value="failed" />
+            </Fallback>
+            <NavRaw name="ReturnHome" x="{home_x}" y="{home_y}" z="{return_z}" />
+            <TouchDown />
+            <BlackboardCheckString value_A="{result}" value_B="success" return_on_mismatch="FAILURE">
+                <AlwaysSuccess />
+            </BlackboardCheckString>
+        </Sequence>
+    </BehaviorTree>
+</root>

@@ -221,6 +221,7 @@ catkin_install_python(PROGRAMS script/moving_target.py script/aruco_center.py sc
   script/fake_reciver.py
   script/spawn_competition_qr.py
   script/qr_center.py
+  script/tools/guidance_recorder.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
