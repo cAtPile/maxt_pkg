@@ -16,6 +16,7 @@
 
     <node if="$(arg run_ground_station)" pkg="maxt_pkg" type="route_http_bridge.py"
           name="route_http_bridge" required="false" output="screen">
+        <rosparam command="load" file="$(find maxt_pkg)/config/mission_table.yaml" />
         <param name="endpoint_url" value="$(arg endpoint_url)" />
     </node>
 

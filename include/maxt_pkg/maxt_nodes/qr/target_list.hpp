@@ -2,7 +2,7 @@
 
 #include <behaviortree_cpp_v3/action_node.h>
 #include <ros/node_handle.h>
-#include <maxt_pkg/maxt_nodes/qr_scan_records.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_scan_records.hpp>
 #include <memory>
 
 namespace maxt {

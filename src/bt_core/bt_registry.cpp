@@ -1,8 +1,8 @@
-#include <maxt_pkg/maxt_nodes/qr_center_reciver.hpp>
-#include <maxt_pkg/maxt_nodes/qr_info.hpp>
-#include <maxt_pkg/maxt_nodes/target_select.hpp>
-#include <maxt_pkg/maxt_nodes/target_list.hpp>
-#include <maxt_pkg/maxt_nodes/qr_detector_check.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_center_reciver.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_info.hpp>
+#include <maxt_pkg/maxt_nodes/qr/target_select.hpp>
+#include <maxt_pkg/maxt_nodes/qr/target_list.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_detector_check.hpp>
 #include <maxt_pkg/maxt_core.hpp>
 #include <maxt_pkg/maxt_nodes/play_audio_node.hpp>
 #include <maxt_pkg/maxt_nodes/traverse_path_generator_node.hpp>

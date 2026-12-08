@@ -1,7 +1,7 @@
 #pragma once
 
 #include <behaviortree_cpp_v3/action_node.h>
-#include <maxt_pkg/maxt_nodes/qr_scan_records.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_scan_records.hpp>
 #include <memory>
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
 

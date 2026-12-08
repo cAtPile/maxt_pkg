@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+from math import hypot
 from time import monotonic
 from threading import Lock
 from urllib.error import URLError
@@ -9,6 +10,7 @@ from urllib.request import Request, urlopen
 import rospy
 from maxt_pkg.msg import QrScanSnapshot, QrServoResult
 from geometry_msgs.msg import PoseArray, PoseStamped
+from mavros_msgs.msg import GPSRAW, ManualControl, State
 from sensor_msgs.msg import NavSatFix, NavSatStatus
 
 
@@ -27,6 +29,18 @@ class PoseBridge:
         self.fix = None
         self.fix_received_at = 0.0
         self.lock = Lock()
+        self.flight_state = None
+        self.kill_switch = None
+        self.control_subscriber = rospy.Subscriber(
+            "/mavros/manual_control/control", ManualControl, self.receive_control, queue_size=1
+        )
+        self.raw_gps = None
+        self.state_subscriber = rospy.Subscriber(
+            "/mavros/state", State, self.receive_state, queue_size=1
+        )
+        self.gps_subscriber = rospy.Subscriber(
+            "/mavros/gpsstatus/gps1/raw", GPSRAW, self.receive_gps, queue_size=1
+        )
         self.subscriber = rospy.Subscriber(
             "/mavros/local_position/pose", PoseStamped, self.receive, queue_size=1
         )
@@ -45,6 +59,28 @@ class PoseBridge:
         self.target_subscriber = rospy.Subscriber(
             "/QRCode_pose/servo_result", QrServoResult, self.receive_target, queue_size=100
         )
+
+    def receive_state(self, msg):
+        with self.lock:
+            self.flight_state = (monotonic(), msg) if msg.connected else None
+
+            if not msg.connected:
+                self.kill_switch = None
+
+    def receive_control(self, msg):
+        # 本项目 PX4 的 MANUAL_CONTROL 用 buttons 第 12、13 位报告急停开关。
+        switch_position = (msg.buttons >> 12) & 3
+        value = {1: True, 3: False}.get(switch_position)
+        with self.lock:
+            self.kill_switch = (monotonic(), value)
+
+    def receive_gps(self, msg):
+        # MAVLink 以百分之一为单位编码 HDOP/VDOP，65535 表示未知。
+        pdop = None
+        if msg.fix_type >= 3 and 65535 not in (msg.eph, msg.epv):
+            pdop = hypot(msg.eph, msg.epv) / 100
+        with self.lock:
+            self.raw_gps = (monotonic(), msg.fix_type, pdop)
 
     def receive_target(self, msg):
         sample = msg.local_position
@@ -94,22 +130,22 @@ class PoseBridge:
             self.fix_received_at = monotonic()
 
     def receive_path(self, msg):
-        with self.lock:
-            self.latest_path = msg
-
-    def upload_path(self):
-        with self.lock:
-            msg = self.latest_path
-        if msg is None:
-            return
         payload = {
             "stamp": {"secs": msg.header.stamp.secs, "nsecs": msg.header.stamp.nsecs},
             "waypoint_count": len(msg.poses),
             "waypoints": [{"x": p.position.x, "y": p.position.y} for p in msg.poses],
         }
+        with self.lock:
+            self.latest_path = payload
+
+    def upload_path(self):
+        with self.lock:
+            payload = self.latest_path
+        if payload is None:
+            return
         if self.put(self.path_url, payload):
             with self.lock:
-                if self.latest_path is msg:
+                if self.latest_path is payload:
                     self.latest_path = None
 
     def receive(self, msg):
@@ -120,6 +156,9 @@ class PoseBridge:
     def upload(self):
         with self.lock:
             msg = self.latest
+            state = self.flight_state
+            kill = self.kill_switch
+            gps = self.raw_gps
             fix = self.fix if monotonic() - self.fix_received_at <= 2.0 else None
         if msg is None:
             return
@@ -131,6 +170,14 @@ class PoseBridge:
             "position": {"x": p.x, "y": p.y, "z": p.z},
             "orientation": {"x": q.x, "y": q.y, "z": q.z, "w": q.w},
         }
+        now = monotonic()
+        flight = state[1] if state and now - state[0] <= 5 else None
+        gps_current = gps and now - gps[0] <= 2
+        payload.update(armed=flight.armed if flight else None,
+                       kill_switch=kill[1] if flight and kill and now - kill[0] <= 2 else None,
+                       mode=flight.mode if flight else None,
+                       gps_fix_type=gps[1] if gps_current else None,
+                       pdop=gps[2] if gps_current else None)
         payload["global_position"] = None
         if fix is not None:
             payload["global_position"] = {

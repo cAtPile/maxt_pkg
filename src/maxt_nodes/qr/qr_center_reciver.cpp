@@ -1,4 +1,4 @@
-#include <maxt_pkg/maxt_nodes/qr_center_reciver.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_center_reciver.hpp>
 #include <cmath>
 #include <maxt_pkg/QrScanSnapshot.h>
 

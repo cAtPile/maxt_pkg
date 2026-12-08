@@ -1,4 +1,4 @@
-#include <maxt_pkg/maxt_nodes/qr_info.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_info.hpp>
 #include <ros/console.h>
 
 namespace maxt {

@@ -1,4 +1,4 @@
-#include <maxt_pkg/maxt_nodes/qr_detector_check.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_detector_check.hpp>
 #include <std_msgs/Bool.h>
 #include <std_msgs/String.h>
 

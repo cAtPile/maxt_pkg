@@ -14,6 +14,7 @@
     <arg name="path_endpoint_url" default="$(eval arg('endpoint_url').rsplit('/', 1)[0] + '/path')" />
 
     <node pkg="maxt_pkg" type="route_http_bridge.py" name="route_http_bridge" output="screen">
+        <rosparam command="load" file="$(find maxt_pkg)/config/mission_table.yaml" />
         <param name="path_endpoint_url" value="$(arg path_endpoint_url)" />
         <param name="endpoint_url" value="$(arg endpoint_url)" />
     </node>

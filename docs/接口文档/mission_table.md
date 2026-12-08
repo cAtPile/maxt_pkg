@@ -51,3 +51,11 @@ rosrun maxt_pkg route_http_bridge.py _endpoint_url:=http://192.168.1.10:8000/api
 ```
 
 地面站页面通过同路径 GET 读取快照，在“二维码对准位置”中显示 ID、坐标系和 XYZ。首次收到快照前，GET 返回 JSON null。更新消息定义后，所有使用 QrServoResult 的 ROS 工作空间都需要重新构建并重启相关节点。
+
+### 位姿上报中的飞控与 GPS 状态
+
+位姿 JSON 包含以下可空字段。 `armed` 为解锁布尔值，`mode` 为飞控报告的模式字符串。飞控断连或状态超过 5 秒时均为 null。
+
+`gps_fix_type` 为 MAVLink GPS_FIX_TYPE 整数，`pdop` 为无量纲数。桥接从 `/mavros/gpsstatus/gps1/raw` 读取主 GPS 数据，按 sqrt(HDOP² + VDOP²) 推算 PDOP。低于 3D Fix 或任一 DOP 未知时 PDOP 为 null。超过 2 秒无 GPS 消息时两项均为 null。GPS 接收机状态独立于飞控模式。
+
+`kill_switch` 表示飞控收到的急停开关位置，true 显示 KILL，false 显示 DisKILL。数据来自本项目 PX4 的 MANUAL_CONTROL 流，经 MAVROS 发布到 `/mavros/manual_control/control`。开关未映射、处于中位、飞控连接状态无效或超过 2 秒未收到开关消息时上报 null。该字段仅反映开关位置，无法确认电机已停转。
