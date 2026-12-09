@@ -15,3 +15,8 @@ latitude: 47.397832
 longitude: 8.545594
 altitude: 5.0"
 ```
+
+```
+catkin_make -j3 --only-pkg-with-deps maxt_pkg
+source devel/setup.bash
+```

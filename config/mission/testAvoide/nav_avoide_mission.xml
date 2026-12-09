@@ -2,6 +2,7 @@
     <BehaviorTree ID="NavAvoideMission">
         <Sequence>
             <ConnectCheck />
+            <AutoArm />
             <Takeoff target_alt="1.0" />
             <Fallback>
                 <!-- 示例目标使用 MAVROS 本地坐标，单位为米。 -->

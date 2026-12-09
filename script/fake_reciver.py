@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""接收二维码经纬度消息，打印完整内容并回复接收确认。"""
+"""打印二维码伺服结果并回复接收确认。"""
 
 import rospy
-from sensor_msgs.msg import NavSatFix
+from maxt_pkg.msg import QrServoResult
 from std_msgs.msg import Bool
 
 
 class FakeReceiver:
     def __init__(self):
         self.ack_pub = rospy.Publisher("QRCode_pose/ack", Bool, queue_size=10)
-        self.pose_sub = rospy.Subscriber(
-            "QRCode_pose/Global_pose", NavSatFix, self.receive_pose, queue_size=10
+        self.result_sub = rospy.Subscriber(
+            "/QRCode_pose/servo_result", QrServoResult, self.receive_result, queue_size=10
         )
-        rospy.loginfo("Fake receiver ready: QRCode_pose/Global_pose -> QRCode_pose/ack")
+        rospy.loginfo("二维码接收器已就绪，等待伺服结果")
 
-    def receive_pose(self, message):
-        rospy.loginfo("已收到经纬度信息：\n%s", message)
+    def receive_result(self, message):
+        rospy.loginfo("已收到二维码编号：%s", message.qr_id)
+        rospy.loginfo("已收到定位信息：\n%s", message.fix)
         self.ack_pub.publish(Bool(data=True))
 
 

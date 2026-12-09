@@ -1,97 +1,107 @@
+#include <maxt_pkg/maxt_nodes/qr/qr_center_reciver.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_info.hpp>
+#include <maxt_pkg/maxt_nodes/qr/target_select.hpp>
+#include <maxt_pkg/maxt_nodes/qr/target_list.hpp>
+#include <maxt_pkg/maxt_nodes/qr/qr_detector_check.hpp>
 #include <maxt_pkg/maxt_core.hpp>
 #include <maxt_pkg/maxt_nodes/play_audio_node.hpp>
 #include <maxt_pkg/maxt_nodes/traverse_path_generator_node.hpp>
+#include <maxt_pkg/maxt_nodes/report_path_node.hpp>
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
-#include <maxt_pkg/maxt_nodes/ugv_cowork_node.hpp>
-#include <maxt_pkg/maxt_nodes/capture_pose_node.hpp>
 #include <maxt_pkg/maxt_nodes/send_geo_pose_node.hpp>
 
 #include <maxt_pkg/maxt_nodes/takeoff_node.hpp>
+#include <maxt_pkg/maxt_nodes/auto_arm/auto_arm_node.hpp>
+#include <maxt_pkg/maxt_nodes/wait_arm_node.hpp>
 
-#include <maxt_pkg/maxt_nodes/waitstep_node.hpp>
 #include <maxt_pkg/maxt_nodes/hover_node.hpp>
-#include <maxt_pkg/maxt_nodes/round_node.hpp>
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
+#include <maxt_pkg/maxt_nodes/map_alignment_node.hpp>
 #include <maxt_pkg/maxt_nodes/touch_down_node.hpp>
 
-#include <maxt_pkg/maxt_nodes/nav/nav_node.hpp>
+#include <maxt_pkg/maxt_nodes/nav/map_to_local.hpp>
 #include <maxt_pkg/maxt_nodes/nav/nav_raw_node.hpp>
 #include <maxt_pkg/maxt_nodes/nav/nav_avoide_node.hpp>
 #include <maxt_pkg/maxt_nodes/re_heading_node.hpp>
-#include <maxt_pkg/maxt_nodes/nav/nav_geo_node.hpp>
-#include <maxt_pkg/maxt_nodes/base_point_azimuth_fix_node.hpp>
-#include <maxt_pkg/maxt_nodes/nav/nav_azimuth_node.hpp>
-#include <maxt_pkg/maxt_nodes/found_check_node.hpp>
-#include <maxt_pkg/maxt_nodes/target_check_node.hpp>
-#include <maxt_pkg/maxt_nodes/recorded_targets_node.hpp>
-#include <maxt_pkg/maxt_nodes/list_recorded_targets_node.hpp>
+#include <maxt_pkg/maxt_nodes/nav/geo_to_local.hpp>
+#include <maxt_pkg/maxt_nodes/nav/heading_to_local.hpp>
+#include <maxt_pkg/maxt_nodes/nav/hight_ref_to_local.hpp>
 
 namespace maxt {
 
 void MaxtCore::registerNodes() {
+
+    factory_.registerNodeType<TraversePathGeneratorNode>("TraversePathGenerator");
+    factory_.registerNodeType<ReportPathNode>("ReportPath");
+    factory_.registerNodeType<GetRegionWaypointNode>("GetRegionWaypoint");
+    factory_.registerNodeType<Map2Local>("Map2Local");
+    factory_.registerNodeType<HightRef2Local>("HightRef2Local");
+
+    auto scan_records = std::make_shared<QrScanRecords>();
+
     factory_.registerBuilder<SendGeoPoseNode>("SendGeoPose",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<SendGeoPoseNode>(name, config, nh_);
         });
-    factory_.registerBuilder<BasePointAzimuthFixNode>("BasePointAzimuthFix",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<BasePointAzimuthFixNode>(name, config, *mav_);
-        });
-    factory_.registerBuilder<NavAzimuth>("NavAzimuth",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<NavAzimuth>(name, config, *mav_, nh_);
-        });
+        
     factory_.registerBuilder<PlayAudioNode>("PlayAudio",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<PlayAudioNode>(name, config, *mav_);
+            return std::make_unique<PlayAudioNode>(name, config, *mav_, nh_);
         });
-    factory_.registerBuilder<CapturePoseNode>("CapturePose",
+
+    factory_.registerBuilder<TargetList>("TargetList",
+        [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<TargetList>(name, config, scan_records);
+        });
+
+    factory_.registerBuilder<QrCenterReciver>("QrCenterReciver",
+        [this, scan_records](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<QrCenterReciver>(name, config, nh_, *mav_, scan_records);
+        });
+
+    factory_.registerBuilder<TargetSelect>("TargetSelect",
+        [this, scan_records](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<TargetSelect>(name, config, *mav_, scan_records);
+        });
+
+    factory_.registerBuilder<QrInfo>("QrInfo",
+        [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<QrInfo>(name, config, scan_records);
+        });
+
+    factory_.registerBuilder<QrDetectorCheck>("QrDetectorCheck",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<CapturePoseNode>(name, config, *mav_);
+            return std::make_unique<QrDetectorCheck>(name, config, nh_);
         });
-    factory_.registerBuilder<UgvCoworkNode>("UgvCowork",
+
+    factory_.registerBuilder<WaitArmNode>("WaitArm",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<UgvCoworkNode>(name, config, *mav_);
+            return std::make_unique<WaitArmNode>(name, config, *mav_);
         });
-    factory_.registerBuilder<FoundCheckNode>("FoundCheck",
+
+    factory_.registerBuilder<AutoArmNode>("AutoArm",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<FoundCheckNode>(name, config, nh_, mission_blackboard_);
+            return std::make_unique<AutoArmNode>(name, config, *mav_);
         });
-    factory_.registerBuilder<TargetCheckNode>("TargetCheck",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<TargetCheckNode>(name, config, nh_, *mav_, mission_blackboard_);
-        });
-    factory_.registerBuilder<ListRecordedTargetsNode>("ListRecordedTargets",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<ListRecordedTargetsNode>(
-                name, config, mission_blackboard_, [this] { return mav_->GetRawPose(); });
-        });
-    factory_.registerBuilder<GetRecordedTargetNode>("GetRecordedTarget",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<GetRecordedTargetNode>(name, config, mission_blackboard_);
-        });
-    factory_.registerNodeType<TraversePathGeneratorNode>("TraversePathGenerator");
-    factory_.registerNodeType<GetRegionWaypointNode>("GetRegionWaypoint");
 
     factory_.registerBuilder<TakeoffNode>("Takeoff", 
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<TakeoffNode>(name, config, *mav_);
         });
 
-    factory_.registerBuilder<NavGeo>("NavGeo",
+    factory_.registerBuilder<Heading2Local>("Heading2Local",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<NavGeo>(name, config, *mav_, nh_);
+            return std::make_unique<Heading2Local>(name, config, *mav_);
+        });
+    factory_.registerBuilder<Geo2Local>("Geo2Local",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<Geo2Local>(name, config, *mav_);
         });
 
     factory_.registerBuilder<ReHeadingNode>("ReHeading",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<ReHeadingNode>(name, config, *mav_, nh_);
-        });
-
-    factory_.registerBuilder<NavNode>("Nav",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<NavNode>(name, config, *mav_, nh_);
         });
 
     factory_.registerBuilder<NavAvoideNode>("NavAvoide",
@@ -104,25 +114,19 @@ void MaxtCore::registerNodes() {
             return std::make_unique<NavRawNode>(name, config, *mav_, nh_);
         });
 
-    factory_.registerBuilder<WaitStepNode>("WaitStep",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<WaitStepNode>(name, config, *mav_);
-        });
-
     factory_.registerBuilder<HoverNode>("Hover",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<HoverNode>(name, config, *mav_);
         });
 
-    factory_.registerBuilder<RoundNode>("Round", 
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<RoundNode>(name, config, *mav_);
-        });
-
-    // 注册连接检查节点
     factory_.registerBuilder<ConnectCheckNode>("ConnectCheck", 
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<ConnectCheckNode>(name, config, *mav_);
+        });
+
+    factory_.registerBuilder<MapAlignmentNode>("MapAlignment",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<MapAlignmentNode>(name, config, *mav_);
         });
 
     factory_.registerBuilder<TouchDownNode>("TouchDown",
@@ -132,7 +136,7 @@ void MaxtCore::registerNodes() {
 
     factory_.registerBuilder<GuidanceNode>("Guidance",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<GuidanceNode>(name, config, *mav_, mission_blackboard_);
+            return std::make_unique<GuidanceNode>(name, config, *mav_);
         });
 
     ROS_INFO("MaxtCore: All BT Nodes registered.");

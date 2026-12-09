@@ -1,0 +1,5 @@
+image_topic: /usb_cam/image_raw
+
+# 沿用停点巡检的角色字段。
+target_id: QR002
+report_id: [QR005, QR006]

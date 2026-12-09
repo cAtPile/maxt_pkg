@@ -1,15 +1,17 @@
-//TODO 需要构造 MavKit::GetHomeRawAltitude 获取起飞点的高度
 #include <maxt_pkg/maxt_nodes/takeoff_node.hpp>
+#include <cmath>
 
 namespace maxt {
 
 BT::PortsList TakeoffNode::providedPorts() {
     return {
         BT::InputPort<double>("target_alt", 0.5, "takeoff altitude"),
-        BT::OutputPort<double>("home_x", "takeoff X in calibrated navigation frame"),
-        BT::OutputPort<double>("home_y", "takeoff Y in calibrated navigation frame"),
-        BT::OutputPort<double>("home_z", "takeoff Z in calibrated navigation frame"),
-        BT::OutputPort<double>("return_z", "takeoff Z plus target_alt in calibrated navigation frame")
+        BT::OutputPort<double>("takeoff_yaw_raw", "Raw local yaw measured immediately before ascent (rad)"),
+        BT::OutputPort<double>("takeoff_target_z_raw", "Raw local takeoff target Z"),
+        BT::OutputPort<double>("home_raw_x", "takeoff X in raw local frame"),
+        BT::OutputPort<double>("home_raw_y", "takeoff Y in raw local frame"),
+        BT::OutputPort<double>("home_raw_z", "takeoff Z in raw local frame"),
+        BT::OutputPort<double>("return_z", "takeoff Z plus target_alt in raw local frame")
     };
 }
 
@@ -22,81 +24,108 @@ BT::NodeStatus TakeoffNode::onStart() {
     ros::NodeHandle params("~takeoff");
     params.param("ascent_speed", ascent_speed_, 0.5);
     params.param("timeout", timeout_, 30.0);
+    params.param("settle_time", settle_time_, 0.4);
+    ros::NodeHandle reach("~reach_check");
+    reach.param("vertical_alt_tolerance", altitude_tolerance_, 0.1);
+    reach.param("vertical_vel_tolerance", vertical_velocity_tolerance_, 0.2);
 
-    if (!getInput<double>("target_alt", target_alt_)) target_alt_ = 0.5;
+    if (!getInput<double>("target_alt", target_alt_)) {
+        ROS_ERROR("TakeoffNode: Invalid target_alt input.");
+        return BT::NodeStatus::FAILURE;
+    }
+    for (double value : {target_alt_, ascent_speed_, timeout_, settle_time_,
+                         altitude_tolerance_, vertical_velocity_tolerance_}) {
+        if (!std::isfinite(value) || value <= 0.0) {
+            ROS_ERROR("TakeoffNode: height, speed, timeout and settling limits must be finite and positive.");
+            return BT::NodeStatus::FAILURE;
+        }
+    }
 
-    hold_yaw_ = mav_.get_current_yaw();
-    mav_.setDefaultYaw(hold_yaw_);
+    if (!mav_.isArmed() || mav_.getMode() != "OFFBOARD") {
+        ROS_ERROR("Takeoff: vehicle must be armed and in OFFBOARD.");
+        return BT::NodeStatus::FAILURE;
+    }
+    phase_ = Phase::INIT;
+    start_time_ = ros::SteadyTime::now();
+    stable_since_ = ros::SteadyTime();
+    target_initialized_ = false;
 
-    phase_ = Phase::WAIT_ARM;
-    start_time_ = ros::Time::now();
-
-    mav_.setSetpointMode(SetpointMode::HEARTBEAT);
-    ROS_INFO("TakeoffNode: Waiting for external arming, target_alt=%.2f m, ascent_speed=%.2f m/s",
-             target_alt_, ascent_speed_);
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus TakeoffNode::onRunning() {
 
-    ros::Time now = ros::Time::now();
+    const auto now = ros::SteadyTime::now();
+    if (target_initialized_) {
+        const auto pose = mav_.GetRawPose();
+        const auto& p = pose.pose.position;
+        if (!pose.header.stamp.isZero() && std::isfinite(p.x) &&
+            std::isfinite(p.y) && std::isfinite(p.z)) {
+            last_valid_position_ = p;
+        }
+    }
 
-    // 持续等待外部解锁；解锁后才开始 OFFBOARD 和爬升超时计时。
-    if (phase_ != Phase::WAIT_ARM && (now - start_time_).toSec() > timeout_) {
+    if ((now - start_time_).toSec() > timeout_) {
         ROS_ERROR("TakeoffNode: Timeout (%.1f s)!", timeout_);
-        mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+        stopClimb();
+        return BT::NodeStatus::FAILURE;
+    }
+
+    if (!mav_.isArmed() || mav_.getMode() != "OFFBOARD" ||
+        (phase_ != Phase::INIT && !mav_.hasFreshNavigationData())) {
+        ROS_ERROR("TakeoffNode: feedback unavailable, disarmed, or OFFBOARD exited.");
+        stopClimb();
         return BT::NodeStatus::FAILURE;
     }
 
     switch (phase_) {
 
-    // 只等待外部解锁，不主动请求 arming。
-    case Phase::WAIT_ARM: {
-        if (!mav_.isArmed()) {
-            return BT::NodeStatus::RUNNING;
-        }
-        start_time_ = now;
-        ROS_INFO("TakeoffNode: Armed, switching to OFFBOARD...");
-        // 确认已解锁后只触发一次，随阶段切换避免每个 tick 重复播报。
-        mav_.playAudio("cn-armed.wav");
-        phase_ = Phase::OFFBOARD;
-        return BT::NodeStatus::RUNNING;
-    }
-
-    //OFFBOARD & 获得速度
-    case Phase::OFFBOARD: {
-        if (mav_.getMode() != "OFFBOARD") {
-            mav_.updateHomePose();
-            mav_.setSetpointMode(SetpointMode::HEARTBEAT);
-            mav_.requestMode("OFFBOARD");
-            return BT::NodeStatus::RUNNING;
-        }
-        mav_.playAudio("cn-takeoff.wav");
-        ROS_INFO("TakeoffNode: OFFBOARD confirmed");
-        phase_ = Phase::INIT;
-        return BT::NodeStatus::RUNNING;
-    }
-
     //初始化
     case Phase::INIT: {
-        const auto home = mav_.GetCalibratePose();
+        const auto current = mav_.GetRawPose();
         // 尚未收到定位时等待，避免将默认零坐标写入黑板；受起飞超时限制。
-        if (home.header.stamp.isZero()) {
+        if (current.header.stamp.isZero() || !mav_.hasFreshNavigationData()) {
             return BT::NodeStatus::RUNNING;
         }
+        hold_yaw_ = mav_.get_current_yaw();
+        if (!std::isfinite(hold_yaw_)) {
+            ROS_ERROR("Takeoff: invalid heading.");
+            return BT::NodeStatus::FAILURE;
+        }
+        mav_.setDefaultYaw(hold_yaw_);
+        mav_.playAudio("cn-takeoff.wav");
         // 输出可选，兼容未配置黑板映射的已有任务树。仅在爬升前记录一次。
         const auto write_output = [this](const std::string& port, double value) {
             if (config().output_ports.count(port)) {
                 setOutput(port, value);
             }
         };
-        write_output("home_x", home.pose.position.x);
-        write_output("home_y", home.pose.position.y);
-        write_output("home_z", home.pose.position.z);
-        write_output("return_z", home.pose.position.z + target_alt_);
+        write_output("home_raw_x", current.pose.position.x);
+        write_output("home_raw_y", current.pose.position.y);
+        write_output("home_raw_z", current.pose.position.z);
+        write_output("return_z", current.pose.position.z + target_alt_);
         mav_.RecordRawHomePose();
-        const auto current = mav_.GetRawPose();
+        last_valid_position_ = current.pose.position;
         aim_altitude_raw_ = current.pose.position.z + target_alt_;
+        if (!std::isfinite(aim_altitude_raw_)) return BT::NodeStatus::FAILURE;
+        write_output("takeoff_yaw_raw", hold_yaw_);
+        write_output("takeoff_target_z_raw", aim_altitude_raw_);
+        if (config().output_ports.count("takeoff_yaw_raw")) {
+            ROS_INFO("TakeoffNode: survey origin=(%.3f,%.3f), fixed yaw=%.2f deg; X forward, Y left.",
+                     current.pose.position.x, current.pose.position.y, hold_yaw_*180.0/M_PI);
+        }
+        goal_raw_ = current;
+        goal_raw_.pose.position.z = aim_altitude_raw_;
+        hold_target_ = mavros_msgs::PositionTarget();
+        hold_target_.header.frame_id = "map";
+        hold_target_.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
+        hold_target_.type_mask = mavros_msgs::PositionTarget::IGNORE_VX |
+            mavros_msgs::PositionTarget::IGNORE_VY | mavros_msgs::PositionTarget::IGNORE_VZ |
+            mavros_msgs::PositionTarget::IGNORE_AFX | mavros_msgs::PositionTarget::IGNORE_AFY |
+            mavros_msgs::PositionTarget::IGNORE_AFZ | mavros_msgs::PositionTarget::IGNORE_YAW_RATE;
+        hold_target_.position = goal_raw_.pose.position;
+        hold_target_.yaw = hold_yaw_;
+        target_initialized_ = true;
 
         mavros_msgs::PositionTarget takeoff_raw_target;
         takeoff_raw_target.header.frame_id = "map";
@@ -127,19 +156,30 @@ BT::NodeStatus TakeoffNode::onRunning() {
     //上升
     case Phase::ASCEND: {
 
-        // 使用原始局部坐标高度判定，不应用 Home 偏移或标定。
-        if (mav_.ReachAltitudeCheck(aim_altitude_raw_)) {
-            ROS_INFO("TakeoffNode: Reached target raw altitude %.2f m!", aim_altitude_raw_);
-            phase_ = Phase::DONE;
-            return BT::NodeStatus::RUNNING;
+        if (mav_.GetRawPose().pose.position.z >= aim_altitude_raw_ - altitude_tolerance_) {
+            holdTarget();
+            stable_since_ = ros::SteadyTime();
+            phase_ = Phase::SETTLE;
+            ROS_INFO("TakeoffNode: Switching from ascent to target-height hold at z=%.2f",
+                     aim_altitude_raw_);
         }
-
         return BT::NodeStatus::RUNNING;
     }
 
-    case Phase::DONE:
-        mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+    case Phase::SETTLE: {
+        holdTarget();
+        const auto velocity = mav_.getCurrentTwist().twist.linear;
+        if (!mav_.ReachAltitudeCheck(aim_altitude_raw_) || !mav_.ReachPoseCheck(goal_raw_) ||
+            std::abs(velocity.z) > vertical_velocity_tolerance_) {
+            stable_since_ = ros::SteadyTime();
+            return BT::NodeStatus::RUNNING;
+        }
+        if (stable_since_.isZero()) stable_since_ = now;
+        if ((now-stable_since_).toSec() < settle_time_) return BT::NodeStatus::RUNNING;
+        ROS_INFO("TakeoffNode: Target height and low velocity stable for %.2f s.", settle_time_);
+        // Keep the fixed position setpoint active until the next BT action takes over.
         return BT::NodeStatus::SUCCESS;
+    }
     }
 
     return BT::NodeStatus::RUNNING;
@@ -147,7 +187,22 @@ BT::NodeStatus TakeoffNode::onRunning() {
 
 void TakeoffNode::onHalted() {
     ROS_WARN("TakeoffNode: Halted! Holding position.");
-    mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+    stopClimb();
+}
+
+void TakeoffNode::holdTarget() {
+    mav_.setRawTarget(hold_target_, false);
+    mav_.setSetpointMode(SetpointMode::RAW_CTRL);
+}
+
+void TakeoffNode::stopClimb() {
+    if (!target_initialized_) {
+        mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+        return;
+    }
+
+    hold_target_.position = last_valid_position_;
+    holdTarget();
 }
 
 } // namespace maxt
