@@ -1,0 +1,9 @@
+<root>
+    <!-- 输入为原始本地坐标（米）；到达或导航失败时结束本航段采集。 -->
+    <BehaviorTree ID="PatrolNavTree">
+        <Parallel success_threshold="1" failure_threshold="1">
+            <QrCenterReciver />
+            <NavRaw x="{target_x}" y="{target_y}" z="{target_z}" />
+        </Parallel>
+    </BehaviorTree>
+</root>

@@ -27,9 +27,10 @@ find_package(catkin REQUIRED COMPONENTS
 )
 
 ## System dependencies are found with CMake's conventions
+add_message_files(FILES QrServoResult.msg QrScanPoint.msg QrScanSnapshot.msg)
 add_action_files(FILES Guidance.action ugv_mover.action)
-add_service_files(FILES PlayAudio.srv)
-generate_messages(DEPENDENCIES actionlib_msgs std_msgs)
+add_service_files(FILES PlayAudio.srv Say.srv)
+generate_messages(DEPENDENCIES actionlib_msgs geometry_msgs sensor_msgs std_msgs)
 
 find_package(Boost REQUIRED COMPONENTS system)
 find_package(Threads REQUIRED)
@@ -127,6 +128,11 @@ target_link_libraries(maxt_moving_target_plugin ${GAZEBO_LIBRARIES} ${catkin_LIB
 ## Declare a C++ library
 add_library(${PROJECT_NAME}
   src/audio_caller.cpp
+  src/maxt_nodes/qr/qr_center_reciver.cpp
+  src/maxt_nodes/qr/qr_info.cpp
+  src/maxt_nodes/qr/target_list.cpp
+  src/maxt_nodes/qr/target_select.cpp
+  src/maxt_nodes/qr/qr_detector_check.cpp
   src/maxt_nodes/play_audio.cpp
   src/maxt_core.cpp
   src/bt_core/bt_registry.cpp
@@ -140,31 +146,27 @@ add_library(${PROJECT_NAME}
   src/maxt_mav/maxt_mav_con.cpp
   src/maxt_mav/maxt_mav_request.cpp
   src/maxt_nodes/guidance.cpp
-  src/maxt_nodes/ugv_cowork_node.cpp
-  src/maxt_nodes/capture_pose_node.cpp
   src/maxt_nodes/send_geo_pose_node.cpp
 
+  src/maxt_nodes/auto_arm/auto_arm.cpp
+  src/maxt_nodes/wait_arm.cpp
   src/maxt_nodes/takeoff.cpp
-  src/maxt_nodes/waitstep.cpp
   src/maxt_nodes/hover.cpp
   src/maxt_nodes/traverse_path_generator.cpp
+  src/maxt_nodes/report_path.cpp
   src/maxt_nodes/get_region_waypoint.cpp
-  src/maxt_nodes/found_check.cpp
-  src/maxt_nodes/target_check.cpp
-  src/maxt_nodes/recorded_targets.cpp
-  src/maxt_nodes/list_recorded_targets.cpp
-  src/maxt_nodes/round.cpp
   src/maxt_nodes/connect_check.cpp
+  src/maxt_nodes/map_alignment.cpp
 
   src/maxt_nodes/touch_down.cpp
 
-  src/maxt_nodes/nav/nav_geo.cpp
+  src/maxt_nodes/nav/heading_to_local.cpp
+  src/maxt_nodes/nav/hight_ref_to_local.cpp
+  src/maxt_nodes/nav/geo_to_local.cpp
   src/maxt_nodes/re_heading.cpp
-  src/maxt_nodes/nav/nav.cpp
+  src/maxt_nodes/nav/map_to_local.cpp
   src/maxt_nodes/nav/nav_raw.cpp
   src/maxt_nodes/nav/nav_avoide.cpp
-  src/maxt_nodes/base_point_azimuth_fix.cpp
-  src/maxt_nodes/nav/nav_azimuth.cpp
 )
 
 ## Add cmake target dependencies of the library
@@ -193,7 +195,6 @@ target_link_libraries(${PROJECT_NAME}
   ${catkin_LIBRARIES}
   ${Boost_LIBRARIES}
   ${CMAKE_THREAD_LIBS_INIT}
-
 )
 
 target_link_libraries(maxt_test_node
@@ -216,10 +217,14 @@ target_link_libraries(maxt_test_node
 #   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 # )
 
-catkin_install_python(PROGRAMS script/moving_target.py script/guidance_test_server.py script/aruco_center.py script/ugv_sim.py script/ugv_controller.py
+catkin_install_python(PROGRAMS script/moving_target.py script/aruco_center.py script/ugv_sim.py script/ugv_controller.py
   script/fast_mission/fast_mission.py
+  script/mission_table/route_http_bridge.py
   script/fake_audio.py
   script/fake_reciver.py
+  script/spawn_competition_qr.py
+  script/qr_center.py
+  script/tools/guidance_recorder.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
@@ -260,40 +265,6 @@ install(DIRECTORY launch config
   FILES_MATCHING PATTERN "*.launch" PATTERN "*.xml" PATTERN "*.yaml" PATTERN "*.rviz"
   PATTERN "*~" EXCLUDE
 )
-
-#############
-## Testing ##
-#############
-
-if(CATKIN_ENABLE_TESTING)
-  add_executable(test_rollback_target_tree test/rollback_target_tree_test.cpp)
-  target_link_libraries(test_rollback_target_tree ${PROJECT_NAME} ${catkin_LIBRARIES})
-  add_test(NAME rollback_target_tree
-    COMMAND test_rollback_target_tree
-      ${CMAKE_CURRENT_SOURCE_DIR}/config/mission/subtree/RollbackTargetTree.xml)
-
-  catkin_add_gtest(test_stop_curve test/unit/test_stop_curve.cpp)
-
-  catkin_add_gtest(test_global_nav_curve test/unit/test_global_nav_curve.cpp)
-  if(TARGET test_global_nav_curve)
-    target_link_libraries(test_global_nav_curve ${GeographicLib_LIBRARIES})
-  endif()
-
-  catkin_add_gtest(test_calibrate_tools test/unit/test_calibrate_tools.cpp)
-  if(TARGET test_calibrate_tools)
-    target_link_libraries(test_calibrate_tools ${catkin_LIBRARIES})
-  endif()
-
-endif()
-
-## Add gtest based cpp test target and link libraries
-# catkin_add_gtest(${PROJECT_NAME}-test test/test_maxt_pkg.cpp)
-# if(TARGET ${PROJECT_NAME}-test)
-#   target_link_libraries(${PROJECT_NAME}-test ${PROJECT_NAME})
-# endif()
-
-## Add folders to be run by python nosetests
-# catkin_add_nosetests(test)
 
 install(DIRECTORY action
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}

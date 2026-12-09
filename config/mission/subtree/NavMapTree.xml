@@ -1,0 +1,11 @@
+<root>
+    <BehaviorTree ID="NavMapTree">
+        <Sequence>
+            <Map2Local map_x="{map_x}" map_y="{map_y}" map_z="{map_z}"
+                       home_raw_x="{home_raw_x}" home_raw_y="{home_raw_y}" home_raw_z="{home_raw_z}"
+                       takeoff_yaw_raw="{takeoff_yaw_raw}"
+                       local_x="{local_x}" local_y="{local_y}" local_z="{local_z}" />
+            <NavRaw x="{local_x}" y="{local_y}" z="{local_z}" />
+        </Sequence>
+    </BehaviorTree>
+</root>

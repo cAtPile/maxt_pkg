@@ -8,7 +8,7 @@
     <arg name="z" default="0"/>
     <arg name="R" default="0"/>
     <arg name="P" default="0"/>
-    <arg name="Y" default="-1"/>
+    <arg name="Y" default="0"/>
     <!-- vehicle model and world -->
     <arg name="est" default="ekf2"/>
     <!-- PX4 airframe stays iris; Gazebo adds the body-mounted camera via SDF. -->
@@ -28,7 +28,7 @@
     <arg name="verbose" default="false"/>
     <arg name="paused" default="false"/>
     <arg name="respawn_gazebo" default="true"/>
-    <!-- Moving image target in tracking_test.world. -->
+    <!-- Moving image target parameters. -->
     <arg name="move_target" default="true"/>
     <arg name="target_x" default="-2.0"/>
     <arg name="target_y" default="2.0"/>

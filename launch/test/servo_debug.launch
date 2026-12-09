@@ -1,0 +1,21 @@
+<launch>
+    <arg name="sim" default="false" />
+    <arg name="run_uav" default="false" />
+    <arg name="run_camera" default="$(eval not arg('sim'))" />
+    <arg name="image_topic" default="/usb_cam/image_raw" />
+    <arg name="nav_config" default="$(find maxt_pkg)/config/nav.yaml" />
+
+    <include if="$(arg run_camera)" file="$(find maxt_pkg)/launch/test/usb_cam_hires.launch" />
+    <node pkg="maxt_pkg" type="qr_center.py" name="qr_center" output="screen">
+        <rosparam command="load" file="$(find maxt_pkg)/config/qr_center.yaml" />
+        <param name="image_topic" value="$(arg image_topic)" />
+        <param name="run_guidance" value="true" />
+    </node>
+    <node pkg="maxt_pkg" type="guidance_recorder.py" name="guidance_recorder" output="screen" />
+    <include file="$(find maxt_pkg)/launch/mission.launch">
+        <arg name="bt_xml_path" value="$(find maxt_pkg)/config/mission/test/ServoDebug.xml" />
+        <arg name="sim" value="$(arg sim)" />
+        <arg name="run_uav" value="$(arg run_uav)" />
+        <arg name="nav_config" value="$(arg nav_config)" />
+    </include>
+</launch>

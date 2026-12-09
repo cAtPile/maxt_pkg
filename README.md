@@ -1,5 +1,9 @@
 # Mavros eXtra function based on Behavior Tree
 
+`Takeoff` 在接近或越过目标高度时立即停止速度爬升，切换到原始目标高度的固定位置保持。
+高度、位置和低速连续满足 `takeoff/settle_time`（默认 0.4 秒）后才完成；超高时保持原目标，
+不会把超高位置当作起飞成功高度。超时、中止或飞行反馈丢失时清除正向爬升命令。
+
 `maxt_pkg` 是基于 ROS 1、MAVROS 和 BehaviorTree.CPP v3 的无人机任务编排包，支持基础飞行、航点导航、圆周运动、区域搜索、ArUco 视觉引导及空地协同。
 
 `MaxtCore` 加载 XML 并驱动行为树；`MavKit` 封装 MAVROS 状态、定位、设点发布、解锁及模式切换。Python 脚本提供相机采集、视觉反馈、小车轻量仿真和轨迹监视。Gazebo 原生插件负责移动靶标。
@@ -13,7 +17,6 @@
 | `config/mission/` | 行为树 XML |
 | `config/` | 导航、识别、靶标及小车 YAML 配置 |
 | `worlds/`、`models/` | Gazebo 场景与本地模型 |
-| `test/` | 空地协同行为树流程测试 |
 
 ## 部署
 
@@ -95,7 +98,7 @@ PX4 的具体版本未在本仓库锁定；本包不包含 PX4 源码或 SITL �
 | `sim:=false run_uav:=false` | 仅启动任务，复用已经启动的仿真或 MAVROS |
 | `sim:=false run_uav:=true` | 启动任务和实机 MAVROS，连接 `/dev/ttyACM0:57600` |
 
-`mission.launch` 支持上述仿真与实机参数。主任务入口 `sim_geo_treverse.launch` 默认启动仿真，`sim:=false` 可复用已有环境。模拟音频通过 `run_fake_audio:=true` 单独启用。
+`mission.launch` 支持上述仿真与实机参数。模拟音频通过 `run_fake_audio:=true` 单独启用。
 
 可选组件 `run_fast_lio` 使用 `tutorial_navigation/launch/mid360.launch`，`run_camera` 使用 `tutorial_vision/launch/simple_camera_driver.launch`；这两个外部包不随本项目提供，开关默认均为 `false`。
 
@@ -135,13 +138,13 @@ TUI 默认后台连接 ROS 进行只读监看，未加载 ROS 或 master 尚未�
 | 任务 | 可填写的 XML 输入端口 |
 | --- | --- |
 | `takeoff` | `target_alt` |
-| `nav` | `x`、`y`、`z`、`timeout` |
+| `nav` | `map_x`、`map_y`、`map_z` |
 | `hover` | `hover_duration` |
 | `waitstep` | `wait_duration` |
 | `round` | `center_x/y/z`、`radius`、`angular_speed`、`total_angle`、`tolerance`、`timeout`、`ramp_time` |
 | `guidance` | `target_id`、`timeout`、`tracking_duration`（0 表示仅对齐） |
 
-`Takeoff` 的上升速度及超时、`ConnectCheck` 的超时、`TouchDown` 的全部控制参数，以及 `Guidance` 的 `tolerance/downward_camera/kp` 从 `config/nav.yaml` 对应模块读取，不再作为这些节点的 XML 属性生成。`Nav`、`Round` 和 `Guidance` 的任务 `timeout` 仍是 BT 输入端口。`Guidance.message` 为输出端口，当前生成器不要求填写。运行 `python3 -B -m unittest discover -s test -p 'test_fast_mission.py'` 可检查生成器定义、端口默认值和 XML 是否与节点源码一致。
+`Takeoff` 的上升速度及超时、`ConnectCheck` 的超时、`TouchDown` 的全部控制参数，以及 `Guidance` 的 `tolerance/downward_camera/kp` 从 `config/nav.yaml` 对应模块读取，不再作为这些节点的 XML 属性生成。`Round` 和 `Guidance` 的任务 `timeout` 仍是 BT 输入端口。`Guidance.message` 为输出端口，当前生成器不要求填写。
 
 输入 `0` 后覆盖包内 `config/mission/fast_mission.xml`，树名固定为 `FastMission`。脚本始终保留首项 `<ConnectCheck />` 和末项 `<TouchDown />`，中间按添加顺序生成 XML。脚本只生成文件；执行任务使用：
 
@@ -162,50 +165,36 @@ roslaunch maxt_pkg mission.launch bt_xml_path:="$(rospack find maxt_pkg)/config/
 ```bash
 rosparam load "$(rospack find maxt_pkg)/config/nav.yaml" /maxt_test_node
 rosrun maxt_pkg maxt_test_node \
-  _bt_xml_path:="$(rospack find maxt_pkg)/config/mission/traverse_guidance_mission.xml" \
+  _bt_xml_path:="$(rospack find maxt_pkg)/config/mission/navraw_four_points.xml" \
   _bt_tick_rate:=20.0 _heartbeat_rate:=20.0
 ```
 
-通常直接使用 `mission.launch` 更方便，它会完成参数加载。`Nav` 的速度、加速度及 PID 参数来自私有 `nav/` 参数；到达位置容差使用 `config/nav.yaml` 的 `reach_check/position_pose_tolerance`（默认 0.1 m），不再提供 XML `tolerance` 端口。
-
-`Nav`、`NavAzimuth` 和 `NavGeo` 共用 `nav/hold_timeout`，在每次启动航行时读取，未配置时默认 3.0 秒。从曲线结束后首次进入末端对齐阶段开始计时（NavGeo 等待平移和航向曲线均结束）；超过该时长仍未达标则切回 HEARTBEAT 并强制返回 SUCCESS。任务总超时仍优先返回 FAILURE。该参数是 ROS 配置，不是 XML 端口。
-
-`Nav`、`NavAzimuth` 和 `NavGeo` 在行为树中被 halt 中断时，会在请求减速之前记录当时的实测位置。新增可选输出端口 `breakpoint_x/y/z` 和 `breakpoint_valid`，将端口映射到黑板即可保存。三个节点输出均为相对内部 Home 的标定坐标（米），可直接交给 `Nav` 返回断点，包括从经纬度导航中断后返回原高度。输出仅在中断时更新，成功、失败和重新启动不会清除断点；尚未中断时输出未初始化，应先在黑板初始化 `bp_valid=false`。没有有效定位或坐标非有限数时，仅将有效标志设为 false，不覆盖旧坐标。调用方必须检查有效标志后再返回。
+地图导航使用 `NavMapTree`。主树引入 `subtree/NavMapTree.xml`，将 `Takeoff` 的起飞点和航向输出映射到子树。地图坐标以起飞点为原点，X 向前、Y 向左、Z 向上，单位为米。`Map2Local` 使用爬升前记录的 local 航向（弧度）旋转水平位移，加上起飞点的 local 坐标，再由 `NavRaw` 执行导航。
 
 ```xml
-<!-- 放在可被高优先级分支中断的导航分支中 -->
-<Nav x="10" y="0" z="4"
-     breakpoint_x="{bp_x}" breakpoint_y="{bp_y}" breakpoint_z="{bp_z}"
-     breakpoint_valid="{bp_valid}"/>
-<!-- 中断任务结束后，在确认 bp_valid 为 true 的返回分支中执行 -->
-<Nav x="{bp_x}" y="{bp_y}" z="{bp_z}"/>
+<WaitArm />
+<Takeoff target_alt="4" home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
+<SubTreePlus ID="NavMapTree" map_x="10" map_y="0" map_z="4"
+             home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
 ```
 
-断点保存在当前行为树黑板内，不跨进程重启保存；共用同一组黑板键时以最后一次中断为准，需要分别保留时请映射到不同键。记录后到返回前应保持内部 Home 和标定参数不变。此功能提供断点记录和返回目标，不自动改变行为树分支或恢复剩余航线。断点是触发中断时的位置，并非减速后的停止点；超时返回 FAILURE 不属于 halt 中断。
+地图二维码巡检任务位于 `config/mission/test/MapbasedMission.xml`。任务在地图系生成往返航点，逐点转换到 local 系并同步采集二维码。默认区域从 `(5, -25)` 沿地图 +X 和 +Y 各延伸 50 m，航带间距为 3 m，相对起飞高度为 6 m。可在任务树顶部修改区域起点、边长、间距、高度和目标码。生成器以右侧为宽度正向，因此 `width_to_right=-50` 表示沿地图 +Y 延伸 50 m。
 
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`Takeoff`、`Nav`、`NavGeo`、`BasePointAzimuthFix`、`NavAzimuth`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
+巡检完成后，任务使用已记录的目标码位置执行伺服，默认目标码为 `QR002`。未找到目标码或巡检、伺服失败时，任务尝试返航降落，随后报告失败。使用 `launch/mission.launch` 时，将 `bt_xml_path` 指向该任务文件，并配套启动相机和启用 `run_guidance` 的 `qr_center.py`。
 
-方位角固定航行使用 `BasePointAzimuthFix` 和 `NavAzimuth`。前者在一次 tick 内调用 `GetRawPose()`，将当前原始位置写入黑板；后者以该基点为原点，按照 `config/nav.yaml` 中的 `nav/azimuth_angle` 投影位移。角度单位为度，0° 沿原始 X 正向，90° 沿原始 Y 正向；`nav_n` 沿该方向，`nav_t` 正向为左侧，`nav_a` 为相对基点的 Z 增量，距离单位为米。每个目标都相对于保存的基点，不累计上一段位移，也不设置机头朝向。
+使用以下命令同时启动 Gazebo、PX4 SITL、MAVROS、二维码识别与伺服服务，以及地图巡检行为树。行为树等待外部解锁后起飞。
 
-目标原始坐标为 `x = bp_x_raw + nav_n*cos(angle) - nav_t*sin(angle)`、`y = bp_y_raw + nav_n*sin(angle) + nav_t*cos(angle)`、`z = bp_z_raw + nav_a`。节点在 BT tick 中采样五次曲线，通过 `RAW_CTRL` 发布原始位置、速度、加速度；曲线结束后调用 `setPIDTarget(position, true)` 并切换 `PID_CTRL`。两个阶段均不应用 Home 偏移或标定旋转。曲线起点采用当前原始位置，起终点参考速度和加速度均为零；与已有 Nav 的连续参考重规划不同。速度、加速度、PID 配置仍使用 `nav/`，到达位置容差使用 `reach_check/position_pose_tolerance`。沿用 Nav 的 60 秒默认超时、末端按 `nav/hold_timeout`（默认 3 秒）强制成功及中断减速逻辑；尚未进行仿真飞行验证。
-
-例如，在完成连接和起飞后记录基点，再沿配置方向移动 2 m 并保持基点高度：
-
-```xml
-<Sequence>
-    <BasePointAzimuthFix bp_x_raw="{bp_x_raw}" bp_y_raw="{bp_y_raw}" bp_z_raw="{bp_z_raw}" />
-    <NavAzimuth nav_n="2" nav_t="0" nav_a="0"
-                   bp_x_raw="{bp_x_raw}" bp_y_raw="{bp_y_raw}" bp_z_raw="{bp_z_raw}"
-                   timeout="60" />
-</Sequence>
+```bash
+roslaunch maxt_pkg sim_mapbased_mission.launch
 ```
 
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`WaitArm`、`AutoArm`、`Takeoff`、`Map2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
 
 #### 语音播报
 
 MavKit 创建时提交 `cn-welcome.wav`；`ConnectCheck` 确认飞控连接并完成标定、即将返回 SUCCESS 时提交一次 `cn-ready.wav`。重新执行连接检查并成功时会再次提交，单纯断开重连不会自动播报。`stateCb` 只更新状态，不执行任何播放操作；解锁和上锁提示由起飞和降落行为树节点确认对应状态后触发。
 
-`Takeoff` 在等待解锁阶段确认已解锁时提交一次 `cn-armed.wav`；OFFBOARD 确认后、初始化爬升时提交 `cn-takeoff.wav`，进入爬升阶段后提交一次 `sample-6s.wav`。每次重新执行起飞节点会重置爬升播报触发。`TouchDown` 在已解锁、开始降落时提交 `cn-landing.wav`，进入下降阶段后提交一次 `cn-welcome-sua.wav`；在等待上锁阶段确认已上锁时提交 `cn-disarmed.wav`。每次重新执行降落节点会重置下降播报触发；节点启动时已经上锁则直接成功，不播报降落或上锁提示。未执行对应行为树节点时，外部解锁/上锁不会触发这两条提示。
+`WaitArm` 确认外部解锁时提交一次 `cn-armed.wav`。`Takeoff` 初始化爬升时提交 `cn-takeoff.wav`，进入爬升阶段后提交一次 `sample-6s.wav`。每次重新执行起飞节点会重置爬升播报触发。`TouchDown` 在已解锁、开始降落时提交 `cn-landing.wav`，进入下降阶段后提交一次 `cn-welcome-sua.wav`；在等待上锁阶段确认已上锁时提交 `cn-disarmed.wav`。每次重新执行降落节点会重置下降播报触发；节点启动时已经上锁则直接成功，不播报降落或上锁提示。未执行对应行为树节点时，外部解锁/上锁不会触发这两条提示。
 
 所有事件复用 `AudioCaller` 调用 `/audio/play`，类型为本包生成的 `maxt_pkg/PlayAudio`，与相同定义及 MD5 的 `uav_audio/PlayAudio` 兼容。服务检查和调用在单个后台线程中执行；主任务不等待结果，析构也不等待正在进行的服务调用。服务不存在、服务端 busy、客户端正在调用或已有待发请求时均可能丢弃播报，不重试。相邻事件的提示可能被丢弃，例如解锁提示尚在播放时起飞提示不会排队；该功能不保证每条音频实际播出。
 
@@ -245,14 +234,6 @@ rosrun maxt_pkg simple_camera_driver.py _camera_id:=0 _rate:=10 _frame_id:=mono_
 ```
 
 通过 OpenCV 读取本机相机，发布 `camera/image_raw`（根命名空间下为 `/camera/image_raw`）。它与仿真相机的 `/camera/rgb/image_raw` 不同，识别节点需要使用相同的输入话题。
-
-#### 模拟视觉反馈：guidance_test_server.py
-
-```bash
-rosrun maxt_pkg guidance_test_server.py _error_u:=20.0 _duration:=10.0 _rate:=20.0
-```
-
-在 `/guidance` 提供固定 `error_u`、`error_v=0` 的反馈，默认持续 10 秒后停止反馈，并等待客户端取消。它不根据图像或无人机运动更新误差，用于验证等待、超时等流程。不要与真实识别节点同时提供同名 Action 服务。
 
 #### 小车仿真与目标发送：ugv_sim.py、ugv_controller.py
 
@@ -326,19 +307,8 @@ rosrun maxt_pkg moving_target.py _x:=-4.0 _y:=4.0 _amplitude:=2.0 _period:=25.13
 
 ### launchs
 
-#### 当前主任务：TraverseGuidanceMission
-
-```bash
-roslaunch maxt_pkg sim_geo_treverse.launch
-# 复用已启动的仿真或飞控环境：
-roslaunch maxt_pkg sim_geo_treverse.launch sim:=false
-```
-
-主任务加载 `config/mission/traverse_guidance_mission.xml`，依次执行连接检查、起飞、航向调整、经纬度导航、基点采集、区域遍历与目标引导、返航和降落。任务区域及经纬度在 XML 中设置，航向使用 `config/nav.yaml` 的 `nav/azimuth_angle`。
-
 | 启动文件 | 用途 |
 | --- | --- |
-| `sim_geo_treverse.launch` | 主任务入口，默认启动仿真、识别和视觉引导 |
 | `mission.launch` | 通用执行入口，需传入 `bt_xml_path`，支持实机和自定义配置 |
 | `aruco_center.launch` | ArUco 识别，`run_guidance:=true` 开启视觉引导 |
 | `sim.launch` | PX4 SITL、Gazebo 和 MAVROS |
@@ -417,8 +387,7 @@ maxt_pkg/
 ├── config/mission/                 # 任务编排 XML
 ├── config/                         # ROS 参数 YAML
 ├── launch/                         # 参数加载与进程组合
-├── script/                         # 感知、相机、小车和辅助工具
-└── test/ugv_cowork_tree_test.cpp     # 使用替身节点验证协同任务流程
+└── script/                         # 感知、相机、小车和辅助工具
 ```
 
 现有节点多数直接位于 `maxt_nodes/` 下，少量历史头文件没有对应的已注册实现。判断节点是否可用，应同时查看 [src/maxt_core.cpp](src/maxt_core.cpp) 的注册代码和 [CMakeLists.txt](CMakeLists.txt) 的编译源列表。
@@ -466,17 +435,17 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | `ConnectCheck` | `map_x/map_y/fact_x/fact_y(0)` | 无 |
 | `CapturePose` | `height_offset(0)` | `x`、`y`、`z` |
 | `PlayAudio` | `filename` | 无 |
-| `Takeoff` | `target_alt(0.5)` | `home_x`、`home_y`、`home_z`、`return_z` |
-| `NavGeo` | `latitude/longitude`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
-| `Nav` | `x/y/z`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
+| `WaitArm` | — | — |
+| `AutoArm` | — | — |
+| `Takeoff` | `target_alt(0.5)` | `home_raw_x`、`home_raw_y`、`home_raw_z`、`return_z`、`takeoff_yaw_raw`、`takeoff_target_z_raw` |
+| `NavRaw` | `x/y/z`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
 | `BasePointAzimuthFix` | 无 | `bp_x_raw/bp_y_raw/bp_z_raw` |
-| `NavAzimuth` | `nav_n/nav_t/nav_a`、`bp_x_raw/bp_y_raw/bp_z_raw`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
 | `WaitStep` | `wait_duration(1)` | 无 |
 | `Hover` | `hover_duration(1)` | 无 |
 | `Round` | `center_x/center_y/center_z`、`radius(0)`、`angular_speed(30)`、`total_angle(360)`、`tolerance(0.3)`、`timeout(60)`、`ramp_time(2)` | 无 |
 | `TouchDown` | 无 | 无 |
 | `Guidance` | `target_id`、`timeout(30)`、`tracking_duration(0)` | `message` |
-| `TraversePathGenerator` | `origin_x/y`、`length_x/y`、`coverage_step` | `waypoints`、`waypoint_count` |
+| `TraversePathGenerator` | `origin_x/y`、`lenth_n/e`、`coverage_step`、`heading_yaw` | `waypoints`、`waypoint_count` |
 | `GetRegionWaypoint` | `waypoints`、`index` | `x`、`y`、`next_index` |
 | `FoundCheck` | `topic(/aruco_center/is_found)` | 无 |
 | `UgvCowork` | `action_name(/ugv_mover)`、`timeout(60)`、`follow_drone(false)`、`update_period(0.2)`、`target_tolerance(0.2)`、`settle_time(1)` | `message` |
@@ -586,7 +555,7 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 | `PID_CTRL` | 定时器执行位置、航向或全球导航末端 PID，并发布相应 local/global 设点 |
 | `SLOW_DOWN` | 生成并采样速度过渡曲线，完成后进入 HEARTBEAT 或待接管模式 |
 
-需要固定位置悬停时，可参考 Hover：记录一次位姿，再持续使用该位置目标。Nav 中断时请求 SLOW_DOWN；减速期间的 HEARTBEAT 请求不会直接截断减速，新的导航目标可以继承当前参考状态重规划。`CurveState` 是控制参考，不是实测飞行状态，参考速度归零不等于飞机已完全停止。
+需要固定位置悬停时，可参考 Hover：记录一次位姿，再持续使用该位置目标。NavRaw 中断时请求 SLOW_DOWN；减速期间的 HEARTBEAT 请求不会直接截断减速，新的导航目标可以继承当前参考状态重规划。`CurveState` 是控制参考，不是实测飞行状态，参考速度归零不等于飞机已完全停止。
 
 坐标转换由 `CalibrateTools` 显式完成，不通过 TF 自动推导。`PositionTarget` 的字段、掩码、速度轴和坐标帧需要一致，尤其不能仅凭消息中的 `FRAME_LOCAL_NED` 常量就把工程中的所有坐标当作 NED。
 
@@ -598,13 +567,13 @@ mav.setPIDTarget(Eigen::Vector3d(tx, ty, tz));
 mav.setSetpointMode(maxt::SetpointMode::PID_CTRL);
 ```
 
-`setPIDTarget(position, true)` 使用原始 MAVROS local 坐标，不做 Home 偏移或标定旋转；默认世界坐标模式先逆向标定实测位置，发布前再正向旋转位置和速度。Nav、NavRaw、NavAzimuth、NavGeo 节点不再读取或校验 PID 增益，统一由 MavKit 管理。每次设置目标读取 `nav/pid_kp/ki/kd`（默认 1.0/0.05/0.0）并重置 PID；每轴速度输出限幅 ±0.5 m/s，误差积分累计值限幅 ±0.3。`loadPIDRaw()` 按 `heartbeat_rate` 更新 `pid_raw_target_`，保持默认 local 航向和零加速度设点。重新进入模式也会重置 PID 及计时，重复选择当前模式不会重置；减速期间的 PID_CTRL 请求不会中断 SLOW_DOWN，调用方需在减速完成后重新请求。
+`setPIDTarget(position, true)` 使用原始 MAVROS local 坐标，不做 Home 偏移或标定旋转；默认世界坐标模式先逆向标定实测位置，发布前再正向旋转位置和速度。NavRaw 节点不再读取或校验 PID 增益，统一由 MavKit 管理。每次设置目标读取 `nav/pid_kp/ki/kd`（默认 1.0/0.05/0.0）并重置 PID；每轴速度输出限幅 ±0.5 m/s，误差积分累计值限幅 ±0.3。`loadPIDRaw()` 按 `heartbeat_rate` 更新 `pid_raw_target_`，保持默认 local 航向和零加速度设点。重新进入模式也会重置 PID 及计时，重复选择当前模式不会重置；减速期间的 PID_CTRL 请求不会中断 SLOW_DOWN，调用方需在减速完成后重新请求。
 
 `setPIDYawTarget(position, yaw)` 用于 ReHeading：固定原始 local 位置，仅启用航向角速度 PID；速度和加速度字段被忽略。角速度限幅使用 `re_heading/yaw_rate_max`，按最短角差控制，连续展开测量角以避免 ±π 跳变。
 
-`setGlobalPIDTarget(curve, yaw_coefficients, yaw_duration, start)` 用于 NavGeo：复制原平移/航向曲线及启动时间，按各自结束时间切换为水平测地误差 PID 和航向 PID。通过 `/mavros/setpoint_raw/global` 发布，保持原相对高度，不增加高度 PID。两条曲线均结束后才开始节点的末端超时计时。
+`setGlobalPIDTarget(curve, yaw_coefficients, yaw_duration, start)`：复制原平移/航向曲线及启动时间，按各自结束时间切换为水平测地误差 PID 和航向 PID。通过 `/mavros/setpoint_raw/global` 发布，保持原相对高度，不增加高度 PID。两条曲线均结束后才开始节点的末端超时计时。
 
-该模式持续纠偏，不自动判定成功或超时，由调用方检查到达条件后切换模式。不要在每个 BT tick 重复设置相同目标，否则会清除积分。Nav、NavRaw、NavAzimuth、NavGeo 和 ReHeading 的末端对齐均使用 PID_CTRL；节点只在进入末端阶段时设置一次目标，后续 tick 负责到达检查、超时及中断。Guidance 的图像误差控制不属于导航末端对齐，继续使用原有控制逻辑。
+该模式持续纠偏，不自动判定成功或超时，由调用方检查到达条件后切换模式。不要在每个 BT tick 重复设置相同目标，否则会清除积分。NavRaw 和 ReHeading 的末端对齐均使用 PID_CTRL；节点只在进入末端阶段时设置一次目标，后续 tick 负责到达检查、超时及中断。Guidance 的图像误差控制不属于导航末端对齐，继续使用原有控制逻辑。
 
 ### 新增行为树节点
 
@@ -643,7 +612,7 @@ mav.setSetpointMode(maxt::SetpointMode::PID_CTRL);
 </root>
 ```
 
-需要在导航中持续检查目标时，参考 `subtree/NavgeoDetectTree.xml` 中的检测与导航编排，检测成功会 halt 当前航段并在处理断点后继续巡航。普通 Sequence 子节点失败后不会执行其后的降落节点；需要返航、降落等失败处理时，应像协同任务一样显式编排。使用 ForceSuccess 包裹动作会改变上层看到的结果，应通过 `message` 或业务结果黑板键保留真实执行原因。
+普通 Sequence 子节点失败后不会执行其后的降落节点；需要返航、降落等失败处理时，应像协同任务一样显式编排。使用 ForceSuccess 包裹动作会改变上层看到的结果，应通过 `message` 或业务结果黑板键保留真实执行原因。
 
 修改视觉反馈协议时，保持 `.action`、感知服务端和 Guidance 客户端一致；更换小车服务端时，保留目标抢占、取消、反馈和最终 `succeed` 的约定。新增 YAML 参数需要明确加载命名空间，例如任务的 `nav/` 位于 `/maxt_test_node/nav/`，识别配置位于 `/aruco_center/`；在 launch 顶层加载同名参数不会自动成为节点私有参数。
 
@@ -657,25 +626,10 @@ catkin_make --pkg maxt_pkg
 source devel/setup.bash
 ```
 
-飞行相关修改应在仿真中检查轨迹、视觉反馈、超时和中断后的设点行为。旧任务 XML 对应的流程测试已从 CMake 注册中移除。
-
-标定工具单元测试无需启动 ROS master，覆盖默认变换、标定更新、XY 旋转方向、
-消息字段转换及保留字段。`untransRaw(PositionTarget&)` 当前只逆变换位置和速度，
-不会逆变换加速度；测试按此接口行为验证。
-
-```bash
-cd ~/catkin_ws
-catkin_make --pkg maxt_pkg -DCATKIN_ENABLE_TESTING=ON --make-args test_calibrate_tools
-source devel/setup.bash
-rosrun maxt_pkg test_calibrate_tools
-```
+飞行相关修改应在仿真中检查轨迹、视觉反馈、超时和中断后的设点行为。
 
 ### 遍历引导子树
 
-`TraverseGuidanceMission` 在主任务中规划区域航点，并调用以下子树：
-
-- `traverse_guidance_mission.xml`：规划区域航点，先遍历并记录目标，再逐个返回记录点伺服。
-- `TraverseRecoreTree.xml`：飞行期间持续检测，按 ID 累计目标观察位置并取平均。
 - `RollbackTargetTree.xml`：遍历结束后按距离从近到远返回记录点并伺服，跳过已完成目标。
 
 `TargetCheck` 对同一 ID 的有效检测消息逐条累计，将无人机原始本地位置 x/y/z 的算术平均写入 `target_local_poses`，累计次数写入 `target_local_pose_sample_counts`。同一消息不会因重复 tick 被重复计数，跨航段继续累计；不同 ID 独立统计。姿态和时间戳沿用最新有效样本，`target_pose` 输出与黑板中的平均位姿一致。过期、未定位、非有限位置及已完成目标的样本不参与平均；`record="false"` 仍只检查可见性。若要重置记录，应同时清空位姿和累计次数。这是观察位置的平均，不是目标坐标估计，单次观测仍只能保留该位置。
@@ -684,38 +638,105 @@ rosrun maxt_pkg test_calibrate_tools
 
 区域原点偏移、边长和航带间距在主任务 XML 中配置，方向使用 `nav/azimuth_angle`。子树不负责起飞、返航或降落，这些步骤由主任务编排。
 
-`Takeoff` 持续等待外部解锁，不主动发送解锁请求，不设置等待解锁超时。检测到解锁后重新计时，使用 `takeoff.timeout` 限制 OFFBOARD 切换和爬升阶段。
+需要自动解锁的任务可在 `Takeoff` 前将 `<WaitArm />` 替换为 `<AutoArm />`。`AutoArm` 每秒最多请求一次解锁，确认已解锁后进入 OFFBOARD 切换流程。
 
-`Takeoff` 在开始爬升前等待有效定位，将标定坐标系中的起飞位置输出到 `home_x/home_y/home_z`，并将起飞 Z 加 `target_alt` 输出到 `return_z`。输出端口按需映射到黑板，每次执行重新记录，爬升过程中不覆盖。例如 `<Takeoff target_alt="4.0" home_x="{home_x}" home_y="{home_y}" home_z="{home_z}" return_z="{return_z}" />`；随后用 `<Nav x="{home_x}" y="{home_y}" z="{return_z}" />` 返回起飞点上方，再执行 `<TouchDown />`。
+`WaitArm` 持续等待外部解锁。检测到解锁后持续请求 OFFBOARD，直至模式确认。两个等待阶段均无超时限制；切换期间若重新上锁则返回失败。`Takeoff` 要求已解锁且处于 OFFBOARD，独立使用 `takeoff/timeout` 限制初始化、爬升和稳定保持时间。`Takeoff` 在发出爬升指令前采样本地航向，用于起飞航向保持和 `takeoff_yaw_raw` 输出。
 
-初始化爬升时先调用 `RecordRawHomePose()` 记录未经处理的起飞位姿，再读取 `GetRawPose()`，保持该原始局部坐标的 XY，以 `takeoff.ascent_speed` 恒定垂直速度通过 `setRawTarget()` 和 `RAW_CTRL` 上升。目标原始高度为该次读取的 Z 加 `target_alt`，通过 `ReachAltitudeCheck()` 判定到达，随后切回 HEARTBEAT。
+`Takeoff` 在开始爬升前等待有效定位，将未经标定变换的本地起飞位置输出到 `home_raw_x/home_raw_y/home_raw_z`，并将起飞 Z 加 `target_alt` 输出到 `return_z`。输出端口按需映射到黑板，每次执行重新记录，爬升过程中不覆盖。例如 `<Takeoff target_alt="4.0" home_raw_x="{home_raw_x}" home_raw_y="{home_raw_y}" home_raw_z="{home_raw_z}" return_z="{return_z}" />`；随后用 `<NavRaw x="{home_raw_x}" y="{home_raw_y}" z="{return_z}" />` 返回起飞点上方，再执行 `<TouchDown />`。
+
+初始化爬升时先调用 `RecordRawHomePose()` 记录未经处理的起飞位姿，再读取 `GetRawPose()`，保持该原始局部坐标的 XY，以 `takeoff.ascent_speed` 恒定垂直速度通过 `setRawTarget()` 和 `RAW_CTRL` 上升。目标原始高度为该次读取的 Z 加 `target_alt`，通过 `ReachAltitudeCheck()` 判定到达，随后保持目标位置直至下一个动作接管。
 
 `TouchDown` 使用 `GetRawPose()` 的 XY 作为下降保持位置，通过 `RAW_CTRL` 按配置速度下降。接地高度基准取自起飞前 `RecordRawHomePose()` 保存的位姿，即 `GetRawHomePose()` 的 Z；当前高度同样读取原始位姿，不做 Home 偏移或角度标定。原有高度、垂直速度、接地状态联合确认及持续确认时间、超时和上锁流程保持不变。
-
-### 经纬度导航
-
-`NavGeo` 使用 WGS-84 经纬度绝对目标（度），只接收 `latitude`、`longitude` 和可选的 `timeout`，不接收 `altitude`。航行期间固定启动时的高度，由飞控高度控制器保持，不规划升降曲线。例如：
-
-```xml
-<NavGeo latitude="31.230400" longitude="121.473700" timeout="60"/>
-```
-
-`NavGeo` 启动时读取 ROS 参数 `nav/azimuth_angle`（度，默认 0），平移与航向五次曲线同时启动，航向沿最短转向调整到该角度。角度使用原始 ENU 坐标：+X 为 0°，朝 +Y 为正，与 `ReHeading` 一致。航向曲线复用 `re_heading/yaw_rate_max`（默认 0.5 rad/s）和 `re_heading/yaw_acc_max`（默认 0.5 rad/s²）；航向曲线结束后，使用 `nav/pid_*` 输出限幅的航向角速度进行末端 PID 对齐，测量角连续展开以避免跨越 ±180° 时微分跳变。正常到达需要位置、高度、速度及航向误差同时达标，航向容差复用 `re_heading/tolerance_deg`（默认 2°）。成功时将目标航向保存为默认航向；总超时、定位失效或中断时保存当前实测航向。
-
-上述坐标仅为端口示例，执行任务前应替换为实际航点。节点运行前需要有效的 `/mavros/global_position/global`（`sensor_msgs/NavSatFix`）、`/mavros/global_position/rel_alt`（`std_msgs/Float64`）及 `/mavros/local_position/pose`。不依赖海拔或 NavSatFix 的椭球高。原 `LaLoAlNav` 节点已更名为 `NavGeo`，旧 XML 需更换节点名称并移除 `altitude` 属性。
-
-启动时记录 local Z 用于高度保持误差的到达检查，记录飞控相对 Home 高度作为固定的全球设点高度。MavKit 的 `GetGlobalPose()` 返回经纬度及飞控相对 Home 高度，`hasGlobalPose()` 检查定位、相对高度及 local 位姿是否就绪。`SetGlobalRawTarget()` 设置全球 raw 设点，`GLOBAL_RAW_CTRL` 由心跳定时器向 `/mavros/setpoint_raw/global` 持续发布。节点使用 `FRAME_GLOBAL_REL_ALT`，显式发布航向曲线/PID 设点（`SetGlobalRawTarget(target, false)`），不受已有默认航向覆盖，不需要叠加应用 Home Z。
-
-NavGeo 启动时计算预计曲线时长 T，通过 `config/nav.yaml` 的 `nav/lalo_max_duration` 设置安全上限（默认 60.0 秒，须为有限正数）。若 T 超过上限，记录错误并返回 FAILURE，在发送全球设点、切换 GLOBAL_RAW_CTRL 前拒绝启动。T 等于上限时允许启动。此安全门替代原 XY 偏移限制；T 仅指平移曲线时长，不包含航向曲线时长及 PID 末端对齐时间，与 XML 的运行总超时 `timeout` 独立。
 
 `GlobalNavCurve` 仅对水平测地距离生成五次曲线，再转换为经纬度及 ENU 水平速度、加速度；高度始终固定为起点高度，Z 速度和 Z 加速度均为零。时长估算及 `nav/v_max`、`nav/a_max` 与 Nav 一致。平移与航向曲线均未结束时由 BT tick 采样；任一曲线结束后，通过 `setGlobalPIDTarget()` 切换到 PID_CTRL，定时器继续采样尚未结束的曲线，并对已结束的轴计算 PID。平移曲线结束后仅对东、北方向做 PID 速度修正，复用 `nav/pid_kp/pid_ki/pid_kd`，各轴输出限幅 0.5 m/s、积分限幅 0.3，不做高度 PID 对齐。飞控负责位置控制及高度保持，前馈支持情况需结合飞控验证。
 
 `ReachGlobalCheck(target, altitude_raw)` 同时检查水平距离、相对启动 local Z 的高度误差和实测速度。对应配置为 `reach_check/global_position_tolerance`（代码默认 1.0 m）、`reach_check/global_altitude_tolerance`（默认 0.5 m）及 `reach_check/position_vel_tolerance`（默认 0.2 m/s）。水平距离使用 GeographicLib 的 WGS-84 椭球测地距离，容差单位为米。
 
-末端对齐共用 `nav/hold_timeout`（默认 3 秒）：平移和航向曲线均结束后，从首次进入联合末端对齐阶段计时（较早结束的轴提前进行 PID 对齐），达标立即返回 SUCCESS，否则超过配置时长后记录警告、切回 HEARTBEAT 并强制成功，因此 SUCCESS 不保证误差达标。任务总超时优先返回 FAILURE 并切回 HEARTBEAT；定位或相对高度无效时返回 FAILURE 并请求 SLOW_DOWN，中断同样请求 SLOW_DOWN。曲线起终点参考速度均为零。尚未进行仿真飞行验证。
-
 导航中断后的 Guidance 使用 FoundCheck 成功时输出的 `target_id`，通过子树黑板传递并锁定，不再固定跟踪 ID 0。返回断点期间新出现的 ID 不会改写该目标。Guidance 启动日志显示目标 ID、跟踪时长和总超时；目标始终不可见时，达到总超时返回 `TIMEOUT`。
 
-目标黑名单 `processed_qr` 由 Guidance 在成功收尾时更新（再次返回断点前）。FoundCheck 只检查历史并输出目标 ID；仅发现、伺服失败、超时或中止均不会加入黑名单。`record="false"` 仍只检查可见性。
 
-导航中断处理在 Guidance 成功后执行 `SendGeoPose`，将新的 GPS 定位发布到 `QRCode_pose/Global_pose`，发送成功后再返回断点继续原航段。等待有效定位或接收端超过 10 秒时返回 FAILURE。
+地图巡检任务在 `Guidance` 成功后执行 `SendGeoPose`，向 `/QRCode_pose/servo_result` 发布一条 `maxt_pkg/QrServoResult`。消息包含二维码内容和最近的完整 GPS 定位。缺少二维码输入或有效定位时，节点返回 `FAILURE`。
+
+## 经纬度导航子树 NavGeoTree
+
+任务 XML 可通过 `<include path="subtree/NavGeoTree.xml" />` 引入子树，再在任务序列中调用：
+
+```xml
+<SubTreePlus ID="NavGeoTree" Longitude="{target_lon}" Latitude="{target_lat}" Hight="{target_z}" />
+```
+
+经纬度使用 WGS84 十进制度。Geo2Local 以当前全球定位和原始 local 位置为参考，将目标投影到 MAVROS local 系（x 向东、y 向北），随后 NavRaw 飞向该点。`Hight` 为原始 local 系的目标 z 坐标，单位为米。
+
+运行单航点仿真任务：`roslaunch maxt_pkg sim_navgeotree.launch`。仿真已启动时可追加 `sim:=false` 复用当前环境。任务起飞至 6 米，调用 NavGeoTree 飞往 `config/mission/sim_navgeotree.xml` 中的仿真航点，到达后返航并降落。
+
+### 四角区域覆盖
+
+在任务 XML 中包含 `subtree/PolygonCoverageTree.xml`，通过 `SubTreePlus` 调用
+`PolygonCoverageTree`。输入 `Longitude1/Latitude1` 至 `Longitude4/Latitude4`
+为凸四边形的四个角点（度），可乱序输入。`coverage_step` 为最大航带宽度（米），
+`work_hight` 为 MAVROS 本地坐标系中的目标 Z（米）。调用前应已起飞且定位有效。
+`PolygonCoverageWpG` 将南北跨度均分为向上取整的航带数，沿东西方向往返。
+
+运行覆盖仿真任务可执行 `roslaunch maxt_pkg sim_polygon_coverage.launch`。
+示例任务在 `config/mission/sim_polygon_coverage.xml` 中设置四个角点，以 6 米高度和
+3 米覆盖间距执行遍历，完成后返航并降落。仿真已启动时可追加 `sim:=false` 复用当前环境。
+例如跨度 5 米、覆盖宽度 2 米时，生成 3 条航带，实际间距约 1.67 米。
+规划器以第一角点为投影原点，按米计算航带，再输出 WGS84 经纬度航点。子树逐点调用 `NavGeoTree`，由其完成坐标转换并使用 `NavRaw` 导航。
+
+### 固定航向导航 NavHeadingTree
+
+在任务 XML 的根元素内引入 `<include path="subtree/NavHeadingTree.xml"/>`。父树显式传入起飞节点记录的 `home_raw_z`，例如：
+
+```xml
+<WaitArm />
+<Takeoff target_alt="2" home_raw_z="{home_raw_z}" />
+<SubTreePlus ID="NavHeadingTree" base_Longitude="{longitude}" base_Latitude="{latitude}"
+             headingYaw="0" target_n="5" target_e="1" target_hight="2" home_raw_z="{home_raw_z}" />
+```
+
+`Heading2Local` 将经纬度基准点转换到 MAVROS local ENU。水平位移以配置的机头方向为基准，`target_n` 向前为正，`target_e` 向右为正，单位为米。`headingYaw` 是该方向的罗盘航向角，正北为 0°，顺时针至正东为 90°。示例目标位于基准点以北 5 米、以东 1 米。该角度用于计算目标位置，机头朝向沿用 NavRaw 的控制方式。
+
+`HightRef2Local` 输出 `z = home_alt + target_hight`。子树将起飞点的 `home_raw_z` 传给 `home_alt`。`target_hight` 表示相对起飞点的高度（米），示例中的 2 表示起飞点上方 2 米。
+
+运行固定航向仿真任务：
+
+```bash
+roslaunch maxt_pkg sim_navheading.launch
+```
+
+在 `sim_navheading.xml` 开头的 `SetBlackboard` 节点中统一设置任务参数。当前起飞高度和目标高度均为起飞点上方 6 米，航向为正东，目标位于仿真基准点以东 5 米，到达后返航降落。
+
+### 矩形牛耕遍历 BoustrophedonTree
+
+任务 XML 可用 `<include path="subtree/BoustrophedonTree.xml" />` 引入子树。例如：
+
+```xml
+<SubTreePlus ID="BoustrophedonTree" base_Longitude="{base_Longitude}" base_Latitude="{base_Latitude}"
+             lenth_n="30" lenth_e="18" coverage_step="6" heading_yaw="0"
+             home_raw_z="{home_raw_z}" target_hight="6.0" />
+```
+
+基准经纬度指定矩形角点。子树沿南北方向往返、向东西方向换带，并在 `HightRef2Local` 算出的 MAVROS local 高度巡航。示例将 `Takeoff` 输出的 `home_raw_z` 作为高度基准，巡航高度设为起飞点上方 6 米。边长和航带间距以米计，负边长表示反方向。上述配置产生 3 条航带、6 个航点。
+
+单独使用 `TraversePathGenerator` 时，可设置 `heading_yaw`（罗盘角，单位度，默认 0，顺时针为正）。此时 `lenth_n` 沿指定航向，`lenth_e` 沿其右侧，输出为相对于 local 原点的绝对 XY 坐标。
+
+## 二维码识别开关
+
+`qr_center.py` 默认开启识别，兼容现有任务。向 `/qr_center/trigger` 发布 `std_msgs/Bool`，
+`false` 暂停图像解码并清空缓存帧，`true` 从下一帧恢复识别。
+行为树节点 `QrDetectorCheck` 接收布尔输入 `qr_trigger`。开启后等待首条识别消息（含空帧结果），3 秒超时返回失败；关闭时发布指令后立即成功。
+
+任务 XML 可通过 `<include path="subtree/PatrolNavTree.xml"/>` 引入巡检航段。
+启动识别后，向 `PatrolNavTree` 传入 MAVROS 原始本地坐标 `target_x/y/z`（米）。
+航行时 `QrCenterReciver` 按二维码 ID 累计收到消息时的飞机水平位置；航段结束时停止采集。
+同一任务的多个航段共享样本，执行 `<QrInfo/>` 可在 INFO 日志查看各 ID 的平均位置和样本数。
+
+### 单个二维码回访与视觉对准
+
+巡检完成后可调用 `TargetServoTree`。父树需 include `subtree/TargetServoTree.xml`（路径相对父树文件调整），并传入二维码字符串 ID 和 MAVROS 原始局部坐标系的绝对 Z（米）。例如：
+
+```xml
+<SubTreePlus ID="TargetServoTree" target_id="QR002" target_z="{return_z}" />
+```
+
+`TargetSelect` 从同一任务的 `QrCenterReciver` 记录中按 ID 查找，输出观测时飞机位置的平均 XY（`TargetQr_x`、`TargetQr_y`，double，米）。调用期间需保持二维码识别开启，并启用 qr_center 的 `run_guidance`。找到记录后，子树依次执行 NavRaw 回访、Guidance 对准同一码、SendGeoPose 上报对准时飞机的 GPS 定位。若缺少该码记录、导航失败或对准失败，子树返回 FAILURE，跳过上报。

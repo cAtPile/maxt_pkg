@@ -20,12 +20,16 @@ ReHeadingNode::ReHeadingNode(const std::string& name, const BT::NodeConfiguratio
     : MavActionNode(name, config, mav), nh_(nh) {}
 
 BT::PortsList ReHeadingNode::providedPorts() {
-    return {BT::InputPort<double>("timeout", 60.0, "timeout (s)")};
+    return {BT::InputPort<double>("azimuth_angle", "absolute local heading (degrees)"),
+            BT::InputPort<double>("timeout", 60.0, "timeout (s)")};
 }
 
 BT::NodeStatus ReHeadingNode::onStart() {
     double angle, rate, acceleration, tolerance_deg, kp, ki, kd;
-    nh_.param<double>("nav/azimuth_angle", angle, 0.0);
+    if (!getInput("azimuth_angle", angle)) {
+        ROS_ERROR("[ReHeading] Missing or invalid azimuth_angle input (degrees).");
+        return BT::NodeStatus::FAILURE;
+    }
     nh_.param<double>("nav/hold_timeout", hold_timeout_, 3.0);
     nh_.param<double>("re_heading/yaw_rate_max", rate, 0.5);
     nh_.param<double>("re_heading/yaw_acc_max", acceleration, 0.5);
