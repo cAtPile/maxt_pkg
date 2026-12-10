@@ -1,0 +1,8 @@
+<root main_tree_to_execute="wait_disarm">
+    <BehaviorTree ID="wait_disarm">
+        <Sequence>
+            <ConnectCheck />
+            <DisarmWait time="1000" />
+        </Sequence>
+    </BehaviorTree>
+</root>

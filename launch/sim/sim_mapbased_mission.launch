@@ -1,24 +1,11 @@
 <launch>
-    <!-- 地图坐标系巡检、二维码采集与伺服仿真。 -->
     <arg name="bt_xml_path" default="$(find maxt_pkg)/config/mission/test/MapbasedMission.xml" />
+    <arg name="run_ground_station" default="false" />
     <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
     <arg name="nav_config" default="$(find maxt_pkg)/config/nav.yaml" />
     <arg name="run_fake_audio" default="false" />
     <arg name="bt_tick_rate" default="20.0" />
     <arg name="heartbeat_rate" default="20.0" />
 
-    <node pkg="maxt_pkg" type="qr_center.py" name="qr_center" output="screen">
-        <rosparam command="load" file="$(arg detection_config)" />
-        <remap from="/usb_cam/image_raw" to="/camera/image_raw" />
-        <param name="run_guidance" value="true" />
-    </node>
-
-    <include file="$(find maxt_pkg)/launch/mission.launch">
-        <arg name="sim" value="true" />
-        <arg name="bt_xml_path" value="$(arg bt_xml_path)" />
-        <arg name="nav_config" value="$(arg nav_config)" />
-        <arg name="run_fake_audio" value="$(arg run_fake_audio)" />
-        <arg name="bt_tick_rate" value="$(arg bt_tick_rate)" />
-        <arg name="heartbeat_rate" value="$(arg heartbeat_rate)" />
-    </include>
+    <include file="$(find maxt_pkg)/launch/sim_mission.launch" pass_all_args="true" />
 </launch>

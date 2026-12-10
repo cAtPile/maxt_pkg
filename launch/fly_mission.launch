@@ -1,0 +1,39 @@
+<launch>
+    <!-- run_uav 开启全部试飞模块。 -->
+    <arg name="run_uav" default="false" />
+    <arg name="run_usb_camera" default="true" />
+    <arg name="bt_xml_path" />
+    <arg name="nav_config" default="$(find maxt_pkg)/config/nav.yaml" />
+    <arg name="bt_tick_rate" default="20.0" />
+    <arg name="heartbeat_rate" default="20.0" />
+    <arg name="run_detection" default="true" />
+    <arg name="run_guidance" default="true" />
+    <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
+    <arg name="image_topic" default="" />
+    <arg name="run_ground_station" default="true" />
+    <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
+    <arg name="path_endpoint_url" default="$(eval arg('endpoint_url').rsplit('/', 1)[0] + '/path')" />
+    <arg name="run_mavros" default="false" />
+    <arg name="fcu_url" default="/dev/ttyACM0:57600" />
+    <arg name="gcs_url" default="" />
+    <arg name="respawn_mavros" default="false" />
+
+    <include if="$(eval arg('run_uav') or arg('run_usb_camera'))" file="$(find maxt_pkg)/launch/test/usb_cam_hires.launch" />
+    <include file="$(find maxt_pkg)/launch/mission_basement.launch">
+        <arg name="bt_xml_path" value="$(arg bt_xml_path)" />
+        <arg name="nav_config" value="$(arg nav_config)" />
+        <arg name="bt_tick_rate" value="$(arg bt_tick_rate)" />
+        <arg name="heartbeat_rate" value="$(arg heartbeat_rate)" />
+        <arg name="run_detection" value="$(eval arg('run_uav') or arg('run_detection'))" />
+        <arg name="run_guidance" value="$(eval arg('run_uav') or arg('run_guidance'))" />
+        <arg name="detection_config" value="$(arg detection_config)" />
+        <arg name="image_topic" value="$(arg image_topic)" />
+        <arg name="run_ground_station" value="$(eval arg('run_uav') or arg('run_ground_station'))" />
+        <arg name="endpoint_url" value="$(arg endpoint_url)" />
+        <arg name="path_endpoint_url" value="$(arg path_endpoint_url)" />
+        <arg name="run_mavros" value="$(eval arg('run_uav') or arg('run_mavros'))" />
+        <arg name="fcu_url" value="$(arg fcu_url)" />
+        <arg name="gcs_url" value="$(arg gcs_url)" />
+        <arg name="respawn_mavros" value="$(arg respawn_mavros)" />
+    </include>
+</launch>

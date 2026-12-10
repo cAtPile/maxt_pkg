@@ -2,11 +2,13 @@
 
 按仓库中的任务 launch 默认参数检查，3 个入口能定位任务 XML 并解析其子树路径，共可达 3 棵子树、18 个项目节点。注册表共列出 24 个节点 ID，其中 1 个仅在其他 XML 中出现，5 个没有任务或子树引用。
 
-本报告按静态调用关系统计。检查从 `launch/mission.launch` 的 `bt_xml_path` 开始，按 XML 所在目录解析 include，再沿行为树中的 SubTreePlus 递归追踪。统计排除 XML 注释和 BehaviorTree.CPP 内置节点。未启动飞行任务或采集 tick 日志，条件分支和循环的实际执行次数取决于任务输入。
+本报告按静态调用关系统计。检查从 `launch/mission_basement.launch` 的 `bt_xml_path` 开始，按 XML 所在目录解析 include，再沿行为树中的 SubTreePlus 递归追踪。统计排除 XML 注释和 BehaviorTree.CPP 内置节点。未启动飞行任务或采集 tick 日志，条件分支和循环的实际执行次数取决于任务输入。
 
 ## 任务入口
 
-下表 XML 路径相对于 `config/mission/`，launch 路径相对于 `launch/`。通用入口 `mission.launch` 要求调用方提供 XML。
+仿真巡检通过 `sim_mission.launch` 组合 `sim_env.launch` 和共享入口，可用 `run_fake_audio` 启动模拟音频。试飞巡检通过 `fly_mission.launch` 加载共享入口，`run_uav:=true` 强制启动全部硬件、检测、引导和地面站。避障仿真单独加载雷达环境和规划器，其 MAVROS 由雷达环境启动。
+
+下表 XML 路径相对于 `config/mission/`，launch 路径相对于 `launch/`。共享入口 `mission_basement.launch` 要求调用方提供 XML。
 
 | 任务 launch | 默认任务 XML | 默认路径检查 |
 |---|---|---|

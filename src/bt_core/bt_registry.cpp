@@ -14,6 +14,7 @@
 #include <maxt_pkg/maxt_nodes/takeoff_node.hpp>
 #include <maxt_pkg/maxt_nodes/auto_arm/auto_arm_node.hpp>
 #include <maxt_pkg/maxt_nodes/wait_arm_node.hpp>
+#include <maxt_pkg/maxt_nodes/disarm_wait_node.hpp>
 
 #include <maxt_pkg/maxt_nodes/hover_node.hpp>
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
@@ -73,6 +74,11 @@ void MaxtCore::registerNodes() {
     factory_.registerBuilder<QrDetectorCheck>("QrDetectorCheck",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<QrDetectorCheck>(name, config, nh_);
+        });
+
+    factory_.registerBuilder<DisarmWaitNode>("DisarmWait",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<DisarmWaitNode>(name, config, *mav_);
         });
 
     factory_.registerBuilder<WaitArmNode>("WaitArm",

@@ -1,4 +1,4 @@
-# 无人机统一配置：所有行为树任务共用，由 mission.launch 加载到节点私有命名空间。
+# 无人机统一配置：所有行为树任务共用，由 mission_basement.launch 加载到节点私有命名空间。
 # Nav 节点的速度、加速度与三轴 PID 参数。
 nav:
   v_max: 6       # m/s

@@ -25,8 +25,9 @@
         <param name="/planner/grid_map/frame_id" value="map" />
     </group>
 
-    <include if="$(arg run_mission)" file="$(find maxt_pkg)/launch/mission.launch">
-        <arg name="sim" value="false" />
+    <include if="$(arg run_mission)" file="$(find maxt_pkg)/launch/mission_basement.launch">
+        <arg name="run_detection" value="false" />
+        <arg name="run_ground_station" value="false" />
         <arg name="bt_xml_path" value="$(arg bt_xml_path)" />
         <arg name="nav_config" value="$(arg nav_config)" />
     </include>

@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <launch>
-    <!-- MAVROS posix SITL environment launch script -->
-    <!-- launches MAVROS, PX4 SITL, Gazebo environment, and spawns vehicle -->
+    <!-- PX4 posix SITL environment launch script -->
+    <!-- launches PX4 SITL, Gazebo environment, and spawns vehicle -->
     <!-- vehicle pose -->
     <arg name="x" default="-7"/>
     <arg name="y" default="15"/>
@@ -37,10 +37,8 @@
     <arg name="period" default="12.0"/>
     <arg name="config" default="$(find maxt_pkg)/config/sim_world.yaml"/>
 
-    <!-- MAVROS configs -->
-    <arg name="fcu_url" default="udp://:14540@localhost:14557"/>
-    <arg name="gcs_url" default="udp://@127.0.0.1:14550"/>
-    <arg name="respawn_mavros" default="false"/>
+    <arg name="run_fake_audio" default="false" />
+
     <!-- PX4 configs -->
     <arg name="interactive" default="false"/>
     <!-- PX4 SITL and Gazebo -->
@@ -52,6 +50,7 @@
         <arg name="R" value="$(arg R)"/>
         <arg name="P" value="$(arg P)"/>
         <arg name="Y" value="$(arg Y)"/>
+        <arg name="est" value="$(arg est)"/>
         <arg name="world" value="$(arg world)"/>
         <arg name="vehicle" value="$(arg vehicle)"/>
         <arg name="sdf" value="$(arg sdf)"/>
@@ -77,13 +76,7 @@
         <rosparam command="load" file="$(arg config)"/>
     </group>
 
-    <!-- MAVROS -->
+    <node if="$(arg run_fake_audio)" pkg="maxt_pkg" type="fake_audio.py"
+          name="fake_audio" output="screen" />
 
-    <include file="$(find mavros)/launch/px4.launch">
-        <arg name="gcs_url" value="$(arg gcs_url)"/>
-        <arg name="fcu_url" value="$(arg fcu_url)"/>
-        <arg name="respawn_mavros" value="$(arg respawn_mavros)"/>
-    </include>
-
-    <!-- Iris uses PX4 simulated sensors for localization; no Mid360 mapping pipeline. -->
 </launch>

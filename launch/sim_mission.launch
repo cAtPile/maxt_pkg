@@ -1,0 +1,90 @@
+<launch>
+    <!-- 仿真任务使用 SITL 的 UDP 飞控连接。 -->
+    <arg name="bt_xml_path" />
+    <arg name="nav_config" default="$(find maxt_pkg)/config/nav.yaml" />
+    <arg name="bt_tick_rate" default="20.0" />
+    <arg name="heartbeat_rate" default="20.0" />
+    <arg name="run_detection" default="true" />
+    <arg name="run_guidance" default="true" />
+    <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
+    <arg name="image_topic" default="/camera/image_raw" />
+    <arg name="run_ground_station" default="true" />
+    <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
+    <arg name="path_endpoint_url" default="$(eval arg('endpoint_url').rsplit('/', 1)[0] + '/path')" />
+    <arg name="run_mavros" default="true" />
+    <arg name="fcu_url" default="udp://:14540@localhost:14557" />
+    <arg name="gcs_url" default="udp://@127.0.0.1:14550" />
+    <arg name="respawn_mavros" default="false" />
+    <arg name="x" default="-7" />
+    <arg name="y" default="15" />
+    <arg name="z" default="0" />
+    <arg name="R" default="0" />
+    <arg name="P" default="0" />
+    <arg name="Y" default="0" />
+    <arg name="est" default="ekf2" />
+    <arg name="vehicle" default="iris" />
+    <arg name="gazebo_model" default="iris_downward_depth_camera" />
+    <arg name="world" default="$(find maxt_pkg)/worlds/competition.world" />
+    <arg name="spawn_competition" default="$(eval arg('world') == find('maxt_pkg') + '/worlds/competition.world')" />
+    <arg name="sdf" default="$(find mavlink_sitl_gazebo)/models/$(arg gazebo_model)/$(arg gazebo_model).sdf" />
+    <arg name="gui" default="true" />
+    <arg name="debug" default="false" />
+    <arg name="verbose" default="false" />
+    <arg name="paused" default="false" />
+    <arg name="respawn_gazebo" default="true" />
+    <arg name="move_target" default="true" />
+    <arg name="target_x" default="-2.0" />
+    <arg name="target_y" default="2.0" />
+    <arg name="target_z" default="0.02" />
+    <arg name="amplitude" default="2.0" />
+    <arg name="period" default="12.0" />
+    <arg name="config" default="$(find maxt_pkg)/config/sim_world.yaml" />
+    <arg name="run_fake_audio" default="false" />
+    <arg name="interactive" default="false" />
+
+    <include file="$(find maxt_pkg)/launch/sim_env.launch">
+        <arg name="x" value="$(arg x)" />
+        <arg name="y" value="$(arg y)" />
+        <arg name="z" value="$(arg z)" />
+        <arg name="R" value="$(arg R)" />
+        <arg name="P" value="$(arg P)" />
+        <arg name="Y" value="$(arg Y)" />
+        <arg name="est" value="$(arg est)" />
+        <arg name="vehicle" value="$(arg vehicle)" />
+        <arg name="gazebo_model" value="$(arg gazebo_model)" />
+        <arg name="world" value="$(arg world)" />
+        <arg name="spawn_competition" value="$(arg spawn_competition)" />
+        <arg name="sdf" value="$(arg sdf)" />
+        <arg name="gui" value="$(arg gui)" />
+        <arg name="debug" value="$(arg debug)" />
+        <arg name="verbose" value="$(arg verbose)" />
+        <arg name="paused" value="$(arg paused)" />
+        <arg name="respawn_gazebo" value="$(arg respawn_gazebo)" />
+        <arg name="move_target" value="$(arg move_target)" />
+        <arg name="target_x" value="$(arg target_x)" />
+        <arg name="target_y" value="$(arg target_y)" />
+        <arg name="target_z" value="$(arg target_z)" />
+        <arg name="amplitude" value="$(arg amplitude)" />
+        <arg name="period" value="$(arg period)" />
+        <arg name="config" value="$(arg config)" />
+        <arg name="run_fake_audio" value="$(arg run_fake_audio)" />
+        <arg name="interactive" value="$(arg interactive)" />
+    </include>
+    <include file="$(find maxt_pkg)/launch/mission_basement.launch">
+        <arg name="bt_xml_path" value="$(arg bt_xml_path)" />
+        <arg name="nav_config" value="$(arg nav_config)" />
+        <arg name="bt_tick_rate" value="$(arg bt_tick_rate)" />
+        <arg name="heartbeat_rate" value="$(arg heartbeat_rate)" />
+        <arg name="run_detection" value="$(arg run_detection)" />
+        <arg name="run_guidance" value="$(arg run_guidance)" />
+        <arg name="detection_config" value="$(arg detection_config)" />
+        <arg name="image_topic" value="$(arg image_topic)" />
+        <arg name="run_ground_station" value="$(arg run_ground_station)" />
+        <arg name="endpoint_url" value="$(arg endpoint_url)" />
+        <arg name="path_endpoint_url" value="$(arg path_endpoint_url)" />
+        <arg name="run_mavros" value="$(arg run_mavros)" />
+        <arg name="fcu_url" value="$(arg fcu_url)" />
+        <arg name="gcs_url" value="$(arg gcs_url)" />
+        <arg name="respawn_mavros" value="$(arg respawn_mavros)" />
+    </include>
+</launch>

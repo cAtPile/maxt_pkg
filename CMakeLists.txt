@@ -150,6 +150,7 @@ add_library(${PROJECT_NAME}
 
   src/maxt_nodes/auto_arm/auto_arm.cpp
   src/maxt_nodes/wait_arm.cpp
+  src/maxt_nodes/disarm_wait.cpp
   src/maxt_nodes/takeoff.cpp
   src/maxt_nodes/hover.cpp
   src/maxt_nodes/traverse_path_generator.cpp

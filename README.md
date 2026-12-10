@@ -87,20 +87,14 @@ PX4 的具体版本未在本仓库锁定；本包不包含 PX4 源码或 SITL �
 
    - 仅运行小车轻量仿真：不需要 PX4 或 MAVROS。
    - 仅查看靶标场景：运行 `competition_world.launch`，不包含无人机。
-   - 无人机仿真：先在外部完成 PX4 SITL 配置和构建，确保 `rospack find px4`、`rospack find mavlink_sitl_gazebo` 可解析，然后运行 `sim.launch`。
+   - 无人机仿真：先在外部完成 PX4 SITL 配置和构建，确保 `rospack find px4`、`rospack find mavlink_sitl_gazebo` 可解析，然后运行仿真任务入口。
    - 实机任务：先启动 MAVROS 和定位系统，再启动任务入口。任务 XML 会实际请求解锁、OFFBOARD 和飞行，执行前需核对坐标、高度及运动范围。
 
-任务入口使用 `sim` 和 `run_uav` 选择运行环境（默认 `sim:=true run_uav:=false`）：
+仿真任务使用 `sim_mission.launch`，由 PX4 SITL、Gazebo 和 UDP MAVROS 提供飞行环境。模拟音频通过 `run_fake_audio:=true` 启用。只启动仿真环境可用 `sim_env.launch`。
 
-| 参数 | 行为 |
-| --- | --- |
-| `sim:=true` | 启动任务和完整仿真（PX4、Gazebo、MAVROS）；忽略 `run_uav` |
-| `sim:=false run_uav:=false` | 仅启动任务，复用已经启动的仿真或 MAVROS |
-| `sim:=false run_uav:=true` | 启动任务和实机 MAVROS，连接 `/dev/ttyACM0:57600` |
+试飞任务使用 `fly_mission.launch`。`run_uav` 默认关闭，复用外部 MAVROS，启动 USB 相机、二维码检测和地面站。设置 `run_uav:=true` 会全量启动，包括串口 MAVROS、Mid360 定位和相机驱动。
 
-`mission.launch` 支持上述仿真与实机参数。模拟音频通过 `run_fake_audio:=true` 单独启用。
-
-可选组件 `run_fast_lio` 使用 `tutorial_navigation/launch/mid360.launch`，`run_camera` 使用 `tutorial_vision/launch/simple_camera_driver.launch`；这两个外部包不随本项目提供，开关默认均为 `false`。
+实机巡检入口 `launch/test/geobased_mission.launch` 在 `run_uav:=true` 时直接加载 `tutorial_navigation/launch/mid360.launch` 和 `tutorial_vision/launch/simple_camera_driver.launch`，需要工作空间中已安装这两个外部包。
 
 ## 使用方法
 
@@ -149,7 +143,7 @@ TUI 默认后台连接 ROS 进行只读监看，未加载 ROS 或 master 尚未�
 输入 `0` 后覆盖包内 `config/mission/fast_mission.xml`，树名固定为 `FastMission`。脚本始终保留首项 `<ConnectCheck />` 和末项 `<TouchDown />`，中间按添加顺序生成 XML。脚本只生成文件；执行任务使用：
 
 ```bash
-roslaunch maxt_pkg mission.launch bt_xml_path:="$(rospack find maxt_pkg)/config/mission/fast_mission.xml"
+roslaunch maxt_pkg sim_mission.launch bt_xml_path:="$(rospack find maxt_pkg)/config/mission/fast_mission.xml"
 ```
 
 通用入口自动加载 `config/nav.yaml`；快速编排器生成的 XML 可通过 `bt_xml_path` 显式执行。
@@ -180,7 +174,7 @@ rosrun maxt_pkg maxt_test_node \
 
 地图二维码巡检任务位于 `config/mission/test/MapbasedMission.xml`。任务在地图系生成往返航点，逐点转换到 local 系并同步采集二维码。默认区域从 `(5, -25)` 沿地图 +X 和 +Y 各延伸 50 m，航带间距为 3 m，相对起飞高度为 6 m。可在任务树顶部修改区域起点、边长、间距、高度和目标码。生成器以右侧为宽度正向，因此 `width_to_right=-50` 表示沿地图 +Y 延伸 50 m。
 
-巡检完成后，任务使用已记录的目标码位置执行伺服，默认目标码为 `QR002`。未找到目标码或巡检、伺服失败时，任务尝试返航降落，随后报告失败。使用 `launch/mission.launch` 时，将 `bt_xml_path` 指向该任务文件，并配套启动相机和启用 `run_guidance` 的 `qr_center.py`。
+巡检完成后，任务使用已记录的目标码位置执行伺服，默认目标码为 `QR002`。未找到目标码或巡检、伺服失败时，任务尝试返航降落，随后报告失败。使用通用任务入口时，将 `bt_xml_path` 指向该任务文件，并启用二维码检测与视觉引导。
 
 使用以下命令同时启动 Gazebo、PX4 SITL、MAVROS、二维码识别与伺服服务，以及地图巡检行为树。行为树等待外部解锁后起飞。
 
@@ -214,7 +208,7 @@ rosrun maxt_pkg fake_audio.py _duration:=3.0
 rosservice call /audio/play "filename: 'cn-ready.wav'"
 ```
 
-模拟服务立即响应，每次默认模拟播放 3 秒；新的合法请求抢占当前播放并重新计时，不返回 busy，非法请求不会中断当前播放。不检查真实文件，也不发声。真实 `uav_audio` 服务仍采用忙时拒绝策略。`mission*.launch` 仅在 `run_fake_audio:=true` 时通过公共入口 `mission.launch` 启动 `fake_audio`；默认关闭，不受 `sim` 影响。真实播放需另行启动 `uav_audio` 节点，并在服务端包的 `audio/` 目录中放置对应 WAV。
+模拟服务立即响应，每次默认模拟播放 3 秒；新的合法请求抢占当前播放并重新计时，不返回 busy，非法请求不会中断当前播放。不检查真实文件，也不发声。真实 `uav_audio` 服务仍采用忙时拒绝策略。`sim_env.launch` 默认关闭模拟音频，传入 `run_fake_audio:=true` 即可启用。仿真任务入口也支持该参数。真实播放需另行启动 `uav_audio` 节点，并在服务端包的 `audio/` 目录中放置对应 WAV。
 
 #### 视觉识别：aruco_center.py
 
@@ -287,14 +281,14 @@ launch 发布 `base_link -> lidar_link` 静态 TF；修改安装位置时需同�
 
 默认地图为 `worlds/obstacle_world.world`：中心 `(0, 0)` 为起飞区，周围配置不同高度的箱体、圆柱和四面墙，所有障碍物均有碰撞几何。无人机默认在中心出生。
 可通过 `world:=/绝对路径/地图.world` 切换地图，通过 `x:=... y:=...` 修改出生位置。
-`sim.launch` 保持原有相机仿真入口。自定义雷达模型时，可用 `publish_lidar_tf:=false` 关闭默认安装 TF。
+`sim_env.launch` 保持原有相机仿真入口。自定义雷达模型时，可用 `publish_lidar_tf:=false` 关闭默认安装 TF。
 
 #### 旧版靶标控制：moving_target.py
 
 当前场景由原生 Gazebo 插件驱动，无需另启此脚本。仅在需要旧版 ROS 服务控制时使用：
 
 ```bash
-roslaunch maxt_pkg sim.launch move_target:=false
+roslaunch maxt_pkg sim_env.launch move_target:=false
 ```
 
 另一个终端运行：
@@ -309,18 +303,17 @@ rosrun maxt_pkg moving_target.py _x:=-4.0 _y:=4.0 _amplitude:=2.0 _period:=25.13
 
 | 启动文件 | 用途 |
 | --- | --- |
-| `mission.launch` | 通用执行入口，需传入 `bt_xml_path`，支持实机和自定义配置 |
+| `mission_basement.launch` | 加载行为树与共享任务节点 |
+| `sim_mission.launch` / `fly_mission.launch` | 仿真 / 试飞任务入口，传入 `bt_xml_path` |
 | `aruco_center.launch` | ArUco 识别，`run_guidance:=true` 开启视觉引导 |
-| `sim.launch` | PX4 SITL、Gazebo 和 MAVROS |
+| `sim_env.launch` | PX4 SITL、Gazebo 和可选模拟音频 |
 | `competition_world.launch` | 比赛场景，可单独查看或由仿真加载 |
 | `mavros.launch` | 实机 MAVROS 连接 |
 
-实机任务可先单独启动识别，再使用通用入口：
+实机任务可使用试飞入口全量启动：
 
 ```bash
-roslaunch maxt_pkg aruco_center.launch run_guidance:=true
-# 另一终端：
-roslaunch maxt_pkg mission.launch bt_xml_path:="$(rospack find maxt_pkg)/config/mission/traverse_guidance_mission.xml" sim:=false run_uav:=true
+roslaunch maxt_pkg fly_mission.launch bt_xml_path:="$(rospack find maxt_pkg)/config/mission/traverse_guidance_mission.xml" run_uav:=true
 ```
 
 #### 避障导航任务
@@ -461,12 +454,12 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | `~guidance/` | `tolerance: 5.0`、`downward_camera: false`、`kp: 0.01` |
 | `~found_check/` | `timeout: 0.5` |
 
-例如，修改 `config/nav.yaml` 的 `touch_down.descent_speed` 即可调整下降速度。`mission.launch` 在 `/maxt_test_node/` 下加载配置，因此实际参数名为 `/maxt_test_node/touch_down/descent_speed`。动作节点在每次启动时读取参数，FoundCheck 每次 tick 读取消息有效期；修改 YAML 后需重新加载参数才生效。
+例如，修改 `config/nav.yaml` 的 `touch_down.descent_speed` 即可调整下降速度。`mission_basement.launch` 在 `/maxt_test_node/` 下加载配置，因此实际参数名为 `/maxt_test_node/touch_down/descent_speed`。动作节点在每次启动时读取参数，FoundCheck 每次 tick 读取消息有效期；修改 YAML 后需重新加载参数才生效。
 
 自定义行为树也使用这份统一配置，无需提供同名 YAML。更换无人机配置时，可用 `nav_config:=/absolute/path/params.yaml` 指定另一份完整配置：
 
 ```bash
-roslaunch maxt_pkg mission.launch bt_xml_path:=/path/custom.xml nav_config:=/path/params.yaml
+roslaunch maxt_pkg sim_mission.launch bt_xml_path:=/path/custom.xml nav_config:=/path/params.yaml
 ```
 
 直接 `rosrun` 时，需要先通过 `rosparam load /path/params.yaml /maxt_test_node` 加载到正确的私有命名空间。快速任务脚本只生成 XML，起降和视觉控制参数在 `config/nav.yaml` 中调整。
@@ -591,7 +584,7 @@ mav.setSetpointMode(maxt::SetpointMode::PID_CTRL);
 
    这是待实现节点的注册示例，当前仓库没有 `InspectNode`。不需要额外构造参数的同步节点可使用 `factory_.registerNodeType<MyNode>("MyNode")`。
 
-5. 在 `config/mission/` 添加 XML，通过注册名引用节点。新增 launch 时复用 `mission.launch` 加载配置，避免遗漏私有导航参数。
+5. 在 `config/mission/` 添加 XML，通过注册名引用节点。新增 launch 时复用 `mission_basement.launch` 加载配置，避免遗漏私有导航参数。
 6. 编译后验证节点可创建、端口可解析，并覆盖动作完成、超时和被 halt 的行为；涉及真实控制时继续进行仿真验证。
 
 新增 Python 可执行节点时使用 Python 3 shebang，赋予执行权限，并加入 `catkin_install_python(PROGRAMS ...)`。当前相机和监视脚本未全部列入该安装项，源码工作空间可运行不代表安装空间也包含相同入口。
