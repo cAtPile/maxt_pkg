@@ -43,6 +43,7 @@
     <arg name="interactive" default="false" />
 
     <include file="$(find maxt_pkg)/launch/sim_env.launch">
+        <arg name="endpoint_url" value="$(arg endpoint_url)" />
         <arg name="x" value="$(arg x)" />
         <arg name="y" value="$(arg y)" />
         <arg name="z" value="$(arg z)" />

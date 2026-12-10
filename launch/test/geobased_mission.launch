@@ -2,7 +2,7 @@
     <arg name="bt_xml_path" default="$(find maxt_pkg)/config/mission/test/GeobasedMission.xml" />
     <arg name="run_uav" default="false" />
     <arg name="run_ground_station" default="true" />
-    <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
+    <arg name="endpoint_url" default="http://192.168.10.107:8000/api/mission_table/pose" />
     <arg name="run_detection" default="true" />
     <arg name="run_guidance" default="true" />
     <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />

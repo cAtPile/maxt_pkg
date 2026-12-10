@@ -11,7 +11,7 @@
     <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
     <arg name="image_topic" default="" />
     <arg name="run_ground_station" default="true" />
-    <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
+    <arg name="endpoint_url" default="http://192.168.10.107:8000/api/mission_table/pose" />
     <arg name="path_endpoint_url" default="$(eval arg('endpoint_url').rsplit('/', 1)[0] + '/path')" />
     <arg name="run_mavros" default="false" />
     <arg name="fcu_url" default="/dev/ttyACM0:57600" />

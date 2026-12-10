@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 import json
+from http.client import HTTPException
 from math import hypot
 from time import monotonic
 from threading import Lock
-from urllib.error import URLError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
@@ -20,6 +20,7 @@ class PoseBridge:
         self.path_url = rospy.get_param("~path_endpoint_url", urljoin(self.url, "path"))
         self.scan_url = rospy.get_param("~scan_endpoint_url", urljoin(self.url, "qr_scan_records"))
         self.target_url = rospy.get_param("~target_endpoint_url", urljoin(self.url, "precise_targets"))
+        self.failed_uploads = {}
         self.targets = {}
         self.targets_dirty = False
         self.latest_scan = None
@@ -191,16 +192,22 @@ class PoseBridge:
                     self.latest = None
 
     def put(self, url, payload):
-        request = Request(url, data=json.dumps(payload).encode("utf-8"),
-                          headers={"Content-Type": "application/json"}, method="PUT")
+        retry_at = self.failed_uploads.get(url)
+        if retry_at is not None and monotonic() < retry_at:
+            return False
         try:
+            request = Request(url, data=json.dumps(payload).encode("utf-8"),
+                              headers={"Content-Type": "application/json"}, method="PUT")
             with urlopen(request, timeout=self.timeout) as response:
                 if not 200 <= response.status < 300:
-                    rospy.logwarn_throttle(5, "mission_table HTTP %s" % response.status)
-                    return False
-        except (URLError, OSError) as exc:
-            rospy.logwarn_throttle(5, "mission_table upload failed: %s" % exc)
+                    raise HTTPException("HTTP %s" % response.status)
+        except (HTTPException, OSError, ValueError) as exc:
+            if retry_at is None:
+                rospy.logwarn("mission_table upload failed (%s): %s", url, exc)
+            self.failed_uploads[url] = monotonic() + 5.0
             return False
+        if self.failed_uploads.pop(url, None) is not None:
+            rospy.loginfo("mission_table upload resumed (%s)", url)
         return True
 
 

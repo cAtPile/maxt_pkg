@@ -39,6 +39,9 @@
 
     <arg name="run_fake_audio" default="false" />
 
+    <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
+    <param name="route_http_bridge/endpoint_url" value="$(arg endpoint_url)" />
+
     <!-- PX4 configs -->
     <arg name="interactive" default="false"/>
     <!-- PX4 SITL and Gazebo -->

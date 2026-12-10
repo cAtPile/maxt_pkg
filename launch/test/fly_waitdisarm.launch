@@ -1,0 +1,24 @@
+<launch>
+    <!-- run_uav 为各模块提供默认值，各开关可单独覆盖。 -->
+    <arg name="run_uav" default="true" />
+    <arg name="run_usb_camera" default="$(arg run_uav)" />
+    <arg name="run_mavros" default="$(arg run_uav)" />
+    <arg name="run_detection" default="$(arg run_uav)" />
+    <arg name="run_guidance" default="$(arg run_uav)" />
+    <arg name="run_ground_station" default="$(arg run_uav)" />
+    <arg name="endpoint_url" default="http://192.168.10.107:8000/api/mission_table/pose" />
+    <arg name="fcu_url" default="/dev/ttyACM0:57600" />
+
+    <include file="$(find maxt_pkg)/launch/fly_mission.launch">
+        <arg name="bt_xml_path" value="$(find maxt_pkg)/config/mission/test/wait_disarm.xml" />
+        <!-- 传入已解析的模块开关，避免下层总开关强制启用所有模块。 -->
+        <arg name="run_uav" value="false" />
+        <arg name="run_usb_camera" value="$(arg run_usb_camera)" />
+        <arg name="run_mavros" value="$(arg run_mavros)" />
+        <arg name="run_detection" value="$(arg run_detection)" />
+        <arg name="run_guidance" value="$(arg run_guidance)" />
+        <arg name="run_ground_station" value="$(arg run_ground_station)" />
+        <arg name="endpoint_url" value="$(arg endpoint_url)" />
+        <arg name="fcu_url" value="$(arg fcu_url)" />
+    </include>
+</launch>
