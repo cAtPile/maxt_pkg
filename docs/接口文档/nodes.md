@@ -14,7 +14,7 @@
 | Hover | 有状态动作 | 在当前位置定时悬停 | `hover_duration` 悬停时长 | — |
 | Px4Hold | 有状态动作 | 请求并确认 PX4 Hold 模式 | — | — |
 | WaitStep | 有状态动作 | 等待指定时长 | `wait_duration` 等待时长 | — |
-| ReHeading | 有状态动作 | 保持位置并调整航向 | `azimuth_angle` 必填目标航向（度，局部 +X 为 0°，朝 +Y 为正），`timeout` 超时时长 | — |
+| ReHeading | 有状态动作 | 保持位置并调整航向 | `azimuth_angle` 必填绝对罗盘航向（度，北为 0°，顺时针为正），`timeout` 超时时长 | — |
 | Round | 有状态动作 | 绕指定圆心飞行 | `center_x, center_y, center_z` 圆心；`radius` 半径（0 为自动）；`angular_speed` 角速度（度/秒）；`total_angle` 转角（度）；`tolerance` 到达容差；`timeout` 超时；`ramp_time` 加减速时长 | — |
 | TouchDown | 有状态动作 | 保持水平位置下降，确认着陆后锁桨 | — | — |
 

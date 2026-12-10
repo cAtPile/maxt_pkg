@@ -20,7 +20,7 @@ ReHeadingNode::ReHeadingNode(const std::string& name, const BT::NodeConfiguratio
     : MavActionNode(name, config, mav), nh_(nh) {}
 
 BT::PortsList ReHeadingNode::providedPorts() {
-    return {BT::InputPort<double>("azimuth_angle", "absolute local heading (degrees)"),
+    return {BT::InputPort<double>("azimuth_angle", "absolute compass heading (degrees clockwise from north)"),
             BT::InputPort<double>("timeout", 60.0, "timeout (s)")};
 }
 
@@ -60,7 +60,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
     }
     position_ = pose.pose.position;
     last_yaw_ = measured_yaw_ = yawOf(pose);
-    target_yaw_ = wrap(std::remainder(angle, 360.0) * M_PI / 180.0);
+    target_yaw_ = wrap((90.0 - std::remainder(angle, 360.0)) * M_PI / 180.0);
     const double delta = wrap(target_yaw_ - last_yaw_);
     unwrapped_target_ = measured_yaw_ + delta;
     tolerance_ = tolerance_deg * M_PI / 180.0;
@@ -72,7 +72,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
     holding_ = false;
     publish(last_yaw_, 0.0, false);
     mav_.setSetpointMode(SetpointMode::RAW_CTRL);
-    ROS_INFO("[ReHeading] START: yaw=%.2f deg target=%.2f deg T=%.2fs",
+    ROS_INFO("[ReHeading] START: local_yaw=%.2f deg target_local_yaw=%.2f deg T=%.2fs",
              last_yaw_ * 180.0 / M_PI, target_yaw_ * 180.0 / M_PI, duration_);
     return BT::NodeStatus::RUNNING;
 }

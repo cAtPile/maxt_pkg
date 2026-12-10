@@ -5,7 +5,7 @@
     <arg name="run_mavros" default="$(arg run_uav)" />
     <arg name="run_detection" default="$(arg run_uav)" />
     <arg name="run_guidance" default="$(arg run_uav)" />
-    <arg name="run_ground_station" default="$(arg run_uav)" />
+    <arg name="run_ground_station" default="false" />
     <arg name="endpoint_url" default="http://192.168.10.107:8000/api/mission_table/pose" />
     <arg name="fcu_url" default="/dev/ttyACM0:57600" />
 

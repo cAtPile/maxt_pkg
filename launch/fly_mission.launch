@@ -10,7 +10,7 @@
     <arg name="run_guidance" default="true" />
     <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
     <arg name="image_topic" default="" />
-    <arg name="run_ground_station" default="true" />
+    <arg name="run_ground_station" default="false" />
     <arg name="endpoint_url" default="http://192.168.10.107:8000/api/mission_table/pose" />
     <arg name="path_endpoint_url" default="$(eval arg('endpoint_url').rsplit('/', 1)[0] + '/path')" />
     <arg name="run_mavros" default="false" />
@@ -28,7 +28,7 @@
         <arg name="run_guidance" value="$(eval arg('run_uav') or arg('run_guidance'))" />
         <arg name="detection_config" value="$(arg detection_config)" />
         <arg name="image_topic" value="$(arg image_topic)" />
-        <arg name="run_ground_station" value="$(eval arg('run_uav') or arg('run_ground_station'))" />
+        <arg name="run_ground_station" value="$(arg run_ground_station)" />
         <arg name="endpoint_url" value="$(arg endpoint_url)" />
         <arg name="path_endpoint_url" value="$(arg path_endpoint_url)" />
         <arg name="run_mavros" value="$(eval arg('run_uav') or arg('run_mavros'))" />
