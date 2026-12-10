@@ -10,7 +10,6 @@
   
   <depend>actionlib</depend>
   <depend>nav_msgs</depend>
-  <depend>quadrotor_msgs</depend>
   <exec_depend>diff_planner</exec_depend>
   <depend>actionlib_msgs</depend>
   <build_depend>message_generation</build_depend>

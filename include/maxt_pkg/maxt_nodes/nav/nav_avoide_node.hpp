@@ -4,7 +4,7 @@
 #include <behaviortree_cpp_v3/action_node.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <nav_msgs/Odometry.h>
-#include <quadrotor_msgs/PositionCommand.h>
+#include <maxt_pkg/PositionCommand.h>
 #include <ros/callback_queue.h>
 #include <ros/ros.h>
 #include <sensor_msgs/PointCloud.h>
@@ -26,7 +26,7 @@ public:
     void onHalted() override;
 
 private:
-    void command(const quadrotor_msgs::PositionCommand::ConstPtr& msg);
+    void command(const maxt_pkg::PositionCommand::ConstPtr& msg);
     void cloud(const sensor_msgs::PointCloud::ConstPtr& msg);
     void odometry(const nav_msgs::Odometry::ConstPtr& msg);
 

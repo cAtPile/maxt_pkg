@@ -76,7 +76,7 @@ BT::NodeStatus NavAvoideNode::onRunning() {
     return BT::NodeStatus::SUCCESS;
 }
 
-void NavAvoideNode::command(const quadrotor_msgs::PositionCommand::ConstPtr& msg) {
+void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
     const char* rejection = nullptr;
     if (!sent_) {
         rejection = "goal not published";

@@ -17,7 +17,6 @@ find_package(catkin REQUIRED COMPONENTS
   mavros
   mavros_msgs
   geometry_msgs
-  quadrotor_msgs
   sensor_msgs
   nav_msgs
   tf2
@@ -27,7 +26,7 @@ find_package(catkin REQUIRED COMPONENTS
 )
 
 ## System dependencies are found with CMake's conventions
-add_message_files(FILES QrServoResult.msg QrScanPoint.msg QrScanSnapshot.msg)
+add_message_files(FILES PositionCommand.msg QrServoResult.msg QrScanPoint.msg QrScanSnapshot.msg)
 add_action_files(FILES Guidance.action ugv_mover.action)
 add_service_files(FILES PlayAudio.srv Say.srv)
 generate_messages(DEPENDENCIES actionlib_msgs geometry_msgs sensor_msgs std_msgs)

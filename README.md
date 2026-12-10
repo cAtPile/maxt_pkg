@@ -1,5 +1,16 @@
 # Mavros eXtra function based on Behavior Tree
 
+### 新工作空间编译
+
+将本仓库放入 `~/catkin_ws/src/maxt_pkg` 后，catkin 会从 `msg/PositionCommand.msg` 生成避障节点所用的消息。
+
+```bash
+source /opt/ros/noetic/setup.bash
+cd ~/catkin_ws
+catkin_make
+source devel/setup.bash
+```
+
 `Takeoff` 在接近或越过目标高度时立即停止速度爬升，切换到原始目标高度的固定位置保持。
 高度、位置和低速连续满足 `takeoff/settle_time`（默认 0.4 秒）后才完成；超高时保持原目标，
 不会把超高位置当作起飞成功高度。超时、中止或飞行反馈丢失时清除正向爬升命令。
@@ -320,13 +331,12 @@ roslaunch maxt_pkg fly_mission.launch bt_xml_path:="$(rospack find maxt_pkg)/con
 
 `config/mission/testAvoide/nav_avoide_mission.xml` 通过 Diff-Planner 执行避障导航，到达目标后降落。导航超时也会执行降落，任务状态为失败。运行前在 XML 中按场景设置 MAVROS 本地坐标 `x`、`y`、`z`。
 
-先编译 `~/Diff-Planner`，再使用其中的 `quadrotor_msgs` 重新编译 `maxt_pkg`。如果 `~/catkin_ws/src/quadrotor_msgs` 是指向旧消息包的软链接，将其切换到 `~/Diff-Planner/src/Utils/quadrotor_msgs`。两个工作空间的 `PositionCommand` 消息定义必须一致。
-如果切换软链接后仍在使用旧的生成文件，运行 `touch ~/Diff-Planner/src/Utils/quadrotor_msgs/msg/PositionCommand.msg` 后重新编译。
+运行避障任务前还需编译 `~/Diff-Planner`。按上文配置工作空间，并确保规划器使用的 `PositionCommand.msg` 与仓库内的版本一致。
 
 ```bash
 source ~/Diff-Planner/devel/setup.bash
 cd ~/catkin_ws
-catkin_make --pkg quadrotor_msgs maxt_pkg
+catkin_make --pkg maxt_pkg
 source devel/setup.bash
 roslaunch maxt_pkg sim_nav_avoide.launch
 ```
