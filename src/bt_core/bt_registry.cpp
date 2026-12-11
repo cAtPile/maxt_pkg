@@ -10,6 +10,7 @@
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
 #include <maxt_pkg/maxt_nodes/send_geo_pose_node.hpp>
+#include <maxt_pkg/maxt_nodes/sim_send_msg_node.hpp>
 
 #include <maxt_pkg/maxt_nodes/takeoff_node.hpp>
 #include <maxt_pkg/maxt_nodes/auto_arm/auto_arm_node.hpp>
@@ -40,6 +41,11 @@ void MaxtCore::registerNodes() {
     factory_.registerNodeType<HightRef2Local>("HightRef2Local");
 
     auto scan_records = std::make_shared<QrScanRecords>();
+
+    factory_.registerBuilder<SimSendMsgNode>("SimSendMsg",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<SimSendMsgNode>(name, config, nh_);
+        });
 
     factory_.registerBuilder<SendGeoPoseNode>("SendGeoPose",
         [this](const std::string& name, const BT::NodeConfiguration& config) {

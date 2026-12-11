@@ -1,0 +1,9 @@
+<root main_tree_to_execute="SimSendMsgTest">
+    <BehaviorTree ID="SimSendMsgTest">
+        <Sequence>
+            <ConnectCheck />
+            <QrDetectorCheck qr_trigger="true" />
+            <SimSendMsg qr_id="QR002" longitude="120.1" latitude="30.2" local_position="map;1;2;3" />
+        </Sequence>
+    </BehaviorTree>
+</root>

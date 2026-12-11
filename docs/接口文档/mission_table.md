@@ -59,3 +59,11 @@ rosrun maxt_pkg route_http_bridge.py _endpoint_url:=http://192.168.1.10:8000/api
 `gps_fix_type` 为 MAVLink GPS_FIX_TYPE 整数，`pdop` 为无量纲数。桥接从 `/mavros/gpsstatus/gps1/raw` 读取主 GPS 数据，按 sqrt(HDOP² + VDOP²) 推算 PDOP。低于 3D Fix 或任一 DOP 未知时 PDOP 为 null。超过 2 秒无 GPS 消息时两项均为 null。GPS 接收机状态独立于飞控模式。
 
 `kill_switch` 表示飞控收到的急停开关位置，true 显示 KILL，false 显示 DisKILL。数据来自本项目 PX4 的 MANUAL_CONTROL 流，经 MAVROS 发布到 `/mavros/manual_control/control`。开关未映射、处于中位、飞控连接状态无效或超过 2 秒未收到开关消息时上报 null。该字段仅反映开关位置，无法确认电机已停转。
+
+### 仿真经纬度发送
+
+`SimSendMsg` 每次执行向 `/QRCode_pose/servo_result` 发布一条 `maxt_pkg/QrServoResult`，可在飞机静止且没有 MAVROS 定位回调时使用。四个输入均为必填。经纬度以度为单位，GPS 海拔为 NaN。局部位置支持 `坐标系;x;y;z` 字面量（单位为米）或黑板中的 `geometry_msgs::PointStamped`。时间戳为零时使用发送时间。
+
+```xml
+<SimSendMsg qr_id="QR01" longitude="120.1" latitude="30.2" local_position="map;1;2;3"/>
+```

@@ -146,6 +146,7 @@ add_library(${PROJECT_NAME}
   src/maxt_mav/maxt_mav_request.cpp
   src/maxt_nodes/guidance.cpp
   src/maxt_nodes/send_geo_pose_node.cpp
+  src/maxt_nodes/sim_send_msg_node.cpp
 
   src/maxt_nodes/auto_arm/auto_arm.cpp
   src/maxt_nodes/wait_arm.cpp
