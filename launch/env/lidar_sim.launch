@@ -50,7 +50,7 @@
         name="lidar_static_tf" args="0 0 0.25 0 0 0 base_link lidar_link"/>
   <group if="$(arg mapping)">
     <param name="/mavros/local_position/tf/send" value="true"/>
-    <include file="$(find maxt_pkg)/launch/lidar_voxel_map.launch">
+    <include file="$(find maxt_pkg)/launch/env/lidar_voxel_map.launch">
       <arg name="rviz" value="$(arg rviz)"/>
     </include>
   </group>

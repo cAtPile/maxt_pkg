@@ -9,7 +9,7 @@
     <arg name="bt_xml_path" default="$(find maxt_pkg)/config/mission/testAvoide/nav_avoide_mission.xml" />
     <arg name="nav_config" default="$(find maxt_pkg)/config/nav.yaml" />
 
-    <include if="$(arg sim)" file="$(find maxt_pkg)/launch/lidar_sim.launch">
+    <include if="$(arg sim)" file="$(find maxt_pkg)/launch/env/lidar_sim.launch">
         <arg name="world" value="$(arg world)" />
         <arg name="gui" value="$(arg gui)" />
         <arg name="mapping" value="$(arg mapping)" />
@@ -25,7 +25,7 @@
         <param name="/planner/grid_map/frame_id" value="map" />
     </group>
 
-    <include if="$(arg run_mission)" file="$(find maxt_pkg)/launch/mission_basement.launch">
+    <include if="$(arg run_mission)" file="$(find maxt_pkg)/launch/modules/mission_basement.launch">
         <arg name="run_detection" value="false" />
         <arg name="run_ground_station" value="false" />
         <arg name="bt_xml_path" value="$(arg bt_xml_path)" />

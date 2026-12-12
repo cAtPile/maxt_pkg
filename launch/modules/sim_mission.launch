@@ -42,7 +42,7 @@
     <arg name="run_fake_audio" default="false" />
     <arg name="interactive" default="false" />
 
-    <include file="$(find maxt_pkg)/launch/sim_env.launch">
+    <include file="$(find maxt_pkg)/launch/env/sim_env.launch">
         <arg name="endpoint_url" value="$(arg endpoint_url)" />
         <arg name="x" value="$(arg x)" />
         <arg name="y" value="$(arg y)" />
@@ -71,7 +71,7 @@
         <arg name="run_fake_audio" value="$(arg run_fake_audio)" />
         <arg name="interactive" value="$(arg interactive)" />
     </include>
-    <include file="$(find maxt_pkg)/launch/mission_basement.launch">
+    <include file="$(find maxt_pkg)/launch/modules/mission_basement.launch">
         <arg name="bt_xml_path" value="$(arg bt_xml_path)" />
         <arg name="nav_config" value="$(arg nav_config)" />
         <arg name="bt_tick_rate" value="$(arg bt_tick_rate)" />

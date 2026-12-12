@@ -65,7 +65,7 @@
         <arg name="respawn_gazebo" value="$(arg respawn_gazebo)"/>
     </include>
     <!-- The competition world contains only the base ground; spawn its configured panels. -->
-    <include if="$(arg spawn_competition)" file="$(find maxt_pkg)/launch/competition_world.launch">
+    <include if="$(arg spawn_competition)" file="$(find maxt_pkg)/launch/env/competition_world.launch">
         <arg name="start_gazebo" value="false"/>
     </include>
     <!-- The model plugin reads these once, then updates on each physics step. -->

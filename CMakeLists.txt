@@ -219,7 +219,6 @@ target_link_libraries(maxt_test_node
 # )
 
 catkin_install_python(PROGRAMS script/moving_target.py script/aruco_center.py script/ugv_sim.py script/ugv_controller.py
-  script/fast_mission/fast_mission.py
   script/mission_table/route_http_bridge.py
   script/fake_audio.py
   script/fake_reciver.py

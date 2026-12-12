@@ -7,5 +7,5 @@
     <arg name="bt_tick_rate" default="20.0" />
     <arg name="heartbeat_rate" default="20.0" />
 
-    <include file="$(find maxt_pkg)/launch/sim_mission.launch" pass_all_args="true" />
+    <include file="$(find maxt_pkg)/launch/modules/sim_mission.launch" pass_all_args="true" />
 </launch>

@@ -18,8 +18,8 @@
     <arg name="gcs_url" default="" />
     <arg name="respawn_mavros" default="false" />
 
-    <include if="$(eval arg('run_uav') or arg('run_usb_camera'))" file="$(find maxt_pkg)/launch/test/usb_cam_hires.launch" />
-    <include file="$(find maxt_pkg)/launch/mission_basement.launch">
+    <include if="$(eval arg('run_uav') or arg('run_usb_camera'))" file="$(find maxt_pkg)/launch/modules/usb_cam_hires.launch" />
+    <include file="$(find maxt_pkg)/launch/modules/mission_basement.launch">
         <arg name="bt_xml_path" value="$(arg bt_xml_path)" />
         <arg name="nav_config" value="$(arg nav_config)" />
         <arg name="bt_tick_rate" value="$(arg bt_tick_rate)" />

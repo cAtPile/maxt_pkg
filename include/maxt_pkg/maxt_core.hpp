@@ -55,7 +55,7 @@ private:
      */
     void registerNodes();
 
-    // 发布只读监看快照，供快速任务工作区及后续监看器订阅。
+    // 发布只读监看快照，供任务监看器订阅。
     void publishMissionState(const std::string& state);
 
     // ROS 相关

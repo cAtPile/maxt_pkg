@@ -6,13 +6,13 @@
     <arg name="nav_config" default="$(find maxt_pkg)/config/nav.yaml" />
 
     <node pkg="maxt_pkg" type="guidance_recorder.py" name="guidance_recorder" output="screen" />
-    <include if="$(arg sim)" file="$(find maxt_pkg)/launch/sim_mission.launch">
+    <include if="$(arg sim)" file="$(find maxt_pkg)/launch/modules/sim_mission.launch">
         <arg name="bt_xml_path" value="$(find maxt_pkg)/config/mission/test/ServoDebug.xml" />
         <arg name="nav_config" value="$(arg nav_config)" />
         <arg name="image_topic" value="$(arg image_topic)" />
         <arg name="run_ground_station" value="false" />
     </include>
-    <include unless="$(arg sim)" file="$(find maxt_pkg)/launch/fly_mission.launch">
+    <include unless="$(arg sim)" file="$(find maxt_pkg)/launch/modules/fly_mission.launch">
         <arg name="bt_xml_path" value="$(find maxt_pkg)/config/mission/test/ServoDebug.xml" />
         <arg name="nav_config" value="$(arg nav_config)" />
         <arg name="image_topic" value="$(arg image_topic)" />

@@ -11,5 +11,5 @@
     <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
     <arg name="path_endpoint_url" default="$(eval arg('endpoint_url').rsplit('/', 1)[0] + '/path')" />
 
-    <include file="$(find maxt_pkg)/launch/sim_mission.launch" pass_all_args="true" />
+    <include file="$(find maxt_pkg)/launch/modules/sim_mission.launch" pass_all_args="true" />
 </launch>

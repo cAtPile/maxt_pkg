@@ -111,56 +111,6 @@ PX4 的具体版本未在本仓库锁定；本包不包含 PX4 源码或 SITL �
 
 ### nodes
 
-#### 快速任务编排：fast_mission.py
-
-无需启动 ROS，即可用 Python 3 交互式生成顺序行为树：
-
-```bash
-python3 script/fast_mission/fast_mission.py
-# 编译并加载工作空间后也可运行：
-rosrun maxt_pkg fast_mission.py
-```
-
-添加 `--tui` 可启动终端界面，无需第三方 Python 依赖，支持 SSH 终端，界面随窗口尺寸自动调整：
-
-```bash
-python3 script/fast_mission/fast_mission.py --tui
-# 或：rosrun maxt_pkg fast_mission.py --tui
-```
-
-界面采用 Claude 陶橙色主题和 VS Code 式工作区：左侧任务库选择 `takeoff/nav/hover` 等任务，中间展示编排序列，右侧显示运行监看，下方参数输入框用于填写具体参数，底栏说明快捷键。支持 256 色的终端使用橙色与深灰背景，低色或无色终端自动降级。窗口较小时自动切换单栏，Tab 在任务库、编排序列和监看之间切换，`m` 直接切换到监看，列表随选中项滚动。
-
-上下键选择任务，Enter 添加或编辑；编排序列中 `d` 删除、`J/K` 下移或上移。参数输入框支持左右键移动光标、Backspace/Delete 删除、Ctrl+U 清空；Enter/Tab 确认当前参数并进入下一项，最后一项确认后提交任务，↑ 返回上一项，Esc 放弃本次编辑。`p` 在中央面板预览 XML，`s` 覆盖保存，`q` 退出。保存后可以继续编辑，每次启动从空序列开始，退出丢弃尚未保存的编辑；连接检查与降落固定在序列首尾。
-
-TUI 默认后台连接 ROS 进行只读监看，未加载 ROS 或 master 尚未启动时仍可编排；使用 `--offline` 完全关闭连接。右栏订阅 `/mavros/local_position/pose` 展示 XYZ（m）、偏航角（deg）及消息坐标系，坐标来自 MAVROS 本地 ENU，未应用 MavKit 的工程坐标标定。数据超过 2 秒没有更新会标记过期。通过 `--pose-topic` 和 `--task-topic` 可指定其他定位或任务状态话题。
-
-当前任务来自执行器发布的 `/maxt_test_node/mission_status`（`std_msgs/String`，JSON），包含 `state`、`xml_path`、墙钟 `stamp`，以及可选的 `active` 节点数组（`uid/name/type`）；没有运行节点时省略 `active`。支持显示并行运行的多个动作，与编辑器选中项分别显示。需要重新编译并加载工作空间后，执行器才会发布该话题；旧执行器没有此话题时显示“等待状态”。TUI 保留本次连接期间收到的最终状态，执行器退出后再打开界面无法恢复上一次结果。此侧栏为后续完整任务监看器预留，当前不提供任务控制或历史回放。
-
-按编号添加 `takeoff`、`nav`、`hover`、`waitstep`、`round` 或 `guidance`，逐项输入端口参数，回车使用显示的默认值。可重复添加同一任务；`u` 撤销最后一项，`q` 或 Ctrl+C / Ctrl+D 退出且不保存。距离单位为米、时间为秒，圆周角度为度；`guidance` 的误差容差使用像素。
-
-生成器按当前 `providedPorts()` 填写任务输入，命令行和 TUI 共用同一份端口定义：
-
-| 任务 | 可填写的 XML 输入端口 |
-| --- | --- |
-| `takeoff` | `target_alt` |
-| `nav` | `map_x`、`map_y`、`map_z` |
-| `hover` | `hover_duration` |
-| `waitstep` | `wait_duration` |
-| `round` | `center_x/y/z`、`radius`、`angular_speed`、`total_angle`、`tolerance`、`timeout`、`ramp_time` |
-| `guidance` | `target_id`、`timeout`、`tracking_duration`（0 表示仅对齐） |
-
-`Takeoff` 的上升速度及超时、`ConnectCheck` 的超时、`TouchDown` 的全部控制参数，以及 `Guidance` 的 `tolerance/downward_camera/kp` 从 `config/nav.yaml` 对应模块读取，不再作为这些节点的 XML 属性生成。`Round` 和 `Guidance` 的任务 `timeout` 仍是 BT 输入端口。`Guidance.message` 为输出端口，当前生成器不要求填写。
-
-输入 `0` 后覆盖包内 `config/mission/fast_mission.xml`，树名固定为 `FastMission`。脚本始终保留首项 `<ConnectCheck />` 和末项 `<TouchDown />`，中间按添加顺序生成 XML。脚本只生成文件；执行任务使用：
-
-```bash
-roslaunch maxt_pkg sim_mission.launch bt_xml_path:="$(rospack find maxt_pkg)/config/mission/fast_mission.xml"
-```
-
-通用入口自动加载 `config/nav.yaml`；快速编排器生成的 XML 可通过 `bt_xml_path` 显式执行。
-
-该顺序树中，前面的任务失败会使整棵树失败，后续降落节点也不会执行。
-
 下面的命令均在已加载工作空间的终端执行。`rosrun` 不会自动加载 launch 中的 YAML，也不会启动依赖节点。
 
 #### 任务执行：maxt_test_node
@@ -174,14 +124,7 @@ rosrun maxt_pkg maxt_test_node \
   _bt_tick_rate:=20.0 _heartbeat_rate:=20.0
 ```
 
-地图导航使用 `NavMapTree`。主树引入 `subtree/NavMapTree.xml`，将 `Takeoff` 的起飞点和航向输出映射到子树。地图坐标以起飞点为原点，X 向前、Y 向左、Z 向上，单位为米。`Map2Local` 使用爬升前记录的 local 航向（弧度）旋转水平位移，加上起飞点的 local 坐标，再由 `NavRaw` 执行导航。
-
-```xml
-<WaitArm />
-<Takeoff target_alt="4" home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
-<SubTreePlus ID="NavMapTree" map_x="10" map_y="0" map_z="4"
-             home_raw_x="{hx}" home_raw_y="{hy}" home_raw_z="{hz}" takeoff_yaw_raw="{yaw}" />
-```
+子树的参数、坐标约定和 XML 示例见[行为树子树接口与调用示例](docs/接口文档/subtree.md)。
 
 地图二维码巡检任务位于 `config/mission/test/MapbasedMission.xml`。任务在地图系生成往返航点，逐点转换到 local 系并同步采集二维码。默认区域从 `(5, -25)` 沿地图 +X 和 +Y 各延伸 50 m，航带间距为 3 m，相对起飞高度为 6 m。可在任务树顶部修改区域起点、边长、间距、高度和目标码。生成器以右侧为宽度正向，因此 `width_to_right=-50` 表示沿地图 +Y 延伸 50 m。
 
@@ -403,7 +346,7 @@ maxt_pkg/
 
 | 接口 | 类型 | 方向与用途 |
 | --- | --- | --- |
-| `/maxt_test_node/mission_status` | `std_msgs/String`（JSON） | 执行器发布任务状态和运行节点，快速编排 TUI 订阅；节点重命名或使用其他命名空间时需相应修改 `--task-topic` |
+| `/maxt_test_node/mission_status` | `std_msgs/String`（JSON） | 执行器发布任务状态和运行节点，包含 `state`、`xml_path`、`stamp` 和可选的 `active` 节点数组 |
 | `/mavros/state` | `mavros_msgs/State` | MavKit 订阅连接、解锁和飞行模式 |
 | `/mavros/extended_state` | `mavros_msgs/ExtendedState` | MavKit 订阅接地状态 |
 | `/mavros/local_position/pose` | `geometry_msgs/PoseStamped` | MavKit 订阅定位 |
@@ -472,7 +415,7 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 roslaunch maxt_pkg sim_mission.launch bt_xml_path:=/path/custom.xml nav_config:=/path/params.yaml
 ```
 
-直接 `rosrun` 时，需要先通过 `rosparam load /path/params.yaml /maxt_test_node` 加载到正确的私有命名空间。快速任务脚本只生成 XML，起降和视觉控制参数在 `config/nav.yaml` 中调整。
+直接 `rosrun` 时，需要先通过 `rosparam load /path/params.yaml /maxt_test_node` 加载到正确的私有命名空间。起降和视觉控制参数在 `config/nav.yaml` 中调整。
 
 时间通常以秒、距离以米、速度以 m/s 表示；Round 的角速度和总角度分别使用 °/s、°，MavKit 的 yaw 使用弧度。Guidance 容差沿用反馈误差单位。不同节点的超时可能使用 ROS 时间或墙钟时间，例如 FoundCheck、CapturePose 和 UgvCowork 使用墙钟，Hover 使用 ROS 时间；新增节点应明确选择时钟，并考虑仿真暂停时的行为。
 
@@ -631,15 +574,7 @@ source devel/setup.bash
 
 飞行相关修改应在仿真中检查轨迹、视觉反馈、超时和中断后的设点行为。
 
-### 遍历引导子树
-
-- `RollbackTargetTree.xml`：遍历结束后按距离从近到远返回记录点并伺服，跳过已完成目标。
-
-`TargetCheck` 对同一 ID 的有效检测消息逐条累计，将无人机原始本地位置 x/y/z 的算术平均写入 `target_local_poses`，累计次数写入 `target_local_pose_sample_counts`。同一消息不会因重复 tick 被重复计数，跨航段继续累计；不同 ID 独立统计。姿态和时间戳沿用最新有效样本，`target_pose` 输出与黑板中的平均位姿一致。过期、未定位、非有限位置及已完成目标的样本不参与平均；`record="false"` 仍只检查可见性。若要重置记录，应同时清空位姿和累计次数。这是观察位置的平均，不是目标坐标估计，单次观测仍只能保留该位置。
-
-`ListRecordedTargets` 默认启用 `sort_by_distance="true"`：以执行节点时无人机的原始本地位置为固定起点，按到各记录点的三维直线距离升序输出 ID，等距时按 ID 排列。一次生成整个列表，不在每次伺服后重新排序，也不保证全程最短路径。设置为 `false` 可恢复按 ID 排序。距离排序需要有效定位及同一坐标系的有效记录，否则节点失败；没有待处理目标时直接成功。
-
-区域原点偏移、边长和航带间距在主任务 XML 中配置，方向使用 `nav/azimuth_angle`。子树不负责起飞、返航或降落，这些步骤由主任务编排。
+### 起降与全局导航
 
 需要自动解锁的任务可在 `Takeoff` 前将 `<WaitArm />` 替换为 `<AutoArm />`。`AutoArm` 每秒最多请求一次解锁，确认已解锁后进入 OFFBOARD 切换流程。
 
@@ -655,91 +590,10 @@ source devel/setup.bash
 
 `ReachGlobalCheck(target, altitude_raw)` 同时检查水平距离、相对启动 local Z 的高度误差和实测速度。对应配置为 `reach_check/global_position_tolerance`（代码默认 1.0 m）、`reach_check/global_altitude_tolerance`（默认 0.5 m）及 `reach_check/position_vel_tolerance`（默认 0.2 m/s）。水平距离使用 GeographicLib 的 WGS-84 椭球测地距离，容差单位为米。
 
-导航中断后的 Guidance 使用 FoundCheck 成功时输出的 `target_id`，通过子树黑板传递并锁定，不再固定跟踪 ID 0。返回断点期间新出现的 ID 不会改写该目标。Guidance 启动日志显示目标 ID、跟踪时长和总超时；目标始终不可见时，达到总超时返回 `TIMEOUT`。
-
-
-地图巡检任务在 `Guidance` 成功后执行 `SendGeoPose`，向 `/QRCode_pose/servo_result` 发布一条 `maxt_pkg/QrServoResult`。消息包含二维码内容和最近的完整 GPS 定位。缺少二维码输入或有效定位时，节点返回 `FAILURE`。
-
-## 经纬度导航子树 NavGeoTree
-
-任务 XML 可通过 `<include path="subtree/NavGeoTree.xml" />` 引入子树，再在任务序列中调用：
-
-```xml
-<SubTreePlus ID="NavGeoTree" Longitude="{target_lon}" Latitude="{target_lat}" Hight="{target_z}" />
-```
-
-经纬度使用 WGS84 十进制度。Geo2Local 以当前全球定位和原始 local 位置为参考，将目标投影到 MAVROS local 系（x 向东、y 向北），随后 NavRaw 飞向该点。`Hight` 为原始 local 系的目标 z 坐标，单位为米。
-
-运行单航点仿真任务：`roslaunch maxt_pkg sim_navgeotree.launch`。仿真已启动时可追加 `sim:=false` 复用当前环境。任务起飞至 6 米，调用 NavGeoTree 飞往 `config/mission/sim_navgeotree.xml` 中的仿真航点，到达后返航并降落。
-
-### 四角区域覆盖
-
-在任务 XML 中包含 `subtree/PolygonCoverageTree.xml`，通过 `SubTreePlus` 调用
-`PolygonCoverageTree`。输入 `Longitude1/Latitude1` 至 `Longitude4/Latitude4`
-为凸四边形的四个角点（度），可乱序输入。`coverage_step` 为最大航带宽度（米），
-`work_hight` 为 MAVROS 本地坐标系中的目标 Z（米）。调用前应已起飞且定位有效。
-`PolygonCoverageWpG` 将南北跨度均分为向上取整的航带数，沿东西方向往返。
-
-运行覆盖仿真任务可执行 `roslaunch maxt_pkg sim_polygon_coverage.launch`。
-示例任务在 `config/mission/sim_polygon_coverage.xml` 中设置四个角点，以 6 米高度和
-3 米覆盖间距执行遍历，完成后返航并降落。仿真已启动时可追加 `sim:=false` 复用当前环境。
-例如跨度 5 米、覆盖宽度 2 米时，生成 3 条航带，实际间距约 1.67 米。
-规划器以第一角点为投影原点，按米计算航带，再输出 WGS84 经纬度航点。子树逐点调用 `NavGeoTree`，由其完成坐标转换并使用 `NavRaw` 导航。
-
-### 固定航向导航 NavHeadingTree
-
-在任务 XML 的根元素内引入 `<include path="subtree/NavHeadingTree.xml"/>`。父树显式传入起飞节点记录的 `home_raw_z`，例如：
-
-```xml
-<WaitArm />
-<Takeoff target_alt="2" home_raw_z="{home_raw_z}" />
-<SubTreePlus ID="NavHeadingTree" base_Longitude="{longitude}" base_Latitude="{latitude}"
-             headingYaw="0" target_n="5" target_e="1" target_hight="2" home_raw_z="{home_raw_z}" />
-```
-
-`Heading2Local` 将经纬度基准点转换到 MAVROS local ENU。水平位移以配置的机头方向为基准，`target_n` 向前为正，`target_e` 向右为正，单位为米。`headingYaw` 是该方向的罗盘航向角，正北为 0°，顺时针至正东为 90°。示例目标位于基准点以北 5 米、以东 1 米。该角度用于计算目标位置，机头朝向沿用 NavRaw 的控制方式。
-
-`HightRef2Local` 输出 `z = home_alt + target_hight`。子树将起飞点的 `home_raw_z` 传给 `home_alt`。`target_hight` 表示相对起飞点的高度（米），示例中的 2 表示起飞点上方 2 米。
-
-运行固定航向仿真任务：
-
-```bash
-roslaunch maxt_pkg sim_navheading.launch
-```
-
-在 `sim_navheading.xml` 开头的 `SetBlackboard` 节点中统一设置任务参数。当前起飞高度和目标高度均为起飞点上方 6 米，航向为正东，目标位于仿真基准点以东 5 米，到达后返航降落。
-
-### 矩形牛耕遍历 BoustrophedonTree
-
-任务 XML 可用 `<include path="subtree/BoustrophedonTree.xml" />` 引入子树。例如：
-
-```xml
-<SubTreePlus ID="BoustrophedonTree" base_Longitude="{base_Longitude}" base_Latitude="{base_Latitude}"
-             lenth_n="30" lenth_e="18" coverage_step="6" heading_yaw="0"
-             home_raw_z="{home_raw_z}" target_hight="6.0" />
-```
-
-基准经纬度指定矩形角点。子树沿南北方向往返、向东西方向换带，并在 `HightRef2Local` 算出的 MAVROS local 高度巡航。示例将 `Takeoff` 输出的 `home_raw_z` 作为高度基准，巡航高度设为起飞点上方 6 米。边长和航带间距以米计，负边长表示反方向。上述配置产生 3 条航带、6 个航点。
-
-单独使用 `TraversePathGenerator` 时，可设置 `heading_yaw`（罗盘角，单位度，默认 0，顺时针为正）。此时 `lenth_n` 沿指定航向，`lenth_e` 沿其右侧，输出为相对于 local 原点的绝对 XY 坐标。
-
 ## 二维码识别开关
 
 `qr_center.py` 默认开启识别，兼容现有任务。向 `/qr_center/trigger` 发布 `std_msgs/Bool`，
 `false` 暂停图像解码并清空缓存帧，`true` 从下一帧恢复识别。
 行为树节点 `QrDetectorCheck` 接收布尔输入 `qr_trigger`。开启后等待首条识别消息（含空帧结果），3 秒超时返回失败；关闭时发布指令后立即成功。
 
-任务 XML 可通过 `<include path="subtree/PatrolNavTree.xml"/>` 引入巡检航段。
-启动识别后，向 `PatrolNavTree` 传入 MAVROS 原始本地坐标 `target_x/y/z`（米）。
-航行时 `QrCenterReciver` 按二维码 ID 累计收到消息时的飞机水平位置；航段结束时停止采集。
-同一任务的多个航段共享样本，执行 `<QrInfo/>` 可在 INFO 日志查看各 ID 的平均位置和样本数。
-
-### 单个二维码回访与视觉对准
-
-巡检完成后可调用 `TargetServoTree`。父树需 include `subtree/TargetServoTree.xml`（路径相对父树文件调整），并传入二维码字符串 ID 和 MAVROS 原始局部坐标系的绝对 Z（米）。例如：
-
-```xml
-<SubTreePlus ID="TargetServoTree" target_id="QR002" target_z="{return_z}" />
-```
-
-`TargetSelect` 从同一任务的 `QrCenterReciver` 记录中按 ID 查找，输出观测时飞机位置的平均 XY（`TargetQr_x`、`TargetQr_y`，double，米）。调用期间需保持二维码识别开启，并启用 qr_center 的 `run_guidance`。找到记录后，子树依次执行 NavRaw 回访、Guidance 对准同一码、SendGeoPose 上报对准时飞机的 GPS 定位。若缺少该码记录、导航失败或对准失败，子树返回 FAILURE，跳过上报。
+地图巡检任务在 `Guidance` 成功后执行 `SendGeoPose`，向 `/QRCode_pose/servo_result` 发布一条 `maxt_pkg/QrServoResult`。消息包含二维码内容和最近的完整 GPS 定位。缺少二维码输入或有效定位时，节点返回 `FAILURE`。
