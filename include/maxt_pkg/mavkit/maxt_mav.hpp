@@ -7,6 +7,7 @@
 #define MAXT_MAV_HPP
 
 #include <ros/ros.h>
+#include <maxt_pkg/mavkit/mav_params.hpp>
 #include <geometry_msgs/PoseStamped.h>
 #include <geometry_msgs/TwistStamped.h>
 #include <mavros_msgs/State.h>
@@ -74,6 +75,9 @@ public:
      * @return true 初始化成功
      */
     bool mavInit(ros::NodeHandle& nh);
+
+    // mavInit 成功后只读访问启动参数。
+    const MavParams& params() const { return params_; }
 
     // 尽力提交播报，不等待音频服务或播放结果。
     void sayAudio(const std::string& text) { audio_.say(text); }
@@ -235,6 +239,9 @@ public:
     void updateHomePose();  
 
 private:
+    bool loadParams();
+    MavParams params_;
+
     // ROS 订阅回调，统一实现在 src/mavkit/callback.cpp。
     void stateCb(const mavros_msgs::State::ConstPtr& msg);
     void extendedStateCb(const mavros_msgs::ExtendedState::ConstPtr& msg);

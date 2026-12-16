@@ -4,7 +4,6 @@
  * @date 4-14
  */
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
-#include <cmath>
 
 namespace maxt {
 
@@ -19,28 +18,23 @@ bool MavKit::mavInit(ros::NodeHandle& nh) {
     has_pose_ = false;
     setpoint_mode_ = SetpointMode::STANDBY;
 
-    // 2. 加载参数（省略）
-    double heartbeat_rate;
-    nh_.param<double>("heartbeat_rate", heartbeat_rate, 20.0);
-    nh_.param<double>("nav/slow_down_time", slow_down_time_, 1.0);
-    nh_.param<double>("nav/stop_velocity_tolerance", stop_velocity_tolerance_, 0.1);
-    nh_.param<double>("nav/stop_acceleration", stop_acceleration_, 1.0);
-    nh_.param<double>("nav/stop_settle_time", stop_settle_time_, 0.4);
-    if (!std::isfinite(slow_down_time_) || slow_down_time_ <= 0.0 ||
-        !std::isfinite(stop_acceleration_) || stop_acceleration_ <= 0.0 ||
-        !std::isfinite(stop_velocity_tolerance_) || stop_velocity_tolerance_ <= 0.0 ||
-        !std::isfinite(stop_settle_time_) || stop_settle_time_ <= 0.0) {
-        ROS_ERROR("Invalid nav stop limits: all values must be finite and positive.");
+    // 2. 统一加载参数，保留原有控制模块使用的成员。
+    if (!loadParams()) {
         return false;
     }
+    const double heartbeat_rate = params_.heartbeat_rate;
+    slow_down_time_ = params_.nav.slow_down_time;
+    stop_velocity_tolerance_ = params_.nav.stop_velocity_tolerance;
+    stop_acceleration_ = params_.nav.stop_acceleration;
+    stop_settle_time_ = params_.nav.stop_settle_time;
 
-    nh_.param<double>("reach_check/vertical_alt_tolerance", vertical_alt_tolerance_, 0.1);
-    nh_.param<double>("reach_check/vertical_vel_tolerance", vertical_vel_tolerance_, 0.2);
-    nh_.param<double>("reach_check/position_pose_tolerance", position_pose_tolerance_, 0.1);
-    nh_.param<double>("reach_check/position_vel_tolerance", position_vel_tolerance_, 0.2);
+    vertical_alt_tolerance_ = params_.reach_check.vertical_alt_tolerance;
+    vertical_vel_tolerance_ = params_.reach_check.vertical_vel_tolerance;
+    position_pose_tolerance_ = params_.reach_check.position_pose_tolerance;
+    position_vel_tolerance_ = params_.reach_check.position_vel_tolerance;
 
-    nh_.param<double>("reach_check/global_position_tolerance", global_position_tolerance_, 1.0);
-    nh_.param<double>("reach_check/global_altitude_tolerance", global_altitude_tolerance_, 0.5);
+    global_position_tolerance_ = params_.reach_check.global_position_tolerance;
+    global_altitude_tolerance_ = params_.reach_check.global_altitude_tolerance;
 
     // 3. 初始化 ROS 通信对象
     state_sub_ = nh_.subscribe<mavros_msgs::State>(
