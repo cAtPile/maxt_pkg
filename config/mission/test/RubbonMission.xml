@@ -8,7 +8,7 @@
             <SetBlackboard output_key="mission_result" value="success" />
 
             <ConnectCheck />
-            <AutoArm />
+            <WaitArm />
             <Takeoff target_alt="{work_alt}" home_raw_x="{home_raw_x}" home_raw_y="{home_raw_y}"
                      home_raw_z="{home_raw_z}" return_z="{return_z}" />
 
