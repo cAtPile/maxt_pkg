@@ -38,6 +38,7 @@
 
 | 节点 | 类型 | 功能 | 输入 | 输出 |
 |---|---|---|---|---|
+| ParamDeliver | 同步动作 | 读取 ROS 参数并写入当前黑板 | `launch_param`（string）ROS 参数名 | `blackboard_param`（bool、int、double 或 string）参数值 |
 | TraversePathGenerator | 同步动作 | 生成矩形区域遍历航线 | `origin_x, origin_y` 起点；`lenth_n, lenth_e` 两方向边长；`heading_yaw` 罗盘航向（度）；`coverage_step` 扫描间距 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数 |
 | PolygonCoverageWpG | 同步动作 | 根据四个地理顶点生成覆盖航线 | `Longitude1`～`Longitude4`、`Latitude1`～`Latitude4` 对应顶点经纬度；`coverage_step` 扫描间距；`work_hight` 作业高度 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数；`z` 作业高度 |
 | GetRegionWaypoint | 同步动作 | 按索引读取一个航点 | `waypoints`（RegionWaypoints）航点序列；`index`（int）当前索引 | `x, y` 航点坐标；`next_index`（int）下一索引 |
@@ -49,6 +50,18 @@
 | UgvCowork | 有状态动作 | 向地面车发送目标并等待到达 | `action_name`（string）动作服务名；`follow_drone`（bool）是否随无人机更新目标；`timeout` 超时；`update_period` 最小更新间隔；`target_tolerance` 触发更新的水平位移；`settle_time` 接受到达前最终目标需保持的时长 | `message`（string）完成原因 |
 | PlayAudio | 同步动作 | 提交语音播报 | `filename`（string）WAV 文件名；`level`（string）通知级别；`priority`（bool）忙时是否仍排队；`waypoint_number`（int）航点编号；`x, y` 航点坐标 | — |
 | SendGeoPose | 同步动作 | 通过 ROS 发布地理位姿 | — | — |
+
+### ParamDeliver
+
+在任务节点的 launch `<node>` 内声明私有参数，例如 `<param name="waypoint_group" type="int" value="2" />`。行为树中使用以下节点读取参数。
+
+```xml
+<ParamDeliver launch_param="waypoint_group" blackboard_param="{group_id}" />
+```
+
+输出端口映射到黑板键 `group_id`，后续节点通过 `{group_id}` 读取。相对参数名从任务节点的私有命名空间解析，全局参数使用以 `/` 开头的绝对名称。launch 的 `<arg>` 需要先通过 `<param>` 写入 ROS 参数服务器。
+
+每次执行重新读取，保留 `bool`、`int`、`double` 或 `string` 类型。请让参数类型与下游端口一致。写入成功返回 `SUCCESS`，端口为空、参数缺失、类型不支持或写入失败时返回 `FAILURE`。
 
 ## 二维码回访节点
 
