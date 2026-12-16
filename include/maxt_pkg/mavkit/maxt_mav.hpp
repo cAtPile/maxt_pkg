@@ -79,6 +79,18 @@ public:
     // mavInit 成功后只读访问启动参数。
     const MavParams& params() const { return params_; }
 
+    // source 为日志来源（例如 BT 节点的 name()），fmt 使用 printf 格式。
+    void debug(const std::string& source, const char* fmt, ...) const
+        __attribute__((format(printf, 3, 4)));
+    void info(const std::string& source, const char* fmt, ...) const
+        __attribute__((format(printf, 3, 4)));
+    void warn(const std::string& source, const char* fmt, ...) const
+        __attribute__((format(printf, 3, 4)));
+    void error(const std::string& source, const char* fmt, ...) const
+        __attribute__((format(printf, 3, 4)));
+    void fatal(const std::string& source, const char* fmt, ...) const
+        __attribute__((format(printf, 3, 4)));
+
     // 尽力提交播报，不等待音频服务或播放结果。
     void sayAudio(const std::string& text) { audio_.say(text); }
     void playAudio(const std::string& filename, bool priority = false) { audio_.play(filename, priority); }

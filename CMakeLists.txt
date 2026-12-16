@@ -136,6 +136,7 @@ add_library(${PROJECT_NAME}
   src/maxt_core.cpp
   src/bt_core/bt_registry.cpp
   src/mavkit/load_params.cpp
+  src/mavkit/logger.cpp
   src/mavkit/callback.cpp
   src/mavkit/set.cpp
   src/mavkit/pid.cpp
