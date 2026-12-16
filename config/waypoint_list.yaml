@@ -1,18 +1,18 @@
-waypoint_1: #暗号B
+waypoint_B:
   longitude: 8.5455939
   latitude: 47.3977419
-waypoint_2: #暗号H
+waypoint_H:
   longitude: 8.5455005
   latitude: 47.3978770
-waypoint_3: #暗号M
+waypoint_M:
   longitude: 8.5455683
   latitude: 47.3979775
-waypoint_4: #暗号F
+waypoint_F:
   longitude: 8.5456000
   latitude: 47.3979407
-waypoint_5: #暗号Q
+waypoint_Q:
   longitude: 8.5454994
   latitude: 47.3979223
-waypoint_6: #暗号T
+waypoint_T:
   longitude: 8.5455946
   latitude: 47.3979300
