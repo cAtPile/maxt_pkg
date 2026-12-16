@@ -41,6 +41,7 @@
 | ParamDeliver | 同步动作 | 读取 ROS 参数并写入当前黑板 | `launch_param`（string）ROS 参数名 | `blackboard_param`（bool、int、double 或 string）参数值 |
 | LogReport | 同步动作 | 通过 ROS 日志模拟上报 | `input`（string）日志正文 | — |
 | LoadWaypoints | 同步动作 | 按 YAML 书写顺序加载航点 | — | `waypoints`（RegionWaypoints）经纬度列表 |
+| Transformer | 同步动作 | 按暗号选取并排列航点 | `TargetString`（string）暗号、`WPlib`（RegionWaypoints）航点库 | `MissionWPs`（RegionWaypoints）任务航点、`MissionWPnum`（int）航点数 |
 | TraversePathGenerator | 同步动作 | 生成矩形区域遍历航线 | `origin_x, origin_y` 起点；`lenth_n, lenth_e` 两方向边长；`heading_yaw` 罗盘航向（度）；`coverage_step` 扫描间距 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数 |
 | PolygonCoverageWpG | 同步动作 | 根据四个地理顶点生成覆盖航线 | `Longitude1`～`Longitude4`、`Latitude1`～`Latitude4` 对应顶点经纬度；`coverage_step` 扫描间距；`work_hight` 作业高度 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数；`z` 作业高度 |
 | GetRegionWaypoint | 同步动作 | 按索引读取一个航点 | `waypoints`（RegionWaypoints）航点序列；`index`（int）当前索引 | `x, y` 航点坐标；`next_index`（int）下一索引 |
@@ -82,6 +83,17 @@
 ```
 
 写入成功返回 `SUCCESS`。文件读取或解析失败、顶层不是非空映射、经纬度缺失或无法转换为数字、输出写入失败时返回 `FAILURE`。
+
+### Transformer
+
+按 `TargetString` 从左到右选取航点，保留重复项。大写字母 `B、H、M、F、Q、T` 依次对应航点库第 1 至 6 项。暗号写在 YAML 注释中，调整文件顺序时需同步更新 `transformer_node.cpp` 中的 `codes`。
+
+```xml
+<LoadWaypoints waypoints="{WPlib}" />
+<Transformer TargetString="QHB" WPlib="{WPlib}" MissionWPs="{MissionWPs}" MissionWPnum="{MissionWPnum}" />
+```
+
+示例按第 5、2、1 项输出，数量为 3。输出仍为经纬度，接入本地坐标遍历子树前需转换坐标。成功写入两个输出后返回 `SUCCESS`。输入读取失败、暗号为空、字符无对应航点或写入失败时返回 `FAILURE`。
 
 ## 二维码回访节点
 

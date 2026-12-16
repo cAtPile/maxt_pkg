@@ -11,8 +11,7 @@
 1. include:feat_ParamDeliverNode_guide
 2. include:feat_LogReportNode_guide
 3. feat_LoadWaypointsNode_guide
-
-4. 按航点顺序飞行 子树
+4. 按航点顺序飞行 子树 注意高度
 
 5. RubbonMission.xml
     步骤:

@@ -159,6 +159,7 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/report_path.cpp
   src/maxt_nodes/get_region_waypoint.cpp
   src/maxt_nodes/load_waypoints_node.cpp
+  src/maxt_nodes/transformer_node.cpp
   src/maxt_nodes/param_deliver_node.cpp
   src/maxt_nodes/log_report_node.cpp
   src/maxt_nodes/connect_check.cpp

@@ -1,6 +1,19 @@
-waypoint_1:
+waypoint_1: #暗号B
   longitude: 118
   latitude: 31
-waypoint_2:
+waypoint_2: #暗号H
   longitude: 119
   latitude: 32
+waypoint_3: #暗号M
+  longitude: 120
+  latitude: 33
+waypoint_4: #暗号F
+  longitude: 121
+  latitude: 34
+waypoint_5: #暗号Q
+  longitude: 122
+  latitude: 35
+waypoint_6: #暗号T
+  longitude: 123
+  latitude: 36
+

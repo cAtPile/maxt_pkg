@@ -9,6 +9,7 @@
 #include <maxt_pkg/maxt_nodes/report_path_node.hpp>
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
 #include <maxt_pkg/maxt_nodes/load_waypoints_node.hpp>
+#include <maxt_pkg/maxt_nodes/transformer_node.hpp>
 #include <maxt_pkg/maxt_nodes/param_deliver_node.hpp>
 #include <maxt_pkg/maxt_nodes/log_report_node.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
@@ -42,6 +43,7 @@ void MaxtCore::registerNodes() {
     factory_.registerNodeType<LogReportNode>("LogReport");
     factory_.registerNodeType<GetRegionWaypointNode>("GetRegionWaypoint");
     factory_.registerNodeType<LoadWaypointsNode>("LoadWaypoints");
+    factory_.registerNodeType<TransformerNode>("Transformer");
     factory_.registerNodeType<Map2Local>("Map2Local");
     factory_.registerNodeType<HightRef2Local>("HightRef2Local");
 
