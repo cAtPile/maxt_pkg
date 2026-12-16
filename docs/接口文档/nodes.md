@@ -40,6 +40,7 @@
 |---|---|---|---|---|
 | ParamDeliver | 同步动作 | 读取 ROS 参数并写入当前黑板 | `launch_param`（string）ROS 参数名 | `blackboard_param`（bool、int、double 或 string）参数值 |
 | LogReport | 同步动作 | 通过 ROS 日志模拟上报 | `input`（string）日志正文 | — |
+| LoadWaypoints | 同步动作 | 按 YAML 书写顺序加载航点 | — | `waypoints`（RegionWaypoints）经纬度列表 |
 | TraversePathGenerator | 同步动作 | 生成矩形区域遍历航线 | `origin_x, origin_y` 起点；`lenth_n, lenth_e` 两方向边长；`heading_yaw` 罗盘航向（度）；`coverage_step` 扫描间距 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数 |
 | PolygonCoverageWpG | 同步动作 | 根据四个地理顶点生成覆盖航线 | `Longitude1`～`Longitude4`、`Latitude1`～`Latitude4` 对应顶点经纬度；`coverage_step` 扫描间距；`work_hight` 作业高度 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数；`z` 作业高度 |
 | GetRegionWaypoint | 同步动作 | 按索引读取一个航点 | `waypoints`（RegionWaypoints）航点序列；`index`（int）当前索引 | `x, y` 航点坐标；`next_index`（int）下一索引 |
@@ -71,6 +72,16 @@
 ```xml
 <LogReport input="{message}" />
 ```
+
+### LoadWaypoints
+
+每次执行读取包内 `config/waypoint_list.yaml`，按文件书写顺序输出全部航点，不按名称或编号排序。每项为 `[longitude, latitude]`（经度、纬度，单位为度）。`GetRegionWaypoint` 读取时，`x` 对应经度，`y` 对应纬度，不能直接作为本地坐标使用。
+
+```xml
+<LoadWaypoints waypoints="{waypoints}" />
+```
+
+写入成功返回 `SUCCESS`。文件读取或解析失败、顶层不是非空映射、经纬度缺失或无法转换为数字、输出写入失败时返回 `FAILURE`。
 
 ## 二维码回访节点
 

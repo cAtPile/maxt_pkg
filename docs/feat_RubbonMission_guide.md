@@ -10,31 +10,16 @@
 ## 实现内容
 1. include:feat_ParamDeliverNode_guide
 2. include:feat_LogReportNode_guide
+3. feat_LoadWaypointsNode_guide
 
-3. 航点列表 waypointGroup_list.yaml
-    这是多组航点公用的航点组列表
-    示例:
-    ```
-    waypointgroup_1:
-        waypoint_1:
-            longitude:118
-            latitude:31
-        waypoint_2:
-            longitude:119
-            latitude:32
-        ...
-    waypointgroup_2:
-        waypoint_1:
-            longitude:118
-            latitude:31
-        waypoint_2:
-            longitude:119
-            latitude:32
-        ...  
-    ```
-    
-3. 包含航点列表读取节点 LoadWaypointsNode
-    关于本节点实现方式:
-    1. 读取航点列表，并计数，输出航点组和航点数
-    2. input: 航点组id
+4. 按航点顺序飞行 子树
 
+5. RubbonMission.xml
+    步骤:
+    1. ParamDeliverNode input:TargetString(输入的暗号)
+    2. LoadWaypointsNode 导入航点 但是这是一个个无序的航点，具体执行需要翻译
+    3. Transformer 暗号翻译和航点再组织
+        input:TargetString/waypointslib
+        一个翻译成各个航点
+        按顺序存到数组里 MissionWPs 和航点数量 MissionWPnum
+    4. 按顺序飞行

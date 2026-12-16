@@ -11,6 +11,7 @@ add_compile_options(-std=c++14)
 ## is used, also find other catkin packages
 find_package(catkin REQUIRED COMPONENTS
   roscpp
+  roslib
   actionlib
   actionlib_msgs
   message_generation
@@ -34,6 +35,7 @@ generate_messages(DEPENDENCIES actionlib_msgs geometry_msgs sensor_msgs std_msgs
 find_package(Boost REQUIRED COMPONENTS system)
 find_package(Threads REQUIRED)
 find_package(Eigen3 REQUIRED)
+find_package(yaml-cpp REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GeographicLib REQUIRED geographiclib)
 find_package(gazebo REQUIRED)
@@ -156,6 +158,7 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/traverse_path_generator.cpp
   src/maxt_nodes/report_path.cpp
   src/maxt_nodes/get_region_waypoint.cpp
+  src/maxt_nodes/load_waypoints_node.cpp
   src/maxt_nodes/param_deliver_node.cpp
   src/maxt_nodes/log_report_node.cpp
   src/maxt_nodes/connect_check.cpp
@@ -194,6 +197,7 @@ add_dependencies(maxt_test_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXP
 
 ## Specify libraries to link a library or executable target against
 target_link_libraries(${PROJECT_NAME}
+  yaml-cpp
   ${GeographicLib_LIBRARIES}
   ${catkin_LIBRARIES}
   ${Boost_LIBRARIES}
