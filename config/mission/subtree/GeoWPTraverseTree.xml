@@ -1,0 +1,18 @@
+<root>
+    <BehaviorTree ID="GeoWPTraverseTree">
+        <Sequence>
+            <HightRef2Local home_alt="{home_raw_z}" target_hight="{target_hight}" z="{survey_z}" />
+            <SetBlackboard output_key="index" value="0" />
+            <Repeat num_cycles="{waypoint_count}">
+                <Sequence>
+                    <!-- 航点按经度、纬度存储，每次导航前使用当前定位转换本地坐标。 -->
+                    <GetRegionWaypoint waypoints="{waypoints}" index="{index}" next_index="{index}"
+                                       x="{longitude}" y="{latitude}" />
+                    <Geo2Local longitude="{longitude}" latitude="{latitude}"
+                               x="{target_x}" y="{target_y}" />
+                    <NavRaw x="{target_x}" y="{target_y}" z="{survey_z}" />
+                </Sequence>
+            </Repeat>
+        </Sequence>
+    </BehaviorTree>
+</root>

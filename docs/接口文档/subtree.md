@@ -130,3 +130,20 @@ roslaunch maxt_pkg sim_navheading.launch
 ```
 
 `TargetSelect` 从同一任务的 `QrCenterReciver` 记录中按 ID 查找，输出观测时飞机位置的平均 XY（`TargetQr_x`、`TargetQr_y`，double，米）。调用期间需保持二维码识别开启，并启用 qr_center 的 `run_guidance`。找到记录后，子树依次执行 NavRaw 回访、Guidance 对准同一码、SendGeoPose 上报对准时飞机的 GPS 定位。若缺少该码记录、导航失败或对准失败，子树返回 FAILURE，跳过上报。
+
+## GeoWPTraverseTree
+
+[GeoWPTraverseTree](../../config/mission/subtree/GeoWPTraverseTree.xml) 接收 `waypoints`（RegionWaypoints，每项依次为经度、纬度，单位为度）、`waypoint_count`（int）、`home_raw_z` 和 `target_hight`（double，单位为米）。HightRef2Local 在循环前计算巡航高度。每轮 Repeat 由 GetRegionWaypoint 取点，Geo2Local 根据当前定位转换为本地 x、y，NavRaw 到达后再处理下一点。任一步失败即停止遍历并返回失败。
+
+## RubbonMissionTree
+
+[任务主树](../../config/mission/test/RubbonMission.xml)完成连接检查、自动解锁和起飞，直接调用 ReHeading 将罗盘航向调整至 `heading_yaw`（默认 85°）。相对高度 `work_alt` 默认为 6 米。
+
+[RubbonMissionTree](../../config/mission/subtree/RubbonMissionTree.xml) 接收 `home_raw_z`（起飞点本地 Z）和 `target_hight`（相对高度），均为 double，单位为米。子树读取 ROS 字符串参数 `/TargetString`，加载 `config/waypoint_list.yaml`，按 `BHMFQT` 依次对应文件中的第 1 至 6 个航点。暗号 `QHB` 依次选择第 5、2、1 个航点，允许重复。将 `MissionWPs` 和 `MissionWPnum` 直接传给 GeoWPTraverseTree。
+
+调整航向或子树失败时，主树仍尝试返航，返航成功后调用 TouchDown，保留原任务失败结果。返航失败时主树返回失败，不执行 TouchDown。
+
+两个入口都要求显式传入 `TargetString`。**启动前请替换 YAML 示例坐标并核对场地范围。任务会自动解锁，暗号和航点在起飞后读取。**
+
+- 仿真入口为 `launch/sim/sim_rubbon_mission.launch`，例如 `roslaunch maxt_pkg sim_rubbon_mission.launch TargetString:=QHB`。
+- 试飞入口为 `launch/test/rubbon_mission.launch`，默认使用已运行的 MAVROS。传入 `run_mavros:=true` 可由启动文件启动 MAVROS。`run_uav` 默认为 false，它控制配套模块，无法阻止任务树自动解锁。

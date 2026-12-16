@@ -1,0 +1,14 @@
+<root>
+    <include path="GeoWPTraverseTree.xml" />
+    <BehaviorTree ID="RubbonMissionTree">
+        <Sequence>
+            <ParamDeliver launch_param="/TargetString" blackboard_param="{TargetString}" />
+            <LoadWaypoints waypoints="{WPlib}" />
+            <Transformer TargetString="{TargetString}" WPlib="{WPlib}"
+                         MissionWPs="{MissionWPs}" MissionWPnum="{MissionWPnum}" />
+            <SubTreePlus ID="GeoWPTraverseTree" waypoints="{MissionWPs}"
+                         waypoint_count="{MissionWPnum}" home_raw_z="{home_raw_z}"
+                         target_hight="{target_hight}" />
+        </Sequence>
+    </BehaviorTree>
+</root>

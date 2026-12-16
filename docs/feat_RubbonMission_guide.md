@@ -8,17 +8,20 @@
 不修改本文件
 
 ## 实现内容
-1. include:feat_ParamDeliverNode_guide
-2. include:feat_LogReportNode_guide
-3. feat_LoadWaypointsNode_guide
-4. 按航点顺序飞行 子树 注意高度
-
-5. RubbonMission.xml
+1. RubbonMissionTree.xml
     步骤:
     1. ParamDeliverNode input:TargetString(输入的暗号)
     2. LoadWaypointsNode 导入航点 但是这是一个个无序的航点，具体执行需要翻译
     3. Transformer 暗号翻译和航点再组织
-        input:TargetString/waypointslib
-        一个翻译成各个航点
-        按顺序存到数组里 MissionWPs 和航点数量 MissionWPnum
-    4. 按顺序飞行
+    4. WaypointsTraverseTree 按顺序飞行
+
+2. 在/home/a/catkin_ws/src/maxt_pkg/config/mission/test/RubbonMission.xml中实现
+    步骤:
+    连接检查
+    自动解锁
+    起飞
+    恢复航向
+    执行 RubbonMissionTree
+    回到起飞点降落
+
+3. 建立对应的仿真和试飞launch文件
