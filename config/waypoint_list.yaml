@@ -1,19 +1,18 @@
 waypoint_1: #暗号B
-  longitude: 118
-  latitude: 31
+  longitude: 8.5455939
+  latitude: 47.3977419
 waypoint_2: #暗号H
-  longitude: 119
-  latitude: 32
+  longitude: 8.5455005
+  latitude: 47.3978770
 waypoint_3: #暗号M
-  longitude: 120
-  latitude: 33
+  longitude: 8.5455683
+  latitude: 47.3979775
 waypoint_4: #暗号F
-  longitude: 121
-  latitude: 34
+  longitude: 8.5456000
+  latitude: 47.3979407
 waypoint_5: #暗号Q
-  longitude: 122
-  latitude: 35
+  longitude: 8.5454994
+  latitude: 47.3979223
 waypoint_6: #暗号T
-  longitude: 123
-  latitude: 36
-
+  longitude: 8.5455946
+  latitude: 47.3979300
