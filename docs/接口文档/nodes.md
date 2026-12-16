@@ -39,6 +39,7 @@
 | 节点 | 类型 | 功能 | 输入 | 输出 |
 |---|---|---|---|---|
 | ParamDeliver | 同步动作 | 读取 ROS 参数并写入当前黑板 | `launch_param`（string）ROS 参数名 | `blackboard_param`（bool、int、double 或 string）参数值 |
+| LogReport | 同步动作 | 通过 ROS 日志模拟上报 | `input`（string）日志正文 | — |
 | TraversePathGenerator | 同步动作 | 生成矩形区域遍历航线 | `origin_x, origin_y` 起点；`lenth_n, lenth_e` 两方向边长；`heading_yaw` 罗盘航向（度）；`coverage_step` 扫描间距 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数 |
 | PolygonCoverageWpG | 同步动作 | 根据四个地理顶点生成覆盖航线 | `Longitude1`～`Longitude4`、`Latitude1`～`Latitude4` 对应顶点经纬度；`coverage_step` 扫描间距；`work_hight` 作业高度 | `waypoints`（RegionWaypoints）航点序列；`waypoint_count`（int）航点数；`z` 作业高度 |
 | GetRegionWaypoint | 同步动作 | 按索引读取一个航点 | `waypoints`（RegionWaypoints）航点序列；`index`（int）当前索引 | `x, y` 航点坐标；`next_index`（int）下一索引 |
@@ -62,6 +63,14 @@
 输出端口映射到黑板键 `group_id`，后续节点通过 `{group_id}` 读取。相对参数名从任务节点的私有命名空间解析，全局参数使用以 `/` 开头的绝对名称。launch 的 `<arg>` 需要先通过 `<param>` 写入 ROS 参数服务器。
 
 每次执行重新读取，保留 `bool`、`int`、`double` 或 `string` 类型。请让参数类型与下游端口一致。写入成功返回 `SUCCESS`，端口为空、参数缺失、类型不支持或写入失败时返回 `FAILURE`。
+
+### LogReport
+
+每次执行时读取黑板键 `message` 中的字符串，通过 `ROS_INFO` 原样输出并返回 `SUCCESS`。读取失败时返回 `FAILURE`。
+
+```xml
+<LogReport input="{message}" />
+```
 
 ## 二维码回访节点
 

@@ -9,12 +9,9 @@
 
 ## 实现内容
 1. include:feat_ParamDeliverNode_guide
-1. 包含模拟日志上报节点 LogReportNode
-    关于本节点:
-    1. input：需要输出的字符串
-    2. 直接在节点中输出文字即可 ROS_INFO
+2. include:feat_LogReportNode_guide
 
-2. 航点列表 waypointGroup_list.yaml
+3. 航点列表 waypointGroup_list.yaml
     这是多组航点公用的航点组列表
     示例:
     ```
