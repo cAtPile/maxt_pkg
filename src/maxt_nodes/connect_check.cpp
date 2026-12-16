@@ -13,18 +13,15 @@ ConnectCheckNode::ConnectCheckNode(const std::string& name, const BT::NodeConfig
 }
 
 BT::NodeStatus ConnectCheckNode::onStart() {
-    // 每次启动从节点私有命名空间读取本模块的 ROS 参数。
-    ros::NodeHandle params("~connect_check");
-    params.param("timeout", timeout_, 60.0);
-
     start_time_ = ros::WallTime::now();
-    ROS_INFO("ConnectCheckNode: Waiting for drone connection...");
+    mav_.info(name(), "Waiting for drone connection...");
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus ConnectCheckNode::onRunning() {
-    if ((ros::WallTime::now() - start_time_).toSec() > timeout_) {
-        ROS_ERROR("ConnectCheckNode: Connection timeout!");
+    const double timeout = mav_.params().connect_check.timeout;
+    if ((ros::WallTime::now() - start_time_).toSec() > timeout) {
+        mav_.error(name(), "Connection timeout!");
         return BT::NodeStatus::FAILURE;
     }
 
@@ -42,7 +39,7 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
                                       1.0 - 2.0 * (q.y() * q.y() + q.z() * q.z()));
         // 将任务 +X 固定到连接时的机头水平朝向，只标定一次。
         mav_.mavCalibrate(1.0, 0.0, std::cos(yaw), std::sin(yaw));
-        ROS_INFO("ConnectCheckNode: Drone connected.");
+        mav_.info(name(), "Drone connected.");
         // 本次连接检查成功时提交一次提示，不等待播放结果。
         mav_.playAudio("cn-ready.wav");
         return BT::NodeStatus::SUCCESS;
@@ -53,7 +50,7 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
 }
 
 void ConnectCheckNode::onHalted() {
-    ROS_WARN("ConnectCheckNode: Halted during connection check!");
+    mav_.warn(name(), "Halted during connection check!");
 }
 
 } // namespace maxt

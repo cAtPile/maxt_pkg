@@ -28,5 +28,6 @@ const double timeout = cfg.takeoff.timeout;
 `stop_acceleration`、`stop_velocity_tolerance` 和 `stop_settle_time` 均为有限正数。
 校验失败时，`loadParams()` 和 `mavInit()` 均返回 `false`。
 
-快照不会随 ROS 参数服务器的变化自动更新。各任务仍按原有逻辑读取参数，
-运行期间修改参数后，任务实际读取的值可能与启动快照不同。
+快照不会随 ROS 参数服务器的变化自动更新。`ConnectCheck` 使用启动快照中的
+`mav_.params().connect_check.timeout`（默认 60 秒），重新进入节点时不会重读 ROS 参数。
+尚未迁移的任务仍按原有逻辑读取参数，实际值可能与启动快照不同。

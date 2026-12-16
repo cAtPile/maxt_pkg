@@ -17,7 +17,6 @@ public:
 
 private:
     ros::WallTime start_time_;
-    double timeout_;
 };
 
 } // namespace maxt
