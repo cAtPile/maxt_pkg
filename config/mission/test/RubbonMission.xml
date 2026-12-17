@@ -4,7 +4,7 @@
         <Sequence>
             <!-- 相对起飞高度单位为米，绝对罗盘航向单位为度。 -->
             <SetBlackboard output_key="work_alt" value="6.0" />
-            <SetBlackboard output_key="heading_yaw" value="85" />
+            <SetBlackboard output_key="heading_yaw" value="31.985" />
             <SetBlackboard output_key="mission_result" value="success" />
 
             <ConnectCheck />
