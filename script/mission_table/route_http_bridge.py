@@ -12,6 +12,9 @@ from maxt_pkg.msg import QrScanSnapshot, QrServoResult
 from geometry_msgs.msg import PoseArray, PoseStamped
 from mavros_msgs.msg import GPSRAW, ManualControl, State
 from sensor_msgs.msg import NavSatFix, NavSatStatus
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("route_http_bridge")
 
 
 class PoseBridge:
@@ -203,11 +206,11 @@ class PoseBridge:
                     raise HTTPException("HTTP %s" % response.status)
         except (HTTPException, OSError, ValueError) as exc:
             if retry_at is None:
-                rospy.logwarn("mission_table upload failed (%s): %s", url, exc)
+                logger.warn("mission_table upload failed (%s): %s", url, exc)
             self.failed_uploads[url] = monotonic() + 5.0
             return False
         if self.failed_uploads.pop(url, None) is not None:
-            rospy.loginfo("mission_table upload resumed (%s)", url)
+            logger.info("mission_table upload resumed (%s)", url)
         return True
 
 

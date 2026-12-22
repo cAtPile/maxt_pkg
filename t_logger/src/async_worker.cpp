@@ -3,13 +3,19 @@
 #include <atomic>
 #include <condition_variable>
 #include <deque>
+#include <map>
 #include <mutex>
+#include <string_view>
+#include <tuple>
 #include <thread>
 
 namespace t_logger {
 struct Runtime::Impl {
     const Config config;
     Sinks sinks;
+    using Site = std::tuple<std::string, int, Level, std::string, std::string>;
+    std::mutex throttle_mutex;
+    std::map<Site, std::chrono::steady_clock::time_point, std::less<>> last_output;
     std::mutex mutex;
     std::condition_variable ready, drained;
     std::deque<Record> pending;
@@ -54,6 +60,25 @@ bool Runtime::enabled(Level level, const std::string& module) const {
     const auto& config = impl_->config;
     auto it = config.module_levels.find(module);
     return level >= (it == config.module_levels.end() ? config.level : it->second);
+}
+
+bool Runtime::allow(ThrottleInterval interval, Level level, const std::string& category,
+                    const std::string& module) {
+    if (!(interval.seconds > 0)) return true;
+    // Borrow the strings for lookup. Only a new site needs an owning key.
+    const auto site = std::make_tuple(std::string_view(interval.file), interval.line, level,
+                                      std::string_view(category), std::string_view(module));
+    std::lock_guard<std::mutex> lock(impl_->throttle_mutex);
+    const auto now = std::chrono::steady_clock::now();
+    auto& times = impl_->last_output;
+    auto it = times.find(site);
+    if (it == times.end()) {
+        times.emplace(site, now);
+    } else {
+        if (now - it->second < std::chrono::duration<double>(interval.seconds)) return false;
+        it->second = now;
+    }
+    return true;
 }
 
 void Runtime::submit(Level level, const std::string& category, const std::string& module,

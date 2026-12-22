@@ -1,3 +1,4 @@
+#include <t_logger/logger.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -12,6 +13,8 @@
 #include <tf2_ros/transform_listener.h>
 
 namespace {
+const auto logger_ = t_logger::get_logger("SYSTEM", "LidarGrid");
+
 struct Coordinate {
   uint32_t offset;
   uint8_t type;
@@ -96,9 +99,9 @@ class LidarGrid {
       grid_.header.stamp = cloud->header.stamp;
       publisher_.publish(grid_);
     } catch (const tf2::TransformException& error) {
-      ROS_WARN_THROTTLE(5, "Skipping lidar scan: %s", error.what());
+      logger_.warn_throttle(5, "Skipping lidar scan: {}", error.what());
     } catch (const std::invalid_argument& error) {
-      ROS_WARN_THROTTLE(5, "Skipping invalid cloud: %s", error.what());
+      logger_.warn_throttle(5, "Skipping invalid cloud: {}", error.what());
     }
   }
 
@@ -149,7 +152,7 @@ int main(int argc, char** argv) {
     LidarGrid grid;
     ros::spin();
   } catch (const std::exception& error) {
-    ROS_FATAL("%s", error.what());
+    logger_.fatal("{}", error.what());
     return 1;
   }
   return 0;

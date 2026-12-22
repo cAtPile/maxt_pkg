@@ -21,6 +21,9 @@ import rospkg
 import rospy
 import yaml
 from maxt_pkg.msg import ugv_moverAction, ugv_moverFeedback, ugv_moverResult
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("ugv_sim")
 
 
 class UgvSimulation:
@@ -39,7 +42,7 @@ class UgvSimulation:
             rospy.get_param('~action_name', '/ugv_mover'), ugv_moverAction,
             execute_cb=self.execute, auto_start=False)
         self.server.start()
-        rospy.loginfo('UGV 仿真已就绪，速度 %.2f m/s', self.speed)
+        logger.info('UGV 仿真已就绪，速度 %.2f m/s', self.speed)
 
     def execute(self, goal):
         with self.lock:

@@ -6,6 +6,9 @@ import sys
 import rospy
 from gazebo_msgs.srv import SpawnModel
 from geometry_msgs.msg import Pose
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("spawn_competition_qr")
 
 
 TARGET_IDS = ('QR002', 'QR003', 'QR004', 'QR005', 'QR006')
@@ -72,12 +75,12 @@ def main():
         result = spawn(target_id, panel_sdf(target_id, panel_size), '', pose, 'world')
         if not result.success:
             raise RuntimeError(f'Failed to spawn {target_id}: {result.status_message}')
-        rospy.loginfo('Placed %s at (%.2f, %.2f), yaw %.1f deg', target_id, x, y, math.degrees(yaw))
+        logger.info('Placed %s at (%.2f, %.2f), yaw %.1f deg', target_id, x, y, math.degrees(yaw))
 
 
 if __name__ == '__main__':
     try:
         main()
     except (RuntimeError, ValueError, rospy.ROSException, rospy.ServiceException) as error:
-        rospy.logerr('%s', error)
+        logger.error('%s', error)
         sys.exit(1)

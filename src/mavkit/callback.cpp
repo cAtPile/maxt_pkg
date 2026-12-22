@@ -8,7 +8,7 @@ namespace maxt {
 void MavKit::stateCb(const mavros_msgs::State::ConstPtr& msg) {
     std::lock_guard<std::mutex> lock(data_mtx_);
     current_state_ = *msg;
-    ROS_DEBUG("MavKit: State updated: %s", current_state_.connected ? "connected" : "disconnected");
+    logger_.debug("State updated: {}", current_state_.connected ? "connected" : "disconnected");
 }
 
 void MavKit::extendedStateCb(const mavros_msgs::ExtendedState::ConstPtr& msg) {

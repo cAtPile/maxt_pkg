@@ -13,6 +13,9 @@ from std_msgs.msg import Bool, String
 import zxingcpp
 
 from maxt_pkg.msg import GuidanceAction, GuidanceFeedback, GuidanceResult
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("qr_center")
 
 
 FRAME_MAX_AGE = 0.3
@@ -48,7 +51,7 @@ class QrCenter:
         topic = rospy.get_param("~image_topic")
         self.subscribers.append(rospy.Subscriber(
             topic, Image, self.on_image, queue_size=1, buff_size=2**24))
-        rospy.loginfo("二维码识别已启动，目标码 %s，上报码 %s，图像 %s",
+        logger.info("二维码识别已启动，目标码 %s，上报码 %s，图像 %s",
                       self.target_id, report_ids, topic)
 
     def on_trigger(self, msg):
@@ -66,7 +69,7 @@ class QrCenter:
         try:
             gray = self.bridge.imgmsg_to_cv2(msg, desired_encoding="mono8")
         except CvBridgeError as error:
-            rospy.logwarn_throttle(2, "二维码图像转换失败：%s", error)
+            logger.warn_throttle(2, "二维码图像转换失败：%s", error)
             return
 
         errors = {}
@@ -123,7 +126,7 @@ class QrCenter:
                     if missing_since is None:
                         missing_since = now
                     elif (now - missing_since).to_sec() >= REVISIT_MISSING_TIMEOUT:
-                        rospy.logwarn("回访未找到二维码 %s，跳过该目标", code)
+                        logger.warn("回访未找到二维码 %s，跳过该目标", code)
                         self.server.set_aborted(GuidanceResult(message="QR_NOT_VISIBLE"))
                         return
             rate.sleep()
@@ -134,6 +137,6 @@ if __name__ == "__main__":
     try:
         node = QrCenter()
     except (KeyError, ValueError) as error:
-        rospy.logfatal("二维码配置错误：%s", error)
+        logger.fatal("二维码配置错误：%s", error)
         raise SystemExit(1)
     rospy.spin()

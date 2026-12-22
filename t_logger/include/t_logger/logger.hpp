@@ -5,6 +5,16 @@
 #include <utility>
 
 namespace t_logger {
+// Capture the caller before entering the variadic logging method.
+struct ThrottleInterval {
+    constexpr ThrottleInterval(double seconds, const char* file = __builtin_FILE(),
+                               int line = __builtin_LINE())
+        : seconds(seconds), file(file), line(line) {}
+    double seconds;
+    const char* file;
+    int line;
+};
+
 class Logger;
 class Runtime {
 public:
@@ -21,6 +31,8 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
     bool enabled(Level level, const std::string& module) const;
+    bool allow(ThrottleInterval interval, Level level, const std::string& category,
+               const std::string& module);
     void submit(Level level, const std::string& category, const std::string& module,
                 std::string message);
 };
@@ -66,7 +78,51 @@ public:
         log(Level::FATAL, pattern, std::forward<Args>(args)...);
     }
 
+    template<class... Args>
+    void trace_throttle(ThrottleInterval interval, fmt::format_string<Args...> pattern,
+                       Args&&... args) const {
+        throttled(interval, Level::TRACE, pattern, std::forward<Args>(args)...);
+    }
+
+    template<class... Args>
+    void debug_throttle(ThrottleInterval interval, fmt::format_string<Args...> pattern,
+                       Args&&... args) const {
+        throttled(interval, Level::DEBUG, pattern, std::forward<Args>(args)...);
+    }
+
+    template<class... Args>
+    void info_throttle(ThrottleInterval interval, fmt::format_string<Args...> pattern,
+                       Args&&... args) const {
+        throttled(interval, Level::INFO, pattern, std::forward<Args>(args)...);
+    }
+
+    template<class... Args>
+    void succeed_throttle(ThrottleInterval interval, fmt::format_string<Args...> pattern,
+                       Args&&... args) const {
+        throttled(interval, Level::SUCCEED, pattern, std::forward<Args>(args)...);
+    }
+
+    template<class... Args>
+    void warn_throttle(ThrottleInterval interval, fmt::format_string<Args...> pattern,
+                       Args&&... args) const {
+        throttled(interval, Level::WARN, pattern, std::forward<Args>(args)...);
+    }
+
+    template<class... Args>
+    void error_throttle(ThrottleInterval interval, fmt::format_string<Args...> pattern,
+                       Args&&... args) const {
+        throttled(interval, Level::ERROR, pattern, std::forward<Args>(args)...);
+    }
+
 private:
+    template<class... Args>
+    void throttled(ThrottleInterval interval, Level level, fmt::format_string<Args...> pattern,
+                   Args&&... args) const {
+        if (enabled(level) && runtime_->allow(interval, level, category_, module_))
+            runtime_->submit(level, category_, module_,
+                             fmt::format(pattern, std::forward<Args>(args)...));
+    }
+
     friend Logger get_logger(std::string, std::string, Runtime&);
     Logger(std::string category, std::string module, Runtime& runtime)
         : runtime_(&runtime), category_(std::move(category)), module_(std::move(module)) {}

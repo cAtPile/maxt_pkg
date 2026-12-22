@@ -84,10 +84,10 @@ void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
     } else if (msg->trajectory_flag != msg->TRAJECTORY_STATUS_READY) {
         rejection = "trajectory status is not READY";
     }
-    ROS_INFO_THROTTLE(1.0,
-        "[NavAvoide] /position_cmd %s: trajectory_id=%u flag=%u frame=%s stamp=%.3f "
-        "pos=(%.3f, %.3f, %.3f) vel=(%.3f, %.3f, %.3f) acc=(%.3f, %.3f, %.3f) "
-        "yaw=%.3f yaw_rate=%.3f",
+    logger_.info_throttle(1.0,
+        "/position_cmd {}: trajectory_id={} flag={} frame={} stamp={:.3f} "
+        "pos=({:.3f}, {:.3f}, {:.3f}) vel=({:.3f}, {:.3f}, {:.3f}) acc=({:.3f}, {:.3f}, {:.3f}) "
+        "yaw={:.3f} yaw_rate={:.3f}",
         rejection ? rejection : "accepted",
         static_cast<unsigned>(msg->trajectory_id), static_cast<unsigned>(msg->trajectory_flag),
         msg->header.frame_id.c_str(), msg->header.stamp.toSec(),
@@ -159,7 +159,7 @@ void NavAvoideNode::cloud(const sensor_msgs::PointCloud::ConstPtr& msg) {
             cloud_forwarded_ = true;
         }
     } catch (const tf2::TransformException& e) {
-        ROS_WARN_THROTTLE(1.0, "[NavAvoide] Cannot transform lidar cloud to %s: %s",
+        logger_.warn_throttle(1.0, "Cannot transform lidar cloud to {}: {}",
                           frame.c_str(), e.what());
     }
 }

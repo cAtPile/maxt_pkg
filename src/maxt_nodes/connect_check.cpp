@@ -40,7 +40,7 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
         Eigen::Quaterniond q(orientation.w, orientation.x, orientation.y, orientation.z);
         const double norm = q.norm();
         if (!std::isfinite(norm) || norm < 1e-6) {
-            logger_.info("Waiting for valid local pose...");
+            logger_.info_throttle(1.0, "Waiting for valid local pose...");
             return BT::NodeStatus::RUNNING;
         }
         q.normalize();

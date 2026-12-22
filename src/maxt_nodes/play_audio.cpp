@@ -7,12 +7,12 @@ namespace maxt {
 namespace {
 
 int audioLevel(const std::string& level) {
-    using namespace ros::console::levels;
-    if (level == "DEBUG") return Debug;
-    if (level == "INFO") return Info;
-    if (level == "WARN") return Warn;
-    if (level == "ERROR") return Error;
-    if (level == "FATAL") return Fatal;
+    using t_logger::Level;
+    if (level == "DEBUG") return static_cast<int>(Level::DEBUG);
+    if (level == "INFO") return static_cast<int>(Level::INFO);
+    if (level == "WARN") return static_cast<int>(Level::WARN);
+    if (level == "ERROR") return static_cast<int>(Level::ERROR);
+    if (level == "FATAL") return static_cast<int>(Level::FATAL);
     return -1;
 }
 
@@ -27,7 +27,7 @@ PlayAudioNode::PlayAudioNode(const std::string& name,
     minimum_level_ = audioLevel(minimum);
     if (minimum_level_ < 0) {
         logger_.warn("Unknown qr_survey/audio_level '{}'; using INFO.", minimum);
-        minimum_level_ = ros::console::levels::Info;
+        minimum_level_ = static_cast<int>(t_logger::Level::INFO);
     }
 }
 

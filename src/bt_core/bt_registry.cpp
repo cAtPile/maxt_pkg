@@ -163,7 +163,7 @@ void MaxtCore::registerNodes() {
             return std::make_unique<GuidanceNode>(name, config, *mav_);
         });
 
-    ROS_INFO("MaxtCore: All BT Nodes registered.");
+    logger_.info("Behavior tree nodes registered");
 }
 
 } // namespace maxt

@@ -62,3 +62,31 @@ cmake --build build --target logger_demo -j4
 ```
 
 示例仅为 ConnectCheck 开启 TRACE，展示七个日志等级。错误和故障均为模拟消息。交互终端显示颜色，重定向 stderr 时自动关闭颜色。
+
+## 节流输出
+
+```cpp
+logger_.info_throttle(1.0, "Waiting for drone connection");
+logger_.warn_throttle(0.5, "Distance {:.2f} m", distance);
+```
+
+支持 trace、debug、info、succeed、warn、error。首个参数为秒数，非正值关闭节流。
+首次立即输出，之后使用 steady_clock 判断间隔，到期后再次调用才输出。被抑制的消息跳过格式化和入队，函数实参仍会求值。
+
+同一 Runtime 内，按类别、模块、级别、源文件和行号独立计时，多线程共享计时状态。
+使用 GCC/Clang 的 __builtin_FILE() 和 __builtin_LINE() 获取位置。同一行的同类调用共享计时。
+
+## maxt_pkg Python 脚本
+
+构建完整 catkin 工作区并加载 `devel/setup.bash` 后，脚本通过 ctypes 调用同一套 C++ 日志实现。独立构建 t_logger 时不生成 Python 绑定。
+
+```python
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("camera")
+logger.info("Camera %d ready", camera_id)
+logger.warn_throttle(2.0, "Image conversion failed: %s", error)
+```
+
+脚本保留 Python 的 % 格式化，在进入 C++ 节流判断前完成。日志默认写入 stderr，不再发布到 /rosout。
+运行 `python3 t_logger/tests/python_logger_test.py` 可验证输出和节流。

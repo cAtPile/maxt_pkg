@@ -9,7 +9,7 @@ void MavKit::setDefaultYaw(double yaw) {
     std::lock_guard<std::mutex> lock(data_mtx_);
     default_yaw_ = yaw;
     has_default_yaw_ = true;
-    ROS_INFO("MavKit: Default yaw locked to %.4f rad (%.2f deg)",
+    logger_.info("Default yaw locked to {:.4f} rad ({:.2f} deg)",
              yaw, yaw * 180.0 / M_PI);
 }
 

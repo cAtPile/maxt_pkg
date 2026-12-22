@@ -4,12 +4,15 @@ import math
 import rospy
 from gazebo_msgs.msg import ModelState
 from gazebo_msgs.srv import SetModelState
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("moving_target")
 
 
 def main():
     rospy.init_node('moving_target')
     if rospy.get_param('/moving_target/enabled', True):
-        rospy.logfatal('Native target motion is enabled. Use the launch parameters; '
+        logger.fatal('Native target motion is enabled. Use the launch parameters; '
                        'for legacy control launch with move_target:=false first.')
         return
     model_name = rospy.get_param('~model_name', 'tracking_target')
@@ -46,9 +49,9 @@ def main():
         try:
             result = set_state(state)
             if not result.success:
-                rospy.logwarn_throttle(5.0, result.status_message)
+                logger.warn_throttle(5.0, result.status_message)
         except rospy.ServiceException as error:
-            rospy.logwarn_throttle(5.0, str(error))
+            logger.warn_throttle(5.0, str(error))
         rate.sleep()
 
 

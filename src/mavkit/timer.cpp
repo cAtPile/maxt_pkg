@@ -67,7 +67,7 @@ void MavKit::heartbeatTimerCallback(const ros::TimerEvent& event) {
             if ((now - stop_stable_since_).toSec() >= stop_settle_time_) {
                 velocity_transition_ = false;
                 setpoint_mode_ = SetpointMode::HEARTBEAT;
-                ROS_INFO("[Stop] COMPLETE: measured speed=%.3f m/s", speed);
+                logger_.info("[Stop] COMPLETE: measured speed={:.3f} m/s", speed);
                 publish_hold();
                 return;
             }
@@ -82,7 +82,7 @@ void MavKit::heartbeatTimerCallback(const ros::TimerEvent& event) {
         // 不发布
     }else{
         // 未定义状态
-        ROS_ERROR("undefined setpoint mode");
+        logger_.error_throttle(1.0, "Undefined setpoint mode");
         return;
     }
 }

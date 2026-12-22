@@ -105,3 +105,47 @@ TEST_F(LoggerTest, SuccessLevel) {
     Record r{{}, Level::SUCCEED, "NODE", "Test", "connected"};
     EXPECT_NE(format_line(r, 0, true).find("\033[32m[SUCCEED:"), std::string::npos);
 }
+
+TEST_F(LoggerTest, ThrottleBySiteAndModule) {
+    Runtime runtime(config);
+    for (auto module : {"A", "B"}) {
+        for (int i = 0; i < 3; ++i) {
+            auto log = get_logger("NODE", module, runtime);
+            log.info_throttle(60, "first {}", i);
+            log.info_throttle(60, "second {}", i);
+        }
+    }
+    runtime.flush();
+    auto text = read();
+    EXPECT_EQ(std::count(text.begin(), text.end(), '\n'), 4);
+    EXPECT_NE(text.find("first 0"), std::string::npos);
+    EXPECT_NE(text.find("second 0"), std::string::npos);
+    EXPECT_EQ(runtime.dropped(), 0u);
+}
+
+TEST_F(LoggerTest, ThrottleExpiryAndBypass) {
+    Runtime runtime(config);
+    auto log = get_logger("NODE", "Test", runtime);
+    auto emit = [&] { log.warn_throttle(0.01, "retry"); };
+    emit();
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    emit();
+    for (int i = 0; i < 2; ++i) log.error_throttle(0, "always");
+    runtime.flush();
+    auto text = read();
+    EXPECT_EQ(std::count(text.begin(), text.end(), '\n'), 4);
+}
+
+TEST_F(LoggerTest, ConcurrentThrottle) {
+    Runtime runtime(config);
+    auto log = get_logger("NODE", "Test", runtime);
+    std::thread threads[4];
+    for (auto& thread : threads)
+        thread = std::thread([&] {
+            for (int i = 0; i < 100; ++i) log.succeed_throttle(60, "ready");
+        });
+    for (auto& thread : threads) thread.join();
+    runtime.flush();
+    auto text = read();
+    EXPECT_EQ(std::count(text.begin(), text.end(), '\n'), 1);
+}
