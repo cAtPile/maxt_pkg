@@ -1,0 +1,14 @@
+<launch>
+    <!-- 显式指定暗号，仿真和试飞共用同一任务树。 -->
+    <arg name="TargetString" />
+    <param name="/TargetString" type="str" value="$(arg TargetString)" />
+    <arg name="bt_xml_path" default="$(find maxt_pkg)/config/mission/test/RubbonMission.xml" />
+    <arg name="run_ground_station" default="false" />
+    <arg name="run_detection" default="false" />
+    <arg name="run_guidance" default="false" />
+    <arg name="nav_config" default="$(find maxt_pkg)/config/nav.yaml" />
+    <arg name="bt_tick_rate" default="20.0" />
+    <arg name="heartbeat_rate" default="20.0" />
+
+    <include file="$(find maxt_pkg)/launch/modules/sim_mission.launch" pass_all_args="true" />
+</launch>

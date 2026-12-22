@@ -9,6 +9,8 @@
   <buildtool_depend>catkin</buildtool_depend>
   
   <depend>actionlib</depend>
+  <depend>roslib</depend>
+  <depend>yaml-cpp</depend>
   <depend>nav_msgs</depend>
   <exec_depend>diff_planner</exec_depend>
   <depend>actionlib_msgs</depend>

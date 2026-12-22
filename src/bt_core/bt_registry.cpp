@@ -8,6 +8,10 @@
 #include <maxt_pkg/maxt_nodes/traverse_path_generator_node.hpp>
 #include <maxt_pkg/maxt_nodes/report_path_node.hpp>
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
+#include <maxt_pkg/maxt_nodes/load_waypoints_node.hpp>
+#include <maxt_pkg/maxt_nodes/transformer_node.hpp>
+#include <maxt_pkg/maxt_nodes/param_deliver_node.hpp>
+#include <maxt_pkg/maxt_nodes/log_report_node.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
 #include <maxt_pkg/maxt_nodes/send_geo_pose_node.hpp>
 #include <maxt_pkg/maxt_nodes/sim_send_msg_node.hpp>
@@ -36,9 +40,17 @@ void MaxtCore::registerNodes() {
 
     factory_.registerNodeType<TraversePathGeneratorNode>("TraversePathGenerator");
     factory_.registerNodeType<ReportPathNode>("ReportPath");
+    factory_.registerNodeType<LogReportNode>("LogReport");
     factory_.registerNodeType<GetRegionWaypointNode>("GetRegionWaypoint");
+    factory_.registerNodeType<LoadWaypointsNode>("LoadWaypoints");
+    factory_.registerNodeType<TransformerNode>("Transformer");
     factory_.registerNodeType<Map2Local>("Map2Local");
     factory_.registerNodeType<HightRef2Local>("HightRef2Local");
+
+    factory_.registerBuilder<ParamDeliverNode>("ParamDeliver",
+        [this](const std::string& name, const BT::NodeConfiguration& config) {
+            return std::make_unique<ParamDeliverNode>(name, config, nh_);
+        });
 
     auto scan_records = std::make_shared<QrScanRecords>();
 
