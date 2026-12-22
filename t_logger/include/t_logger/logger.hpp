@@ -47,6 +47,11 @@ public:
     }
 
     template<class... Args>
+    void succeed(fmt::format_string<Args...> pattern, Args&&... args) const {
+        log(Level::SUCCEED, pattern, std::forward<Args>(args)...);
+    }
+
+    template<class... Args>
     void warn(fmt::format_string<Args...> pattern, Args&&... args) const {
         log(Level::WARN, pattern, std::forward<Args>(args)...);
     }

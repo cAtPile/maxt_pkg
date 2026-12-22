@@ -31,10 +31,15 @@ int main() {
 
     auto node = t_logger::get_logger("NODE", "ConnectCheck", runtime);
     node.trace("attempt {}", 1);
+    node.succeed("Drone connected");
     runtime.shutdown();
     return runtime.output_errors() || runtime.dropped();
 }
 ```
+
+终端和文件均使用系统 Unix 时间戳，秒后固定 9 位小数，例如 `[1797931998.666063767]`。
+
+`SUCCEED` 用于报告成功，终端显示为绿色。等级顺序为 `INFO < SUCCEED < WARN`。
 
 省略 runtime 会使用共享默认实例，默认 INFO、仅 stderr、交互终端自动着色。标签按 28 字节补齐，设 `tag_width = 0` 可关闭对齐。模块过滤按名称精确匹配。记录外部文本请使用 `log.info("{}", text)`。
 
@@ -56,4 +61,4 @@ cmake --build build --target logger_demo -j4
 ./build/logger_demo
 ```
 
-示例仅为 ConnectCheck 开启 TRACE，展示六个日志等级。错误和故障均为模拟消息。交互终端显示颜色，重定向 stderr 时自动关闭颜色。
+示例仅为 ConnectCheck 开启 TRACE，展示七个日志等级。错误和故障均为模拟消息。交互终端显示颜色，重定向 stderr 时自动关闭颜色。

@@ -42,7 +42,7 @@ TEST_F(LoggerTest, ModuleFilterAndFormat) {
     runtime.flush();
     auto text = read();
     EXPECT_EQ(text.find("hidden"), std::string::npos);
-    EXPECT_EQ(text.find("[INFO:SYSTEM:MaxtCore] Initialized"), 11u);
+    EXPECT_EQ(text.find("[INFO:SYSTEM:MaxtCore] Initialized"), 23u);
     EXPECT_NE(text.find("[TRACE:BT-B:Sensor] value=1.23"), std::string::npos);
     EXPECT_NE(text.find("[WARN:SYSTEM:MaxtCore] warning"), std::string::npos);
     EXPECT_EQ(text.find('\033'), std::string::npos);
@@ -83,9 +83,25 @@ TEST_F(LoggerTest, OverflowAccounting) {
 }
 
 TEST(Formatter, ColorAndAlignment) {
-    Record r{{}, Level::FATAL, "NODE", "Test", "message"};
-    EXPECT_NE(format_line(r, 28, true).find("\033[97;41m"), std::string::npos);
-    EXPECT_EQ(format_line(r, 28, false).find("message"), 40u);
+    Record r{std::chrono::system_clock::time_point{std::chrono::seconds{1797931998} + std::chrono::nanoseconds{42}}, Level::FATAL, "NODE", "Test", "message"};
+    EXPECT_EQ(format_line(r, 0, false), "[1797931998.000000042] [FATAL:NODE:Test] message\n");
+    EXPECT_EQ(format_line(r, 0, true),
+              "[1797931998.000000042] \033[97;41m[FATAL:NODE:Test] message\033[0m\n");
+    EXPECT_EQ(format_line(r, 28, false).find("message"), 52u);
     r.level = Level::INFO;
-    EXPECT_EQ(format_line(r, 28, false).find("message"), 40u);
+    EXPECT_NE(format_line(r, 28, true).find("\033[37m[INFO:"), std::string::npos);
+    EXPECT_EQ(format_line(r, 28, false).find("message"), 52u);
+}
+
+TEST_F(LoggerTest, SuccessLevel) {
+    config.module_levels["Quiet"] = Level::WARN;
+    Runtime runtime(config);
+    get_logger("NODE", "Test", runtime).succeed("Connected {}", 1);
+    get_logger("NODE", "Quiet", runtime).succeed("hidden");
+    runtime.flush();
+    const auto text = read();
+    EXPECT_NE(text.find("[SUCCEED:NODE:Test] Connected 1"), std::string::npos);
+    EXPECT_EQ(text.find("hidden"), std::string::npos);
+    Record r{{}, Level::SUCCEED, "NODE", "Test", "connected"};
+    EXPECT_NE(format_line(r, 0, true).find("\033[32m[SUCCEED:"), std::string::npos);
 }

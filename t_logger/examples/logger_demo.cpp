@@ -9,6 +9,7 @@ int main() {
     auto node = t_logger::get_logger("NODE", "ConnectCheck", runtime);
 
     core.info("Logger demo started");
+    core.succeed("Initialization complete");
     node.trace("Checking heartbeat, attempt {}", 1);
     node.debug("Heartbeat interval: {} ms", 100);
     node.warn("No response for {:.1f} s", 1.5);
