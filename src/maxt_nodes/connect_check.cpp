@@ -1,8 +1,16 @@
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
+#include <t_logger/logger.hpp>
 #include <Eigen/Geometry>
 #include <cmath>
 
 namespace maxt {
+namespace {
+const t_logger::Logger& node_logger() {
+    static const auto logger = t_logger::get_logger("NODE", "ConnectCheck");
+    return logger;
+}
+
+} // namespace
 
 BT::PortsList ConnectCheckNode::providedPorts() {
     return {};
@@ -10,6 +18,11 @@ BT::PortsList ConnectCheckNode::providedPorts() {
 
 ConnectCheckNode::ConnectCheckNode(const std::string& name, const BT::NodeConfiguration& config, MavKit& mav)
     : MavActionNode(name, config, mav) {
+    status_subscription_ = subscribeToStatusChange(
+        [log = t_logger::get_logger("BT", "ConnectCheck")](
+            BT::TimePoint, const BT::TreeNode& node, BT::NodeStatus from, BT::NodeStatus to) {
+            log.info("{}: {} -> {}", node.name(), BT::toStr(from), BT::toStr(to));
+        });
 }
 
 BT::NodeStatus ConnectCheckNode::onStart() {
@@ -18,13 +31,14 @@ BT::NodeStatus ConnectCheckNode::onStart() {
     params.param("timeout", timeout_, 60.0);
 
     start_time_ = ros::WallTime::now();
-    ROS_INFO("ConnectCheckNode: Waiting for drone connection...");
+    node_logger().info("Waiting for drone connection (timeout {:.1f} s)", timeout_);
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus ConnectCheckNode::onRunning() {
-    if ((ros::WallTime::now() - start_time_).toSec() > timeout_) {
-        ROS_ERROR("ConnectCheckNode: Connection timeout!");
+    const auto now = ros::WallTime::now();
+    if ((now - start_time_).toSec() > timeout_) {
+        node_logger().error("Connection check timed out after {:.1f} s", timeout_);
         return BT::NodeStatus::FAILURE;
     }
 
@@ -34,7 +48,7 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
         Eigen::Quaterniond q(orientation.w, orientation.x, orientation.y, orientation.z);
         const double norm = q.norm();
         if (!std::isfinite(norm) || norm < 1e-6) {
-            ROS_INFO_THROTTLE(1.0, "ConnectCheckNode: Waiting for valid local pose...");
+            node_logger().info("Waiting for valid local pose...");
             return BT::NodeStatus::RUNNING;
         }
         q.normalize();
@@ -42,18 +56,17 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
                                       1.0 - 2.0 * (q.y() * q.y() + q.z() * q.z()));
         // 将任务 +X 固定到连接时的机头水平朝向，只标定一次。
         mav_.mavCalibrate(1.0, 0.0, std::cos(yaw), std::sin(yaw));
-        ROS_INFO("ConnectCheckNode: Drone connected.");
+        node_logger().info("Drone connected, heading calibrated");
         // 本次连接检查成功时提交一次提示，不等待播放结果。
         mav_.playAudio("cn-ready.wav");
         return BT::NodeStatus::SUCCESS;
     }
 
-    ROS_INFO_THROTTLE(1.0, "ConnectCheckNode: Waiting for drone connection...");
     return BT::NodeStatus::RUNNING;
 }
 
 void ConnectCheckNode::onHalted() {
-    ROS_WARN("ConnectCheckNode: Halted during connection check!");
+    node_logger().warn("Connection check halted");
 }
 
 } // namespace maxt

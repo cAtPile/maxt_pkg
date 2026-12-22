@@ -18,6 +18,7 @@ public:
 private:
     ros::WallTime start_time_;
     double timeout_;
+    BT::TreeNode::StatusChangeSubscriber status_subscription_;
 };
 
 } // namespace maxt
