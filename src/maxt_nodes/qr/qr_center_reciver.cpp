@@ -5,7 +5,7 @@
 namespace maxt {
 QrCenterReciver::QrCenterReciver(const std::string& name, const BT::NodeConfiguration& config,
                                  ros::NodeHandle nh, MavKit& mav, std::shared_ptr<QrScanRecords> records)
-    : BT::StatefulActionNode(name, config), nh_(nh), mav_(mav), records_(records) {
+    : MaxtStatefulActionNode(name, config), nh_(nh), mav_(mav), records_(records) {
     scan_publisher_ = nh_.advertise<maxt_pkg::QrScanSnapshot>("/mission_table/qr_scan_records", 1, true);
 }
 

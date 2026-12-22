@@ -6,10 +6,9 @@
 #include <cmath>
 
 namespace maxt {
-
 NavAvoideNode::NavAvoideNode(const std::string& name, const BT::NodeConfiguration& config,
                              MavKit& mav, const ros::NodeHandle& nh)
-    : BT::StatefulActionNode(name, config), mav_(mav), nh_(nh, ros::this_node::getNamespace()),
+    : MaxtStatefulActionNode(name, config), mav_(mav), nh_(nh, ros::this_node::getNamespace()),
       tf_listener_(tf_buffer_) {
     nh_.setCallbackQueue(&queue_);
     goals_ = nh_.advertise<geometry_msgs::PoseStamped>("/goal", 1);
@@ -35,7 +34,7 @@ BT::NodeStatus NavAvoideNode::onStart() {
         !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
         !std::isfinite(timeout_) || timeout_ <= 0 ||
         !std::isfinite(tolerance_) || tolerance_ <= 0) {
-        ROS_ERROR("[NavAvoide] Invalid goal, timeout or tolerance.");
+        logger_.error("Invalid goal, timeout or tolerance.");
         return BT::NodeStatus::FAILURE;
     }
     sent_ = endpoint_commanded_ = false;
@@ -49,7 +48,7 @@ BT::NodeStatus NavAvoideNode::onStart() {
 
 BT::NodeStatus NavAvoideNode::onRunning() {
     if ((ros::WallTime::now() - start_).toSec() >= timeout_) {
-        ROS_WARN("[NavAvoide] Timed out before reaching the goal.");
+        logger_.warn("Timed out before reaching the goal.");
         onHalted();
         return BT::NodeStatus::FAILURE;
     }
@@ -62,8 +61,8 @@ BT::NodeStatus NavAvoideNode::onRunning() {
         goals_.publish(goal_);
         sent_ = true;
         const auto& p = goal_.pose.position;
-        ROS_INFO("[NavAvoide] Published /goal in %s: pos=(%.3f, %.3f, %.3f), stamp=%.3f",
-                 goal_.header.frame_id.c_str(), p.x, p.y, p.z, goal_.header.stamp.toSec());
+        logger_.info("Published /goal in {}: pos=({:.3f}, {:.3f}, {:.3f}), stamp={:.3f}",
+                 goal_.header.frame_id, p.x, p.y, p.z, goal_.header.stamp.toSec());
     }
     queue_.callAvailable(ros::WallDuration(0));
     if (!endpoint_commanded_) return BT::NodeStatus::RUNNING;

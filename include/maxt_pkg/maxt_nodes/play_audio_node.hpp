@@ -6,7 +6,7 @@
 namespace maxt {
 
 // 每次执行只提交一次文件名，音频结果不影响行为树任务。
-class PlayAudioNode : public BT::SyncActionNode {
+class PlayAudioNode : public MaxtSyncActionNode {
 public:
     PlayAudioNode(const std::string& name, const BT::NodeConfiguration& config,
                   MavKit& mav, const ros::NodeHandle& nh);

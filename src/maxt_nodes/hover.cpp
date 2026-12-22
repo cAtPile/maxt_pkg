@@ -1,7 +1,6 @@
 #include <maxt_pkg/maxt_nodes/hover_node.hpp>
 
 namespace maxt {
-
 BT::PortsList HoverNode::providedPorts() {
     return {
         BT::InputPort<double>("hover_duration", 1.0, "hover duration (s)")
@@ -23,14 +22,14 @@ BT::NodeStatus HoverNode::onStart() {
     mav_.setTargetPose(position.x, position.y, position.z);
     mav_.setSetpointMode(SetpointMode::RAW_CTRL);
 
-    ROS_INFO("HoverNode: holding at (%.2f, %.2f, %.2f) for %.2f s",
+    logger_.info("holding at ({:.2f}, {:.2f}, {:.2f}) for {:.2f} s",
              position.x, position.y, position.z, hover_duration_);
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus HoverNode::onRunning() {
     if ((ros::Time::now() - start_time_).toSec() >= hover_duration_) {
-        ROS_INFO("HoverNode: hover completed.");
+        logger_.info("hover completed.");
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::SUCCESS;
     }
@@ -43,7 +42,7 @@ BT::NodeStatus HoverNode::onRunning() {
 }
 
 void HoverNode::onHalted() {
-    ROS_WARN("HoverNode: halted!");
+    logger_.warn("halted!");
     mav_.setSetpointMode(SetpointMode::HEARTBEAT);
 }
 

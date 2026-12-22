@@ -2,11 +2,11 @@
 
 #include <atomic>
 #include <memory>
-#include <behaviortree_cpp_v3/action_node.h>
+#include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <ros/ros.h>
 
 namespace maxt {
-class QrDetectorCheck : public BT::StatefulActionNode {
+class QrDetectorCheck : public MaxtStatefulActionNode {
 public:
     QrDetectorCheck(const std::string& name, const BT::NodeConfiguration& config,
                     ros::NodeHandle& nh);

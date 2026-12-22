@@ -2,7 +2,6 @@
 #include <cmath>
 
 namespace maxt {
-
 GuidanceNode::GuidanceNode(const std::string& name,
                            const BT::NodeConfiguration& config, MavKit& mav)
     : MavActionNode(name, config, mav) {}
@@ -43,8 +42,8 @@ BT::NodeStatus GuidanceNode::onStart() {
         return finish(BT::NodeStatus::FAILURE, "FAIL: invalid limits");
     }
 
-    ROS_INFO("[Guidance] START: target_id=%s tracking_duration=%.2f timeout=%.2f",
-             goal_.target_id.c_str(), tracking_duration_, timeout_);
+    logger_.info("START: target_id={} tracking_duration={:.2f} timeout={:.2f}",
+             goal_.target_id, tracking_duration_, timeout_);
 
     pid_u_ = PIDController(kp_, ki_, kd_, integral_max_, max_speed_);
     pid_v_ = PIDController(kp_, ki_, kd_, integral_max_, max_speed_);
@@ -236,7 +235,7 @@ BT::NodeStatus GuidanceNode::finish(BT::NodeStatus status, const std::string& me
     }
     mav_.setSetpointMode(SetpointMode::HEARTBEAT);
     setOutput("message", message);
-    ROS_INFO("GuidanceNode: %s", message.c_str());
+    logger_.info("{}", message);
     return status;
 }
 

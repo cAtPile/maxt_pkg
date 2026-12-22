@@ -4,7 +4,7 @@
 
 namespace maxt {
 
-class MapAlignmentNode : public BT::SyncActionNode {
+class MapAlignmentNode : public MaxtSyncActionNode {
 public:
     MapAlignmentNode(const std::string& name, const BT::NodeConfiguration& config, MavKit& mav);
     static BT::PortsList providedPorts();

@@ -5,7 +5,7 @@
 namespace maxt {
 QrDetectorCheck::QrDetectorCheck(const std::string& name, const BT::NodeConfiguration& config,
                                  ros::NodeHandle& nh)
-    : BT::StatefulActionNode(name, config), nh_(nh),
+    : MaxtStatefulActionNode(name, config), nh_(nh),
       trigger_(nh_.advertise<std_msgs::Bool>("/qr_center/trigger", 1, true)) {}
 
 BT::PortsList QrDetectorCheck::providedPorts() {

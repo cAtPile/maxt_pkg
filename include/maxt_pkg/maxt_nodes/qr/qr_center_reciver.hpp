@@ -1,12 +1,12 @@
 #pragma once
 
-#include <behaviortree_cpp_v3/action_node.h>
+#include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
 #include <maxt_pkg/maxt_nodes/qr/qr_scan_records.hpp>
 #include <std_msgs/String.h>
 
 namespace maxt {
-class QrCenterReciver : public BT::StatefulActionNode {
+class QrCenterReciver : public MaxtStatefulActionNode {
 public:
     QrCenterReciver(const std::string& name, const BT::NodeConfiguration& config,
                     ros::NodeHandle nh, MavKit& mav, std::shared_ptr<QrScanRecords> records);

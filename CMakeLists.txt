@@ -200,8 +200,8 @@ add_dependencies(maxt_test_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXP
 
 ## Specify libraries to link a library or executable target against
 target_link_libraries(${PROJECT_NAME}
-  PRIVATE t_logger
   PUBLIC
+  t_logger
   yaml-cpp
   ${GeographicLib_LIBRARIES}
   ${catkin_LIBRARIES}

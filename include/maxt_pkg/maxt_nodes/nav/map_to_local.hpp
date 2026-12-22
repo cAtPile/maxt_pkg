@@ -4,10 +4,10 @@
 
 namespace maxt {
 
-class Map2Local : public BT::SyncActionNode {
+class Map2Local : public MaxtSyncActionNode {
 public:
     Map2Local(const std::string& name, const BT::NodeConfiguration& config)
-        : BT::SyncActionNode(name, config) {}
+        : MaxtSyncActionNode(name, config) {}
 
     static BT::PortsList providedPorts();
     BT::NodeStatus tick() override;

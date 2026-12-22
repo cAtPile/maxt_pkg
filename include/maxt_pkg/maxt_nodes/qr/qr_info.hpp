@@ -1,14 +1,14 @@
 #pragma once
 
-#include <behaviortree_cpp_v3/action_node.h>
+#include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <maxt_pkg/maxt_nodes/qr/qr_scan_records.hpp>
 
 namespace maxt {
-class QrInfo : public BT::SyncActionNode {
+class QrInfo : public MaxtSyncActionNode {
 public:
     QrInfo(const std::string& name, const BT::NodeConfiguration& config,
            std::shared_ptr<QrScanRecords> records)
-        : BT::SyncActionNode(name, config), records_(records) {}
+        : MaxtSyncActionNode(name, config), records_(records) {}
     static BT::PortsList providedPorts() { return {}; }
     BT::NodeStatus tick() override;
 

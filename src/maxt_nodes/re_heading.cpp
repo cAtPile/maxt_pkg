@@ -27,7 +27,7 @@ BT::PortsList ReHeadingNode::providedPorts() {
 BT::NodeStatus ReHeadingNode::onStart() {
     double angle, rate, acceleration, tolerance_deg, kp, ki, kd;
     if (!getInput("azimuth_angle", angle)) {
-        ROS_ERROR("[ReHeading] Missing or invalid azimuth_angle input (degrees).");
+        logger_.error("Missing or invalid azimuth_angle input (degrees).");
         return BT::NodeStatus::FAILURE;
     }
     nh_.param<double>("nav/hold_timeout", hold_timeout_, 3.0);
@@ -37,7 +37,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
     getInput("timeout", timeout_);
     if (!nh_.getParam("nav/pid_kp", kp) || !nh_.getParam("nav/pid_ki", ki) ||
         !nh_.getParam("nav/pid_kd", kd)) {
-        ROS_ERROR("[ReHeading] Missing nav PID configuration; load config/nav.yaml.");
+        logger_.error("Missing nav PID configuration; load config/nav.yaml.");
         return BT::NodeStatus::FAILURE;
     }
     if (!std::isfinite(angle) || !std::isfinite(rate) || rate <= 0.0 ||
@@ -46,7 +46,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
         !std::isfinite(timeout_) || timeout_ <= 0.0 ||
         !std::isfinite(hold_timeout_) || hold_timeout_ < 0.0 ||
         !std::isfinite(kp) || !std::isfinite(ki) || !std::isfinite(kd)) {
-        ROS_ERROR("[ReHeading] Invalid configuration.");
+        logger_.error("Invalid configuration.");
         return BT::NodeStatus::FAILURE;
     }
     const auto pose = mav_.GetRawPose();
@@ -55,7 +55,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
     if (!std::isfinite(norm2) || norm2 < 1e-12 ||
         !std::isfinite(pose.pose.position.x) || !std::isfinite(pose.pose.position.y) ||
         !std::isfinite(pose.pose.position.z)) {
-        ROS_ERROR("[ReHeading] Invalid raw pose.");
+        logger_.error("Invalid raw pose.");
         return BT::NodeStatus::FAILURE;
     }
     position_ = pose.pose.position;
@@ -72,7 +72,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
     holding_ = false;
     publish(last_yaw_, 0.0, false);
     mav_.setSetpointMode(SetpointMode::RAW_CTRL);
-    ROS_INFO("[ReHeading] START: local_yaw=%.2f deg target_local_yaw=%.2f deg T=%.2fs",
+    logger_.info("START: local_yaw={:.2f} deg target_local_yaw={:.2f} deg T={:.2f}s",
              last_yaw_ * 180.0 / M_PI, target_yaw_ * 180.0 / M_PI, duration_);
     return BT::NodeStatus::RUNNING;
 }
@@ -101,7 +101,7 @@ BT::NodeStatus ReHeadingNode::onRunning() {
     const double elapsed = (now - start_time_).toSec();
     const double yaw = yawOf(mav_.GetRawPose());
     if (elapsed > timeout_) {
-        ROS_ERROR("[ReHeading] Timeout! elapsed=%.2fs", elapsed);
+        logger_.error("Timeout! elapsed={:.2f}s", elapsed);
         mav_.setDefaultYaw(yaw);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::FAILURE;
@@ -120,9 +120,9 @@ BT::NodeStatus ReHeadingNode::onRunning() {
     const double error = wrap(target_yaw_ - yaw);
     if (std::abs(error) < tolerance_ || (now - hold_start_).toSec() > hold_timeout_) {
         if (std::abs(error) < tolerance_) {
-            ROS_INFO("[ReHeading] REACHED: yaw_err=%.2f deg", error * 180.0 / M_PI);
+            logger_.info("REACHED: yaw_err={:.2f} deg", error * 180.0 / M_PI);
         } else {
-            ROS_WARN("[ReHeading] Hold timeout, yaw_err=%.2f deg. Forcing SUCCESS.",
+            logger_.warn("Hold timeout, yaw_err={:.2f} deg. Forcing SUCCESS.",
                      error * 180.0 / M_PI);
         }
         mav_.setDefaultYaw(target_yaw_);

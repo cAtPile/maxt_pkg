@@ -1,2 +1,3 @@
-3. info 白色
-SUCCEED
+1. log文件
+2. 节流输出
+3. clock

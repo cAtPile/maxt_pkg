@@ -1,11 +1,11 @@
 #pragma once
 
-#include <behaviortree_cpp_v3/action_node.h>
+#include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <ros/ros.h>
 
 namespace maxt {
 
-class SimSendMsgNode : public BT::SyncActionNode {
+class SimSendMsgNode : public MaxtSyncActionNode {
 public:
     SimSendMsgNode(const std::string& name, const BT::NodeConfiguration& config,
                    ros::NodeHandle& nh);

@@ -1,7 +1,6 @@
 #include <maxt_pkg/maxt_nodes/wait_arm_node.hpp>
 
 namespace maxt {
-
 BT::PortsList WaitArmNode::providedPorts() {
     return {};
 }
@@ -15,7 +14,7 @@ BT::NodeStatus WaitArmNode::onStart() {
 BT::NodeStatus WaitArmNode::onRunning() {
     if (!mav_.isArmed()) {
         if (observed_arm_) {
-            ROS_WARN("%s: disarmed during OFFBOARD transition.", name().c_str());
+            logger_.warn("{}: disarmed during OFFBOARD transition.", name());
             return BT::NodeStatus::FAILURE;
         }
         return BT::NodeStatus::RUNNING;

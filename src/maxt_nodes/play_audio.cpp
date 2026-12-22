@@ -21,12 +21,12 @@ int audioLevel(const std::string& level) {
 PlayAudioNode::PlayAudioNode(const std::string& name,
                              const BT::NodeConfiguration& config, MavKit& mav,
                              const ros::NodeHandle& nh)
-    : BT::SyncActionNode(name, config), mav_(mav) {
+    : MaxtSyncActionNode(name, config), mav_(mav) {
     std::string minimum;
     nh.param<std::string>("qr_survey/audio_level", minimum, "INFO");
     minimum_level_ = audioLevel(minimum);
     if (minimum_level_ < 0) {
-        ROS_WARN("Unknown qr_survey/audio_level '%s'; using INFO.", minimum.c_str());
+        logger_.warn("Unknown qr_survey/audio_level '{}'; using INFO.", minimum);
         minimum_level_ = ros::console::levels::Info;
     }
 }
@@ -43,7 +43,7 @@ BT::NodeStatus PlayAudioNode::tick() {
     std::string level;
     getInput("level", level);
     const int severity = audioLevel(level);
-    if (severity < 0) ROS_WARN("Unknown announcement level '%s'.", level.c_str());
+    if (severity < 0) logger_.warn("Unknown announcement level '{}'.", level);
     if (severity < minimum_level_) return BT::NodeStatus::SUCCESS;
 
     std::string filename;
@@ -61,7 +61,7 @@ BT::NodeStatus PlayAudioNode::tick() {
                    << std::setprecision(6) << (x == 0 ? 0 : x) << "，" << (y == 0 ? 0 : y) << "。";
             mav_.sayAudio(speech.str());
         } else {
-            ROS_WARN("PlayAudioNode: missing filename or waypoint inputs.");
+            logger_.warn("missing filename or waypoint inputs.");
         }
     }
     return BT::NodeStatus::SUCCESS;

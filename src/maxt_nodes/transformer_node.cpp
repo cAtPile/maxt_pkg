@@ -4,7 +4,6 @@
 #include <string>
 
 namespace maxt {
-
 BT::PortsList TransformerNode::providedPorts() {
     return {
         BT::InputPort<std::string>("TargetString"),
@@ -18,7 +17,7 @@ BT::NodeStatus TransformerNode::tick() {
     std::string target;
     RegionWaypoints library;
     if (!getInput("TargetString", target) || target.empty() || !getInput("WPlib", library)) {
-        ROS_ERROR("Transformer requires a non-empty TargetString and a waypoint library");
+        logger_.error("Transformer requires a non-empty TargetString and a waypoint library");
         return BT::NodeStatus::FAILURE;
     }
 
@@ -29,7 +28,7 @@ BT::NodeStatus TransformerNode::tick() {
     for (char code : target) {
         const auto index = codes.find(code);
         if (index == std::string::npos || index >= library.size()) {
-            ROS_ERROR("Transformer found no waypoint for code '%c'", code);
+            logger_.error("Transformer found no waypoint for code '{}'", code);
             return BT::NodeStatus::FAILURE;
         }
         mission.push_back(library[index]);
@@ -37,7 +36,7 @@ BT::NodeStatus TransformerNode::tick() {
 
     if (!setOutput("MissionWPs", mission) ||
         !setOutput("MissionWPnum", static_cast<int>(mission.size()))) {
-        ROS_ERROR("Transformer failed to write mission waypoints or count");
+        logger_.error("Transformer failed to write mission waypoints or count");
         return BT::NodeStatus::FAILURE;
     }
     return BT::NodeStatus::SUCCESS;
