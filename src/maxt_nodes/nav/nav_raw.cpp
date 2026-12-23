@@ -2,7 +2,6 @@
 #include <cmath>
 
 namespace maxt {
-
 static constexpr double DT_MIN = 1e-6;
 
 BT::PortsList NavRawNode::providedPorts() {
@@ -34,7 +33,7 @@ BT::NodeStatus NavRawNode::onStart() {
     if (!getInput<double>("x", tx_) ||
         !getInput<double>("y", ty_) ||
         !getInput<double>("z", tz_)) {
-        ROS_ERROR("[NavRaw] Missing target coordinates!");
+        logger_.error("Missing target coordinates!");
         return BT::NodeStatus::FAILURE;
     }
     getInput<double>("timeout", timeout_);
@@ -42,7 +41,7 @@ BT::NodeStatus NavRawNode::onStart() {
     //等待减速
     waiting_for_stop_ = mav_.isSlowingDown();
     if (waiting_for_stop_) {
-        ROS_INFO("[NavRaw] Waiting for slowdown to complete before navigation.");
+        logger_.info("Waiting for slowdown to complete before navigation.");
         return BT::NodeStatus::RUNNING;
     }
     return startNavigation();
@@ -59,7 +58,7 @@ BT::NodeStatus NavRawNode::startNavigation() {
     last_time_ = start_time_;
     holding_ = false;
 
-    ROS_INFO("[NavRaw] START: target=(%.2f,%.2f,%.2f) T=%.2f", tx_, ty_, tz_, T_);
+    logger_.info("START: target=({:.2f},{:.2f},{:.2f}) T={:.2f}", tx_, ty_, tz_, T_);
     return BT::NodeStatus::RUNNING;
 }
 
@@ -80,7 +79,7 @@ BT::NodeStatus NavRawNode::onRunning() {
     //超时失败
     double elapsed = (now - start_time_).toSec();
     if (elapsed > timeout_) {
-        ROS_ERROR("[NavRaw] Timeout! elapsed=%.1f", elapsed);
+        logger_.error("Timeout! elapsed={:.1f}", elapsed);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::FAILURE;
     }
@@ -110,7 +109,7 @@ BT::NodeStatus NavRawNode::onRunning() {
 
     //正常成功
     if (err < tolerance_) {
-        ROS_INFO("[NavRaw] REACHED: pos=(%.3f, %.3f, %.3f) pos_err=%.3f elapsed=%.2fs",
+        logger_.info("REACHED: pos=({:.3f}, {:.3f}, {:.3f}) pos_err={:.3f} elapsed={:.2f}s",
                  pose.pose.position.x, pose.pose.position.y, pose.pose.position.z,
                  err, elapsed);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
@@ -120,7 +119,7 @@ BT::NodeStatus NavRawNode::onRunning() {
     //强制成功
     double hold_elapsed = (now - hold_start_).toSec();
     if (hold_elapsed > hold_timeout_) {
-        ROS_WARN("[NavRaw] Hold timeout (%.1fs), err=%.3f. Forcing SUCCESS.",
+        logger_.warn("Hold timeout ({:.1f}s), err={:.3f}. Forcing SUCCESS.",
                  hold_elapsed, err);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::SUCCESS;
@@ -142,11 +141,11 @@ void MavActionNode::recordBreakpointAndSlowDown() {
         setOutput("breakpoint_y", p.y);
         setOutput("breakpoint_z", p.z);
         setOutput("breakpoint_valid", true);
-        ROS_WARN("[%s] Halted: breakpoint=(%.3f, %.3f, %.3f). Slowing down.",
-                 name().c_str(), p.x, p.y, p.z);
+        logger_.warn("[{}] Halted: breakpoint=({:.3f}, {:.3f}, {:.3f}). Slowing down.",
+                 name(), p.x, p.y, p.z);
     } else {
-        ROS_WARN("[%s] Halted without valid pose; breakpoint unavailable. Slowing down.",
-                 name().c_str());
+        logger_.warn("[{}] Halted without valid pose; breakpoint unavailable. Slowing down.",
+                 name());
     }
     mav_.setSetpointMode(SetpointMode::SLOW_DOWN);
 }

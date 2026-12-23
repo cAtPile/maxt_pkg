@@ -22,10 +22,9 @@ inline geometry_msgs::PointStamped convertFromString(StringView value) {
 } // namespace BT
 
 namespace maxt {
-
 SimSendMsgNode::SimSendMsgNode(const std::string& name, const BT::NodeConfiguration& config,
                                ros::NodeHandle& nh)
-    : BT::SyncActionNode(name, config),
+    : MaxtSyncActionNode(name, config),
       publisher_(nh.advertise<maxt_pkg::QrServoResult>("/QRCode_pose/servo_result", 10)) {}
 
 BT::PortsList SimSendMsgNode::providedPorts() {
@@ -38,7 +37,7 @@ BT::NodeStatus SimSendMsgNode::tick() {
     maxt_pkg::QrServoResult result;
     if (!getInput("longitude", result.fix.longitude) || !getInput("latitude", result.fix.latitude) ||
         !getInput("qr_id", result.qr_id) || !getInput("local_position", result.local_position)) {
-        ROS_WARN("SimSendMsg: invalid or missing input");
+        logger_.warn("invalid or missing input");
         return BT::NodeStatus::FAILURE;
     }
 

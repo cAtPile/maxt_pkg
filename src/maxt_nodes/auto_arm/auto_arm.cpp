@@ -1,7 +1,6 @@
 #include <maxt_pkg/maxt_nodes/auto_arm/auto_arm_node.hpp>
 
 namespace maxt {
-
 BT::PortsList AutoArmNode::providedPorts() {
     return {};
 }
@@ -16,7 +15,7 @@ BT::NodeStatus AutoArmNode::onStart() {
 BT::NodeStatus AutoArmNode::onRunning() {
     if (!mav_.isArmed()) {
         if (observed_arm_) {
-            ROS_WARN("%s: disarmed during OFFBOARD transition.", name().c_str());
+            logger_.warn("{}: disarmed during OFFBOARD transition.", name());
             return BT::NodeStatus::FAILURE;
         }
         const auto now = ros::SteadyTime::now();

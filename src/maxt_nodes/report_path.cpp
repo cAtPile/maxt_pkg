@@ -3,9 +3,8 @@
 #include <geometry_msgs/PoseArray.h>
 
 namespace maxt {
-
 ReportPathNode::ReportPathNode(const std::string& name, const BT::NodeConfiguration& config)
-    : BT::SyncActionNode(name, config),
+    : MaxtSyncActionNode(name, config),
       // 保留最新规划，允许转发器稍后订阅。
       publisher_(nh_.advertise<geometry_msgs::PoseArray>("/mission_table/path", 1, true)) {}
 
@@ -18,7 +17,7 @@ BT::NodeStatus ReportPathNode::tick() {
     int count;
     if (!getInput("waypoints", points) || !getInput("waypoint_count", count) ||
         count < 0 || points.size() != static_cast<std::size_t>(count)) {
-        ROS_ERROR("ReportPath requires a waypoint list and matching waypoint_count");
+        logger_.error("ReportPath requires a waypoint list and matching waypoint_count");
         return BT::NodeStatus::FAILURE;
     }
     geometry_msgs::PoseArray path;

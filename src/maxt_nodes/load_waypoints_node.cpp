@@ -5,7 +5,6 @@
 #include <yaml-cpp/yaml.h>
 
 namespace maxt {
-
 BT::PortsList LoadWaypointsNode::providedPorts() {
     return {BT::OutputPort<RegionWaypoints>("waypoints", "Ordered longitude/latitude pairs")};
 }
@@ -16,7 +15,7 @@ BT::NodeStatus LoadWaypointsNode::tick() {
     try {
         const auto list = YAML::LoadFile(path);
         if (!list.IsMap() || list.size() == 0) {
-            ROS_ERROR("LoadWaypoints expected a non-empty waypoint map in %s", path.c_str());
+            logger_.error("LoadWaypoints expected a non-empty waypoint map in {}", path);
             return BT::NodeStatus::FAILURE;
         }
 
@@ -29,13 +28,13 @@ BT::NodeStatus LoadWaypointsNode::tick() {
             waypoints.push_back({{longitude, latitude}});
         }
     } catch (const YAML::Exception& error) {
-        ROS_ERROR("LoadWaypoints failed to read %s: %s", path.c_str(), error.what());
+        logger_.error("LoadWaypoints failed to read {}: {}", path, error.what());
         return BT::NodeStatus::FAILURE;
     }
 
     const auto result = setOutput("waypoints", waypoints);
     if (!result) {
-        ROS_ERROR("LoadWaypoints failed to write waypoints: %s", result.error().c_str());
+        logger_.error("LoadWaypoints failed to write waypoints: {}", result.error());
         return BT::NodeStatus::FAILURE;
     }
     return BT::NodeStatus::SUCCESS;

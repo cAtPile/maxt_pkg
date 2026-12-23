@@ -19,7 +19,7 @@
 
 import cv2  # OpenCV：图像处理、ArUco 检测及绘图。
 import numpy as np  # 数组运算：计算两条对角线的交点。
-import rospy  # ROS 1 的 Python 接口：节点、参数、话题和日志。
+import rospy  # ROS 1 的 Python 接口：节点、参数和话题。
 import actionlib
 import threading
 from maxt_pkg.msg import GuidanceAction, GuidanceFeedback, GuidanceResult
@@ -27,6 +27,9 @@ from cv_bridge import CvBridge, CvBridgeError
 from geometry_msgs.msg import PointStamped
 from sensor_msgs.msg import Image
 from std_msgs.msg import Bool, String
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("aruco_center")
 
 
 class ArucoCenter:
@@ -91,7 +94,7 @@ class ArucoCenter:
         self.subscriber = rospy.Subscriber(
             topic, Image, self.callback, queue_size=1, buff_size=2**24
         )
-        rospy.loginfo("Detecting ArUco IDs %s (%s) on %s",
+        logger.info("Detecting ArUco IDs %s (%s) on %s",
                       self.marker_ids, dictionary_name, topic)
 
     def callback(self, msg):
@@ -110,7 +113,7 @@ class ArucoCenter:
                 self.feedback_by_id = {}
                 self.feedback_stamp = msg.header.stamp
             # 转换失败时跳过本帧；throttle 使此日志最多每 2 秒输出一次。
-            rospy.logwarn_throttle(2.0, "Image conversion failed: %s" % exc)
+            logger.warn_throttle(2.0, "Image conversion failed: %s" % exc)
             return
         # 检测使用灰度图；保留彩色 image 用来画调试结果。
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
@@ -172,7 +175,7 @@ class ArucoCenter:
                     self.center_pub.publish(output)
                     frame_feedback = target_feedback
                 # 只限制终端日志频率，中心坐标仍在每个成功检测的回调中发布。
-                rospy.loginfo_throttle(1.0, "ArUco %d center: (%.1f, %.1f) px" % (marker_id, u, v))
+                logger.info_throttle(1.0, "ArUco %d center: (%.1f, %.1f) px" % (marker_id, u, v))
                 found = True
                 # 仅有调试图像订阅者时才复制图像、绘图，减少额外计算。
                 if self.image_pub.get_num_connections():
@@ -193,7 +196,7 @@ class ArucoCenter:
         if not found:
             # 不发布 (0, 0) 来表示丢失，因为它也是有效像素位置。
             # 下游控制节点应检查最后一次坐标的时间戳，超时后停止使用旧结果。
-            rospy.logwarn_throttle(2.0, "ArUco IDs %s not detected" % self.marker_ids)
+            logger.warn_throttle(2.0, "ArUco IDs %s not detected" % self.marker_ids)
         if self.image_pub.get_num_connections():
             # 转回 ROS Image 并保留原图 header。未找到时也发送未标注的原图，
             # 方便判断目标是否在视野内。
@@ -231,7 +234,7 @@ if __name__ == "__main__":
         node = ArucoCenter()
     except (RuntimeError, ValueError) as exc:
         # 初始化配置错误时输出致命日志并以非零状态退出。
-        rospy.logfatal(str(exc))
+        logger.fatal(str(exc))
         raise SystemExit(1)
     # 保持节点运行，由 rospy 接收消息并调用回调，直到节点关闭。
     rospy.spin()

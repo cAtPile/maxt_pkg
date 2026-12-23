@@ -13,7 +13,7 @@ void MavKit::requestArm(bool arm) {
     arm_cmd.request.value = arm;
 
     if (!arming_client_.call(arm_cmd)) {
-        ROS_ERROR_THROTTLE(1.0, "MavKit: Call Arming Service Failed!");
+        logger_.error_throttle(1.0, "Failed to call arming service (arm={})", arm);
     }
 }
 
@@ -25,7 +25,7 @@ void MavKit::requestMode(const std::string& mode) {
     mode_cmd.request.custom_mode = mode;
 
     if (!mode_client_.call(mode_cmd)) {
-        ROS_ERROR_THROTTLE(1.0, "MavKit: Call SetMode Service Failed!");
+        logger_.error_throttle(1.0, "Failed to request flight mode {}", mode);
     }
 }
 
@@ -35,12 +35,12 @@ void MavKit::updateHomePose() {
     std::lock_guard<std::mutex> lock(data_mtx_);
     if (has_pose_) {
         home_pose_ = current_pose_;
-        ROS_INFO_THROTTLE(1.0, "MavKit: Home Pose Updated to [%.2f, %.2f, %.2f]",
+        logger_.info_throttle(1.0, "Home Pose Updated to [{:.2f}, {:.2f}, {:.2f}]",
                  home_pose_.pose.position.x, 
                  home_pose_.pose.position.y, 
                  home_pose_.pose.position.z);
     } else {
-        ROS_WARN_THROTTLE(1.0, "MavKit: Cannot update Home, no pose data yet!");
+        logger_.warn_throttle(1.0, "Cannot update Home, no pose data yet!");
     }
 }
 
@@ -110,7 +110,7 @@ void MavKit::startStopCurve(const ros::Time& now) {
     velocity_transition_ = true;
     loadCurveRaw(now);
     setpoint_mode_ = SetpointMode::SLOW_DOWN;
-    ROS_INFO("[Stop] START: speed=%.3f m/s duration=%.3f s", velocity.norm(), curve_time_);
+    logger_.info("[Stop] START: speed={:.3f} m/s duration={:.3f} s", velocity.norm(), curve_time_);
 }
 
 double MavKit::getCurveTime() const {

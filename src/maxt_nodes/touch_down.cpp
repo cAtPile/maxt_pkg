@@ -2,7 +2,6 @@
 #include <cmath>
 
 namespace maxt {
-
 BT::PortsList TouchDownNode::providedPorts() {
     return {};
 }
@@ -23,7 +22,7 @@ BT::NodeStatus TouchDownNode::onStart() {
     params.param("vel_tol", vel_tol_, 0.2);
 
     if (!mav_.isArmed()) {
-        ROS_INFO("TouchDownNode: Already disarmed");
+        logger_.info("Already disarmed");
         return BT::NodeStatus::SUCCESS;
     }
 
@@ -35,8 +34,8 @@ BT::NodeStatus TouchDownNode::onStart() {
     // 接地高度使用起飞前记录的原始 Z，与下降过程的坐标系一致。
     home_z_ = mav_.GetRawHomePose().pose.position.z;
 
-    ROS_INFO("TouchDownNode: Start, home_z=%.2f, descent_speed=%.2f, timeout=%.1f, "
-             "ground_timeout=%.1f, height_tol=%.2f, vel_tol=%.2f",
+    logger_.info("Start, home_z={:.2f}, descent_speed={:.2f}, timeout={:.1f}, "
+             "ground_timeout={:.1f}, height_tol={:.2f}, vel_tol={:.2f}",
              home_z_, descent_speed_, timeout_, ground_timeout_, height_tol_, vel_tol_);
     return BT::NodeStatus::RUNNING;
 }
@@ -46,7 +45,7 @@ BT::NodeStatus TouchDownNode::onRunning() {
 
     // 超时强制 disarm，不切模式
     if ((now - start_time_).toSec() > timeout_) {
-        ROS_ERROR("TouchDownNode: Timeout (%.1f s)! Forced disarm.", timeout_);
+        logger_.error("Timeout ({:.1f} s)! Forced disarm.", timeout_);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         mav_.requestArm(false);
         disarm_request_time_ = now;
@@ -82,7 +81,7 @@ BT::NodeStatus TouchDownNode::onRunning() {
 
         mav_.playAudio("music-sua.wav");
 
-        ROS_INFO("TouchDownNode: Descending from (%.2f, %.2f) at %.2f m/s",
+        logger_.info("Descending from ({:.2f}, {:.2f}) at {:.2f} m/s",
                  hold_x_, hold_y_, descent_speed_);
         phase_ = Phase::DESCEND;
         return BT::NodeStatus::RUNNING;
@@ -104,13 +103,13 @@ BT::NodeStatus TouchDownNode::onRunning() {
             if (!land_confirming_) {
                 land_confirming_ = true;
                 land_confirm_time_ = now;
-                ROS_INFO("TouchDownNode: Landing candidate: z=%.2f(home=%.2f) vz=%.2f isLand=%d",
+                logger_.info("Landing candidate: z={:.2f}(home={:.2f}) vz={:.2f} isLand={:d}",
                          current_z, home_z_, vz, land_ok);
             }
 
             double elapsed = (now - land_confirm_time_).toSec();
             if (elapsed > ground_timeout_) {
-                ROS_INFO("TouchDownNode: Landing confirmed! Disarm.");
+                logger_.info("Landing confirmed! Disarm.");
                 mav_.setSetpointMode(SetpointMode::HEARTBEAT);
                 mav_.requestArm(false);
                 disarm_request_time_ = now;
@@ -126,14 +125,14 @@ BT::NodeStatus TouchDownNode::onRunning() {
 
     case Phase::DISARM: {
         if (!mav_.isArmed()) {
-            ROS_INFO("TouchDownNode: Disarmed, touchdown complete.");
+            logger_.info("Disarmed, touchdown complete.");
             mav_.playAudio("cn-disarmed.wav");
             phase_ = Phase::DONE;
             return BT::NodeStatus::SUCCESS;
         }
 
         if ((now - disarm_request_time_).toSec() > 2.0) {
-            ROS_WARN("TouchDownNode: Retrying disarm...");
+            logger_.warn("Retrying disarm...");
             mav_.requestArm(false);
             disarm_request_time_ = now;
         }
@@ -149,7 +148,7 @@ BT::NodeStatus TouchDownNode::onRunning() {
 }
 
 void TouchDownNode::onHalted() {
-    ROS_WARN("TouchDownNode: Halted! Switching to HEARTBEAT.");
+    logger_.warn("Halted! Switching to HEARTBEAT.");
     mav_.setSetpointMode(SetpointMode::HEARTBEAT);
 }
 

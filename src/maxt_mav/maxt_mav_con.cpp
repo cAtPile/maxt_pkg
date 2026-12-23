@@ -30,7 +30,7 @@ bool MavKit::mavInit(ros::NodeHandle& nh) {
         !std::isfinite(stop_acceleration_) || stop_acceleration_ <= 0.0 ||
         !std::isfinite(stop_velocity_tolerance_) || stop_velocity_tolerance_ <= 0.0 ||
         !std::isfinite(stop_settle_time_) || stop_settle_time_ <= 0.0) {
-        ROS_ERROR("Invalid nav stop limits: all values must be finite and positive.");
+        logger_.error("Invalid nav stop limits: all values must be finite and positive.");
         return false;
     }
 
@@ -76,7 +76,7 @@ bool MavKit::mavInit(ros::NodeHandle& nh) {
     heartbeat_timer_ = nh_.createTimer(
         ros::Duration(1.0 / heartbeat_rate), &MavKit::heartbeatTimerCallback, this);
 
-    ROS_INFO("MavKit initialized. Waiting for MAVROS connection...");
+    logger_.info("MavKit initialized. Waiting for MAVROS connection...");
     return true;
 }
 
@@ -84,7 +84,7 @@ void MavKit::mavCalibrate(double mapx, double mapy, double factx, double facty) 
     std::lock_guard<std::mutex> lock(data_mtx_);
     calib_.setMap(mapx, mapy);
     calib_.setFact(factx, facty);
-    ROS_INFO("MavKit: Calibrated yaw_offset=%.4f rad (%.2f deg)",
+    logger_.info("Calibrated yaw_offset={:.4f} rad ({:.2f} deg)",
              calib_.offset(), calib_.offset() * 180.0 / M_PI);
 }
 

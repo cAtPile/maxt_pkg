@@ -1,5 +1,4 @@
 #include <maxt_pkg/maxt_nodes/qr/target_select.hpp>
-#include <ros/console.h>
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -19,7 +18,7 @@ BT::NodeStatus TargetSelect::tick() {
     const auto pose = mav_.GetRawPose();
     const auto& pos = pose.pose.position;
     if (pose.header.stamp.isZero() || !std::isfinite(pos.x) || !std::isfinite(pos.y)) {
-        ROS_WARN("TargetSelect: missing local position");
+        logger_.warn("missing local position");
         return BT::NodeStatus::FAILURE;
     }
 
@@ -45,7 +44,7 @@ BT::NodeStatus TargetSelect::tick() {
     ids.erase(nearest);
     if (!setOutput("target_id", selected) || !setOutput("TargetQr_x", mean.x) ||
         !setOutput("TargetQr_y", mean.y) || !setOutput("target_ids", ids)) {
-        ROS_ERROR("TargetSelect: failed to write selected target");
+        logger_.error("failed to write selected target");
         return BT::NodeStatus::FAILURE;
     }
     return BT::NodeStatus::SUCCESS;

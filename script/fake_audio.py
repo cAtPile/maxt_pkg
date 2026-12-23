@@ -8,6 +8,9 @@ import time
 import rospy
 
 from maxt_pkg.srv import PlayAudio, PlayAudioResponse
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("fake_audio")
 
 
 class FakeAudio:
@@ -19,7 +22,7 @@ class FakeAudio:
         self.busy_until = 0.0
         self.current_filename = ""
         self.service = rospy.Service("/audio/play", PlayAudio, self.play)
-        rospy.loginfo("Fake audio service ready: /audio/play (duration=%.2f s)", self.duration)
+        logger.info("Fake audio service ready: /audio/play (duration=%.2f s)", self.duration)
 
     def play(self, request):
         with self.lock:
@@ -33,12 +36,12 @@ class FakeAudio:
 
             # 合法请求直接抢占；非法请求不会中断当前模拟播放。
             if now < self.busy_until:
-                rospy.loginfo("Simulated playback preempted: %s -> %s",
+                logger.info("Simulated playback preempted: %s -> %s",
                               self.current_filename, name)
             # 不检查真实文件，也不等待播放结束；墙钟时间不依赖仿真 /clock。
             self.current_filename = name
             self.busy_until = now + self.duration
-            rospy.loginfo("Simulated playback: %s (duration=%.2f s)", name, self.duration)
+            logger.info("Simulated playback: %s (duration=%.2f s)", name, self.duration)
             return PlayAudioResponse(True, "Playback started")
 
 

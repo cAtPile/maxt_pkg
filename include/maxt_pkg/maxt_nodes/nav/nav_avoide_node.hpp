@@ -1,7 +1,7 @@
 #ifndef MAXT_NODES_NAV_AVOIDE_HPP
 #define MAXT_NODES_NAV_AVOIDE_HPP
 
-#include <behaviortree_cpp_v3/action_node.h>
+#include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <geometry_msgs/PoseStamped.h>
 #include <nav_msgs/Odometry.h>
 #include <maxt_pkg/PositionCommand.h>
@@ -14,7 +14,7 @@ namespace maxt {
 
 class MavKit;
 
-class NavAvoideNode : public BT::StatefulActionNode {
+class NavAvoideNode : public MaxtStatefulActionNode {
 public:
     NavAvoideNode(const std::string& name, const BT::NodeConfiguration& config,
                   MavKit& mav, const ros::NodeHandle& nh);

@@ -6,6 +6,7 @@
 #ifndef MAXT_MAV_HPP
 #define MAXT_MAV_HPP
 
+#include <t_logger/logger.hpp>
 #include <ros/ros.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <geometry_msgs/TwistStamped.h>
@@ -235,6 +236,7 @@ public:
     void updateHomePose();  
 
 private:
+    const t_logger::Logger logger_ = t_logger::get_logger("SYSTEM", "MavKit");
     // ROS 订阅回调，统一实现在 src/mavkit/callback.cpp。
     void stateCb(const mavros_msgs::State::ConstPtr& msg);
     void extendedStateCb(const mavros_msgs::ExtendedState::ConstPtr& msg);

@@ -1,13 +1,13 @@
 #pragma once
 
-#include <behaviortree_cpp_v3/action_node.h>
+#include <maxt_pkg/maxt_nodes/action_node.hpp>
 
 namespace maxt {
 
-class LoadWaypointsNode : public BT::SyncActionNode {
+class LoadWaypointsNode : public MaxtSyncActionNode {
 public:
     LoadWaypointsNode(const std::string& name, const BT::NodeConfiguration& config)
-        : BT::SyncActionNode(name, config) {}
+        : MaxtSyncActionNode(name, config) {}
 
     static BT::PortsList providedPorts();
     BT::NodeStatus tick() override;

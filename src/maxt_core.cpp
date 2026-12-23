@@ -15,14 +15,14 @@ MaxtCore::~MaxtCore() {
     if (spinner_) {
         spinner_->stop();
     }
-    ROS_INFO("MaxtCore: System shut down.");
+    logger_.info("System shut down.");
 }
 
 bool MaxtCore::init() {
     // 1. 初始化硬件抽象层 MavKit
     mav_ = std::make_unique<MavKit>(nh_);
     if (!mav_->mavInit(nh_)) {
-        ROS_ERROR("MaxtCore: Failed to initialize MavKit!");
+        logger_.error("Failed to initialize MavKit!");
         return false;
     }
 
@@ -38,16 +38,16 @@ bool MaxtCore::init() {
     try {
         tree_ = factory_.createTreeFromFile(xml_path_, mission_blackboard_);
     } catch (const std::exception& e) {
-        ROS_ERROR("MaxtCore: Failed to load BT XML: %s", e.what());
+        logger_.error("Failed to load BT XML {}: {}", xml_path_, e.what());
         return false;
     }
 
-    // 5. 添加标准控制台日志（可选）
-    logger_ = std::make_unique<BT::StdCoutLogger>(tree_);
+    // 统一监听整棵树，包括 BT 内置节点。
+    bt_logger_.attach(tree_.rootNode());
     mission_status_pub_ = nh_.advertise<std_msgs::String>("mission_status", 1, true);
     publishMissionState("IDLE");
 
-    ROS_INFO("MaxtCore: System initialized successfully.");
+    logger_.succeed("System initialized");
     return true;
 }
 
@@ -85,7 +85,7 @@ void MaxtCore::run() {
     ros::Rate loop_rate(tick_rate_);
     BT::NodeStatus status = BT::NodeStatus::RUNNING;
 
-    ROS_INFO("MaxtCore: Starting BT execution...");
+    logger_.info("Starting BT execution...");
 
     // 主循环：只要 ROS 正常且行为树没运行结束/失败
     while (ros::ok() && status == BT::NodeStatus::RUNNING) {
@@ -104,9 +104,9 @@ void MaxtCore::run() {
     }
 
     if (status == BT::NodeStatus::SUCCESS) {
-        ROS_INFO("MaxtCore: Mission Success!");
+        logger_.succeed("Mission completed");
     } else if (status == BT::NodeStatus::FAILURE) {
-        ROS_ERROR("MaxtCore: Mission Failed!");
+        logger_.error("Mission failed");
     }
 }
 

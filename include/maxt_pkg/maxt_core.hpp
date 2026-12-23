@@ -6,9 +6,10 @@
 #ifndef MAXT_CORE_HPP
 #define MAXT_CORE_HPP
 
+#include <t_logger/logger.hpp>
 #include <ros/ros.h>
 #include <behaviortree_cpp_v3/bt_factory.h>
-#include <behaviortree_cpp_v3/loggers/bt_cout_logger.h>
+#include <maxt_pkg/bt_logger.hpp>
 
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
 
@@ -49,6 +50,7 @@ public:
     void run();
 
 private:
+    const t_logger::Logger logger_ = t_logger::get_logger("SYSTEM", "MaxtCore");
     /**
      * @brief 注册自定义行为树节点
      * 将 MavKit 实例通过依赖注入方式提供给各个节点
@@ -73,7 +75,7 @@ private:
     BT::Blackboard::Ptr mission_blackboard_{BT::Blackboard::create()};
     
     // 日志与调试
-    std::unique_ptr<BT::StdCoutLogger> logger_;
+    BtLogger bt_logger_;
 
     // 配置参数
     std::string xml_path_;

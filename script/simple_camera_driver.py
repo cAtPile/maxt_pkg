@@ -6,6 +6,9 @@ import rospy
 import cv2
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge, CvBridgeError
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("simple_camera_driver")
 
 
 def main(argv):
@@ -17,7 +20,7 @@ def main(argv):
     image_pub = rospy.Publisher("camera/image_raw", Image, queue_size=1)
     capture = cv2.VideoCapture(camera_id)
     if not capture.isOpened():
-        rospy.logerr("Cannot open camera %d", camera_id)
+        logger.error("Cannot open camera %d", camera_id)
         return
     bridge = CvBridge()
     rate = rospy.Rate(rate_duration)
@@ -30,7 +33,7 @@ def main(argv):
                 image_msg.header.frame_id = frame_id
                 image_pub.publish(image_msg)
             except CvBridgeError as e:
-                rospy.logerr(e)
+                logger.error_throttle(2.0, "Image conversion failed: %s", e)
         rate.sleep()
     capture.release()
 

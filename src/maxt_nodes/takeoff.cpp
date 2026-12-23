@@ -2,7 +2,6 @@
 #include <cmath>
 
 namespace maxt {
-
 BT::PortsList TakeoffNode::providedPorts() {
     return {
         BT::InputPort<double>("target_alt", 0.5, "takeoff altitude"),
@@ -30,19 +29,19 @@ BT::NodeStatus TakeoffNode::onStart() {
     reach.param("vertical_vel_tolerance", vertical_velocity_tolerance_, 0.2);
 
     if (!getInput<double>("target_alt", target_alt_)) {
-        ROS_ERROR("TakeoffNode: Invalid target_alt input.");
+        logger_.error("Invalid target_alt input.");
         return BT::NodeStatus::FAILURE;
     }
     for (double value : {target_alt_, ascent_speed_, timeout_, settle_time_,
                          altitude_tolerance_, vertical_velocity_tolerance_}) {
         if (!std::isfinite(value) || value <= 0.0) {
-            ROS_ERROR("TakeoffNode: height, speed, timeout and settling limits must be finite and positive.");
+            logger_.error("height, speed, timeout and settling limits must be finite and positive.");
             return BT::NodeStatus::FAILURE;
         }
     }
 
     if (!mav_.isArmed() || mav_.getMode() != "OFFBOARD") {
-        ROS_ERROR("Takeoff: vehicle must be armed and in OFFBOARD.");
+        logger_.error("vehicle must be armed and in OFFBOARD.");
         return BT::NodeStatus::FAILURE;
     }
     phase_ = Phase::INIT;
@@ -66,14 +65,14 @@ BT::NodeStatus TakeoffNode::onRunning() {
     }
 
     if ((now - start_time_).toSec() > timeout_) {
-        ROS_ERROR("TakeoffNode: Timeout (%.1f s)!", timeout_);
+        logger_.error("Timeout ({:.1f} s)!", timeout_);
         stopClimb();
         return BT::NodeStatus::FAILURE;
     }
 
     if (!mav_.isArmed() || mav_.getMode() != "OFFBOARD" ||
         (phase_ != Phase::INIT && !mav_.hasFreshNavigationData())) {
-        ROS_ERROR("TakeoffNode: feedback unavailable, disarmed, or OFFBOARD exited.");
+        logger_.error("feedback unavailable, disarmed, or OFFBOARD exited.");
         stopClimb();
         return BT::NodeStatus::FAILURE;
     }
@@ -89,7 +88,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
         }
         hold_yaw_ = mav_.get_current_yaw();
         if (!std::isfinite(hold_yaw_)) {
-            ROS_ERROR("Takeoff: invalid heading.");
+            logger_.error("invalid heading.");
             return BT::NodeStatus::FAILURE;
         }
         mav_.setDefaultYaw(hold_yaw_);
@@ -111,7 +110,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
         write_output("takeoff_yaw_raw", hold_yaw_);
         write_output("takeoff_target_z_raw", aim_altitude_raw_);
         if (config().output_ports.count("takeoff_yaw_raw")) {
-            ROS_INFO("TakeoffNode: survey origin=(%.3f,%.3f), fixed yaw=%.2f deg; X forward, Y left.",
+            logger_.info("survey origin=({:.3f},{:.3f}), fixed yaw={:.2f} deg; X forward, Y left.",
                      current.pose.position.x, current.pose.position.y, hold_yaw_*180.0/M_PI);
         }
         goal_raw_ = current;
@@ -146,7 +145,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
         mav_.setRawTarget(takeoff_raw_target);
         mav_.setSetpointMode(SetpointMode::RAW_CTRL);
 
-        ROS_INFO("TakeoffNode: Ascending from z=%.2f to z=%.2f at %.2f m/s, yaw=%.2f",
+        logger_.info("Ascending from z={:.2f} to z={:.2f} at {:.2f} m/s, yaw={:.2f}",
                  current.pose.position.z, aim_altitude_raw_, ascent_speed_, hold_yaw_);
         mav_.playAudio("sample-6s.wav");
         phase_ = Phase::ASCEND;
@@ -160,7 +159,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
             holdTarget();
             stable_since_ = ros::SteadyTime();
             phase_ = Phase::SETTLE;
-            ROS_INFO("TakeoffNode: Switching from ascent to target-height hold at z=%.2f",
+            logger_.info("Switching from ascent to target-height hold at z={:.2f}",
                      aim_altitude_raw_);
         }
         return BT::NodeStatus::RUNNING;
@@ -176,7 +175,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
         }
         if (stable_since_.isZero()) stable_since_ = now;
         if ((now-stable_since_).toSec() < settle_time_) return BT::NodeStatus::RUNNING;
-        ROS_INFO("TakeoffNode: Target height and low velocity stable for %.2f s.", settle_time_);
+        logger_.info("Target height and low velocity stable for {:.2f} s.", settle_time_);
         // Keep the fixed position setpoint active until the next BT action takes over.
         return BT::NodeStatus::SUCCESS;
     }
@@ -186,7 +185,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
 }
 
 void TakeoffNode::onHalted() {
-    ROS_WARN("TakeoffNode: Halted! Holding position.");
+    logger_.warn("Halted! Holding position.");
     stopClimb();
 }
 

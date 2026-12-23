@@ -3,10 +3,9 @@
 #include <maxt_pkg/QrServoResult.h>
 
 namespace maxt {
-
 SendGeoPoseNode::SendGeoPoseNode(const std::string& name,
                                const BT::NodeConfiguration& config, ros::NodeHandle& nh)
-    : BT::SyncActionNode(name, config) {
+    : MaxtSyncActionNode(name, config) {
     publisher_ = nh.advertise<maxt_pkg::QrServoResult>("/QRCode_pose/servo_result", 10);
     pose_subscriber_ = nh.subscribe("/mavros/local_position/pose", 1, &SendGeoPoseNode::onPose, this);
     subscriber_ = nh.subscribe("/mavros/global_position/global", 1,
@@ -38,7 +37,7 @@ void SendGeoPoseNode::onFix(const sensor_msgs::NavSatFix::ConstPtr& message) {
 BT::NodeStatus SendGeoPoseNode::tick() {
     const auto qr_id = getInput<std::string>("msg");
     if (!qr_id) {
-        ROS_WARN("SendGeoPose: missing QR message: %s", qr_id.error().c_str());
+        logger_.warn("missing QR message: {}", qr_id.error());
         return BT::NodeStatus::FAILURE;
     }
 
@@ -48,11 +47,11 @@ BT::NodeStatus SendGeoPoseNode::tick() {
         std::lock_guard<std::mutex> lock(mutex_);
         // 同步 tick 不等待回调；拒绝无效或超过两秒未更新的定位。
         if (!valid_ || (ros::WallTime::now() - received_at_).toSec() > 2.0) {
-            ROS_WARN("SendGeoPose: no valid recent GPS, skipping send");
+            logger_.warn("no valid recent GPS, skipping send");
             return BT::NodeStatus::FAILURE;
         }
         if (!pose_valid_ || (ros::WallTime::now() - pose_received_at_).toSec() > 2.0) {
-            ROS_WARN("SendGeoPose: no valid recent local position, skipping send");
+            logger_.warn("no valid recent local position, skipping send");
             return BT::NodeStatus::FAILURE;
         }
         result.local_position.header = local_pose_.header;
@@ -60,7 +59,7 @@ BT::NodeStatus SendGeoPoseNode::tick() {
         result.fix = fix_;
     }
     publisher_.publish(result);
-    ROS_INFO("SendGeoPose: sent latitude=%.9f longitude=%.9f altitude=%.3f",
+    logger_.info("sent latitude={:.9f} longitude={:.9f} altitude={:.3f}",
              result.fix.latitude, result.fix.longitude, result.fix.altitude);
     return BT::NodeStatus::SUCCESS;
 }

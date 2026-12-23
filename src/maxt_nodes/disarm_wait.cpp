@@ -3,14 +3,13 @@
 #include <cmath>
 
 namespace maxt {
-
 BT::PortsList DisarmWaitNode::providedPorts() {
     return {BT::InputPort<double>("time", "wait time (s)")};
 }
 
 BT::NodeStatus DisarmWaitNode::onStart() {
     if (!getInput("time", seconds_) || !std::isfinite(seconds_) || seconds_ < 0) {
-        ROS_ERROR("%s: time must be a finite, non-negative duration in seconds.", name().c_str());
+        logger_.error("{}: time must be a finite, non-negative duration in seconds.", name());
         return BT::NodeStatus::FAILURE;
     }
     start_ = ros::Time::now();

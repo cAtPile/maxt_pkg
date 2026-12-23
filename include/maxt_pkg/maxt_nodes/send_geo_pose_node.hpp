@@ -1,7 +1,7 @@
 #ifndef MAXT_SEND_GEO_POSE_NODE_HPP
 #define MAXT_SEND_GEO_POSE_NODE_HPP
 
-#include <behaviortree_cpp_v3/action_node.h>
+#include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <ros/ros.h>
 #include <sensor_msgs/NavSatFix.h>
 #include <geometry_msgs/PoseStamped.h>
@@ -9,7 +9,7 @@
 
 namespace maxt {
 
-class SendGeoPoseNode : public BT::SyncActionNode {
+class SendGeoPoseNode : public MaxtSyncActionNode {
 public:
     SendGeoPoseNode(const std::string& name, const BT::NodeConfiguration& config,
                     ros::NodeHandle& nh);

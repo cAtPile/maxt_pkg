@@ -3,7 +3,6 @@
 #include <maxt_pkg/survey_geometry.hpp>
 
 namespace maxt {
-
 BT::PortsList Heading2Local::providedPorts() {
     return {BT::InputPort<double>("base_Longitude"), BT::InputPort<double>("base_Latitude"),
             BT::InputPort<double>("headingYaw"), BT::InputPort<double>("target_n"),
@@ -16,11 +15,12 @@ BT::NodeStatus Heading2Local::tick() {
     if (!getInput("base_Longitude", longitude) || !getInput("base_Latitude", latitude) ||
         !getInput("headingYaw", heading_deg) || !getInput("target_n", forward) ||
         !getInput("target_e", right)) {
-        ROS_ERROR("[Heading2Local] Missing heading, displacement or base coordinates.");
+        logger_.error("Missing heading, displacement or base coordinates.");
         return BT::NodeStatus::FAILURE;
     }
     double x, y;
     if (!geoToLocalXY(mav_, longitude, latitude, x, y)) {
+        logger_.error("Current navigation data unavailable.");
         return BT::NodeStatus::FAILURE;
     }
     // 罗盘航向从北顺时针计角；ENU 旋转函数使用从东逆时针计角和向左的横轴。

@@ -1,3 +1,4 @@
+#include <t_logger/logger.hpp>
 #include <maxt_pkg/audio_caller.hpp>
 #include <maxt_pkg/PlayAudio.h>
 #include <maxt_pkg/Say.h>
@@ -58,7 +59,7 @@ AudioCaller::AudioCaller(const ros::NodeHandle& nh, const std::string& service_n
                 state->busy = false;
             }
         } catch (const std::exception& error) {
-            ROS_WARN("Audio worker stopped: %s", error.what());
+            t_logger::get_logger("SYSTEM", "AudioCaller").warn("Audio worker stopped: {}", error.what());
         }
         state->stopped.store(true);
     }).detach();

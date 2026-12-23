@@ -1,11 +1,11 @@
 #pragma once
 
-#include <behaviortree_cpp_v3/action_node.h>
+#include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <ros/ros.h>
 
 namespace maxt {
 
-class ReportPathNode : public BT::SyncActionNode {
+class ReportPathNode : public MaxtSyncActionNode {
 public:
     ReportPathNode(const std::string& name, const BT::NodeConfiguration& config);
     static BT::PortsList providedPorts();

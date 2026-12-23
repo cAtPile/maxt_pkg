@@ -2,7 +2,6 @@
 #include <ros/ros.h>
 
 namespace maxt {
-
 BT::PortsList GetRegionWaypointNode::providedPorts() {
     return {
         BT::InputPort<RegionWaypoints>("waypoints"),
@@ -23,7 +22,7 @@ BT::NodeStatus GetRegionWaypointNode::tick() {
     setOutput("x", waypoints[index][0]);
     setOutput("y", waypoints[index][1]);
     setOutput("next_index", index + 1);
-    ROS_INFO("[GetRegionWaypoint] index=%d waypoint=(%.3f, %.3f)",
+    logger_.info("index={:d} waypoint=({:.3f}, {:.3f})",
              index, waypoints[index][0], waypoints[index][1]);
     return BT::NodeStatus::SUCCESS;
 }

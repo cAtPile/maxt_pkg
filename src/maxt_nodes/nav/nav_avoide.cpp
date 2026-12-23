@@ -6,10 +6,9 @@
 #include <cmath>
 
 namespace maxt {
-
 NavAvoideNode::NavAvoideNode(const std::string& name, const BT::NodeConfiguration& config,
                              MavKit& mav, const ros::NodeHandle& nh)
-    : BT::StatefulActionNode(name, config), mav_(mav), nh_(nh, ros::this_node::getNamespace()),
+    : MaxtStatefulActionNode(name, config), mav_(mav), nh_(nh, ros::this_node::getNamespace()),
       tf_listener_(tf_buffer_) {
     nh_.setCallbackQueue(&queue_);
     goals_ = nh_.advertise<geometry_msgs::PoseStamped>("/goal", 1);
@@ -35,7 +34,7 @@ BT::NodeStatus NavAvoideNode::onStart() {
         !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
         !std::isfinite(timeout_) || timeout_ <= 0 ||
         !std::isfinite(tolerance_) || tolerance_ <= 0) {
-        ROS_ERROR("[NavAvoide] Invalid goal, timeout or tolerance.");
+        logger_.error("Invalid goal, timeout or tolerance.");
         return BT::NodeStatus::FAILURE;
     }
     sent_ = endpoint_commanded_ = false;
@@ -49,7 +48,7 @@ BT::NodeStatus NavAvoideNode::onStart() {
 
 BT::NodeStatus NavAvoideNode::onRunning() {
     if ((ros::WallTime::now() - start_).toSec() >= timeout_) {
-        ROS_WARN("[NavAvoide] Timed out before reaching the goal.");
+        logger_.warn("Timed out before reaching the goal.");
         onHalted();
         return BT::NodeStatus::FAILURE;
     }
@@ -62,8 +61,8 @@ BT::NodeStatus NavAvoideNode::onRunning() {
         goals_.publish(goal_);
         sent_ = true;
         const auto& p = goal_.pose.position;
-        ROS_INFO("[NavAvoide] Published /goal in %s: pos=(%.3f, %.3f, %.3f), stamp=%.3f",
-                 goal_.header.frame_id.c_str(), p.x, p.y, p.z, goal_.header.stamp.toSec());
+        logger_.info("Published /goal in {}: pos=({:.3f}, {:.3f}, {:.3f}), stamp={:.3f}",
+                 goal_.header.frame_id, p.x, p.y, p.z, goal_.header.stamp.toSec());
     }
     queue_.callAvailable(ros::WallDuration(0));
     if (!endpoint_commanded_) return BT::NodeStatus::RUNNING;
@@ -85,10 +84,10 @@ void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
     } else if (msg->trajectory_flag != msg->TRAJECTORY_STATUS_READY) {
         rejection = "trajectory status is not READY";
     }
-    ROS_INFO_THROTTLE(1.0,
-        "[NavAvoide] /position_cmd %s: trajectory_id=%u flag=%u frame=%s stamp=%.3f "
-        "pos=(%.3f, %.3f, %.3f) vel=(%.3f, %.3f, %.3f) acc=(%.3f, %.3f, %.3f) "
-        "yaw=%.3f yaw_rate=%.3f",
+    logger_.info_throttle(1.0,
+        "/position_cmd {}: trajectory_id={} flag={} frame={} stamp={:.3f} "
+        "pos=({:.3f}, {:.3f}, {:.3f}) vel=({:.3f}, {:.3f}, {:.3f}) acc=({:.3f}, {:.3f}, {:.3f}) "
+        "yaw={:.3f} yaw_rate={:.3f}",
         rejection ? rejection : "accepted",
         static_cast<unsigned>(msg->trajectory_id), static_cast<unsigned>(msg->trajectory_flag),
         msg->header.frame_id.c_str(), msg->header.stamp.toSec(),
@@ -160,7 +159,7 @@ void NavAvoideNode::cloud(const sensor_msgs::PointCloud::ConstPtr& msg) {
             cloud_forwarded_ = true;
         }
     } catch (const tf2::TransformException& e) {
-        ROS_WARN_THROTTLE(1.0, "[NavAvoide] Cannot transform lidar cloud to %s: %s",
+        logger_.warn_throttle(1.0, "Cannot transform lidar cloud to {}: {}",
                           frame.c_str(), e.what());
     }
 }

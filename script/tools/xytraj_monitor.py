@@ -8,6 +8,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 from geometry_msgs.msg import PoseStamped
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("xytraj_monitor")
 
 class XYTrajectoryMonitor:
     def __init__(self):
@@ -46,8 +49,8 @@ class XYTrajectoryMonitor:
         # 在图形和数据初始化完成后开始接收消息。
         self.pose_sub = rospy.Subscriber(self.pose_topic, PoseStamped, self.pose_callback)
 
-        rospy.loginfo("XY Trajectory Monitor started!")
-        rospy.loginfo("Subscribing to: %s", self.pose_topic)
+        logger.info("XY Trajectory Monitor started!")
+        logger.info("Subscribing to: %s", self.pose_topic)
         
     def pose_callback(self, msg):
         """处理位置消息"""

@@ -126,6 +126,14 @@ add_library(maxt_moving_target_plugin SHARED src/sim/moving_target_plugin.cpp)
 target_include_directories(maxt_moving_target_plugin PRIVATE ${GAZEBO_INCLUDE_DIRS})
 target_link_libraries(maxt_moving_target_plugin ${GAZEBO_LIBRARIES} ${catkin_LIBRARIES})
 
+add_subdirectory(t_logger)
+add_library(maxt_logger_python SHARED t_logger/python/bridge.cpp)
+target_link_libraries(maxt_logger_python PRIVATE t_logger)
+configure_file(t_logger/python/t_logger.py
+  ${CATKIN_DEVEL_PREFIX}/${CATKIN_PACKAGE_PYTHON_DESTINATION}/t_logger.py COPYONLY)
+install(FILES t_logger/python/t_logger.py DESTINATION ${CATKIN_PACKAGE_PYTHON_DESTINATION})
+install(TARGETS maxt_logger_python LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION})
+
 ## Declare a C++ library
 add_library(${PROJECT_NAME}
   src/audio_caller.cpp
@@ -198,6 +206,8 @@ add_dependencies(maxt_test_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXP
 
 ## Specify libraries to link a library or executable target against
 target_link_libraries(${PROJECT_NAME}
+  PUBLIC
+  t_logger
   yaml-cpp
   ${GeographicLib_LIBRARIES}
   ${catkin_LIBRARIES}
@@ -245,7 +255,7 @@ add_executable(lidar_cloud_adapter nodes/lidar_cloud_adapter.cpp)
 target_link_libraries(lidar_cloud_adapter ${catkin_LIBRARIES})
 
 add_executable(lidar_grid nodes/lidar_grid.cpp)
-target_link_libraries(lidar_grid ${catkin_LIBRARIES})
+target_link_libraries(lidar_grid t_logger ${catkin_LIBRARIES})
 
 install(TARGETS maxt_test_node lidar_grid lidar_cloud_adapter
   RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
@@ -253,7 +263,7 @@ install(TARGETS maxt_test_node lidar_grid lidar_cloud_adapter
 
 ## Mark libraries for installation
 ## See http://docs.ros.org/melodic/api/catkin/html/howto/format1/building_libraries.html
-install(TARGETS ${PROJECT_NAME} maxt_moving_target_plugin
+install(TARGETS ${PROJECT_NAME} maxt_moving_target_plugin t_logger
   ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
   LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
   RUNTIME DESTINATION ${CATKIN_GLOBAL_BIN_DESTINATION}

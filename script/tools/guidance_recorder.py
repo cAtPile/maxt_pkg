@@ -7,6 +7,9 @@ from threading import Lock
 import rospy
 from geometry_msgs.msg import TwistStamped
 from maxt_pkg.msg import GuidanceActionFeedback
+from maxt_pkg.t_logger import get_logger
+
+logger = get_logger("guidance_recorder")
 
 
 def main():
@@ -45,7 +48,7 @@ def main():
         rospy.Subscriber("/mavros/local_position/velocity_local", TwistStamped, on_velocity,
                          queue_size=1)
         rospy.Subscriber("/guidance/feedback", GuidanceActionFeedback, on_feedback, queue_size=20)
-        rospy.loginfo("Waiting for visible guidance feedback. CSV: %s", path)
+        logger.info("Waiting for visible guidance feedback. CSV: %s", path)
         rospy.spin()
 
 
