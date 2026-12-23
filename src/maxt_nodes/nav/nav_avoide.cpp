@@ -1,6 +1,6 @@
 #include <maxt_pkg/maxt_nodes/nav/nav_avoide_node.hpp>
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
-#include <mavros_msgs/PositionTarget.h>
+#include <maxt_pkg/adaptor_r1/planner_debug.hpp>
 #include <sensor_msgs/point_cloud_conversion.h>
 #include <tf2/LinearMath/Transform.h>
 #include <cmath>
@@ -12,7 +12,7 @@ NavAvoideNode::NavAvoideNode(const std::string& name, const BT::NodeConfiguratio
       tf_listener_(tf_buffer_) {
     nh_.setCallbackQueue(&queue_);
     goals_ = nh_.advertise<geometry_msgs::PoseStamped>("/goal", 1);
-    targets_ = nh_.advertise<mavros_msgs::PositionTarget>("diff_planner/setpoint", 1);
+    targets_ = adaptor_r1::advertisePlannerDebug(nh_);
     planner_cloud_ = nh_.advertise<sensor_msgs::PointCloud2>("/cloud", 1);
     planner_odom_ = nh_.advertise<nav_msgs::Odometry>("/diff_planner/odom", 1);
 }
@@ -37,7 +37,7 @@ BT::NodeStatus NavAvoideNode::onStart() {
         logger_.error("Invalid goal, timeout or tolerance.");
         return BT::NodeStatus::FAILURE;
     }
-    sent_ = endpoint_commanded_ = false;
+    target_rejected_ = sent_ = endpoint_commanded_ = false;
     odom_forwarded_ = cloud_forwarded_ = false;
     start_ = ros::WallTime::now();
     commands_ = nh_.subscribe("/position_cmd", 1, &NavAvoideNode::command, this);
@@ -65,6 +65,11 @@ BT::NodeStatus NavAvoideNode::onRunning() {
                  goal_.header.frame_id, p.x, p.y, p.z, goal_.header.stamp.toSec());
     }
     queue_.callAvailable(ros::WallDuration(0));
+    if (target_rejected_) {
+        logger_.error("Avoidance target rejected.");
+        onHalted();
+        return BT::NodeStatus::FAILURE;
+    }
     if (!endpoint_commanded_) return BT::NodeStatus::RUNNING;
     const auto& p = pose.pose.position;
     const auto& goal = goal_.pose.position;
@@ -76,6 +81,7 @@ BT::NodeStatus NavAvoideNode::onRunning() {
 }
 
 void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
+    if (target_rejected_) return;
     const char* rejection = nullptr;
     if (!sent_) {
         rejection = "goal not published";
@@ -83,6 +89,17 @@ void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
         rejection = "command predates goal";
     } else if (msg->trajectory_flag != msg->TRAJECTORY_STATUS_READY) {
         rejection = "trajectory status is not READY";
+    }
+    if (!rejection) {
+        const CurveState sample{
+            {msg->position.x, msg->position.y, msg->position.z},
+            {msg->velocity.x, msg->velocity.y, msg->velocity.z},
+            {msg->acceleration.x, msg->acceleration.y, msg->acceleration.z}};
+        if (!mav_.setAvoidanceTarget(sample, msg->yaw, msg->yaw_dot)) {
+            endpoint_commanded_ = false;
+            target_rejected_ = !mav_.isSlowingDown();
+            rejection = target_rejected_ ? "target rejected" : "slowing down";
+        }
     }
     logger_.info_throttle(1.0,
         "/position_cmd {}: trajectory_id={} flag={} frame={} stamp={:.3f} "
@@ -97,22 +114,10 @@ void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
         msg->yaw, msg->yaw_dot);
     if (rejection) return;
 
-    mavros_msgs::PositionTarget target;
-    target.header = msg->header;
-    // Diff-Planner labels samples "world" and computes them in the input odometry frame.
-    target.header.frame_id = goal_.header.frame_id;
-    target.coordinate_frame = target.FRAME_LOCAL_NED;
-    target.position = msg->position;
-    target.velocity = msg->velocity;
-    target.acceleration_or_force = msg->acceleration;
-    target.yaw = msg->yaw;
-    target.yaw_rate = msg->yaw_dot;
-    targets_.publish(target);
-    mav_.setRawTarget(target, false);
-    mav_.setSetpointMode(SetpointMode::RAW_CTRL);
+    adaptor_r1::publishPlannerDebug(targets_, *msg, goal_.header.frame_id);
     const auto& p = goal_.pose.position;
-    endpoint_commanded_ = std::hypot(p.x - target.position.x, p.y - target.position.y,
-                                     p.z - target.position.z) <= tolerance_;
+    endpoint_commanded_ = std::hypot(p.x - msg->position.x, p.y - msg->position.y,
+                                     p.z - msg->position.z) <= tolerance_;
 }
 
 void NavAvoideNode::odometry(const nav_msgs::Odometry::ConstPtr& msg) {

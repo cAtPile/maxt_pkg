@@ -18,7 +18,7 @@ public:
 private:
     double hover_duration_{1.0};
     ros::Time start_time_;
-    Pose start_hover_pose_;
+    bool waiting_for_stop_{false};
 };
 
 } // namespace maxt

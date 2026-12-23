@@ -40,6 +40,7 @@ private:
     geometry_msgs::PoseStamped goal_;
     ros::WallTime start_;
     double timeout_, tolerance_;
+    bool target_rejected_{false};
     bool sent_{false}, endpoint_commanded_{false};
     bool odom_forwarded_{false}, cloud_forwarded_{false};
 };

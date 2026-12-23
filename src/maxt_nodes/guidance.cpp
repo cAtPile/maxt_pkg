@@ -48,8 +48,10 @@ BT::NodeStatus GuidanceNode::onStart() {
     pid_u_ = PIDController(kp_, ki_, kd_, integral_max_, max_speed_);
     pid_v_ = PIDController(kp_, ki_, kd_, integral_max_, max_speed_);
 
-    hold_z_ = mav_.GetCalibratePose().position.z();
-    hold_yaw_ = mav_.get_current_yaw();
+    const auto sample = mav_.getPoseSample();
+    if (!sample.valid) return finish(BT::NodeStatus::FAILURE, "FAIL: missing local pose");
+    hold_z_ = sample.pose.position.z();
+    hold_yaw_ = mav_.getHoldYaw();
 
     start_time_ = ros::Time::now();
     last_update_ = start_time_;
@@ -179,7 +181,7 @@ BT::NodeStatus GuidanceNode::onRunning() {
                                      : "FAIL: not aligned");
             }
 
-            if (sequence == processed_sequence_) {
+            if (mav_.isSlowingDown() || sequence == processed_sequence_) {
                 return BT::NodeStatus::RUNNING;
             }
 
@@ -200,23 +202,10 @@ BT::NodeStatus GuidanceNode::onRunning() {
                 vy *= max_speed_ / speed;
             }
 
-            mavros_msgs::PositionTarget target;
-            target.header.frame_id = "map";
-            target.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
-            target.type_mask = mavros_msgs::PositionTarget::IGNORE_PX |
-                mavros_msgs::PositionTarget::IGNORE_PY |
-                mavros_msgs::PositionTarget::IGNORE_VZ |
-                mavros_msgs::PositionTarget::IGNORE_AFX |
-                mavros_msgs::PositionTarget::IGNORE_AFY |
-                mavros_msgs::PositionTarget::IGNORE_AFZ |
-                mavros_msgs::PositionTarget::IGNORE_YAW_RATE;
-            target.velocity.x = vx;
-            target.velocity.y = vy;
-            target.position.z = hold_z_;
-            target.yaw = hold_yaw_;
-
-            mav_.setRawTarget(target);
-            mav_.setSetpointMode(SetpointMode::RAW_CTRL);
+            if (!mav_.setGuidanceTarget(hold_z_, {vx, vy}, hold_yaw_)) {
+                if (mav_.isSlowingDown()) return BT::NodeStatus::RUNNING;
+                return finish(BT::NodeStatus::FAILURE, "FAIL: guidance target rejected");
+            }
             processed_sequence_ = sequence;
             last_update_ = received;
             return BT::NodeStatus::RUNNING;

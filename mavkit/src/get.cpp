@@ -2,6 +2,7 @@
 #include <tf2/LinearMath/Quaternion.h>
 #include <tf2/LinearMath/Matrix3x3.h>
 #include <cmath>
+#include <limits>
 
 namespace mavkit {
 namespace pose_tools {
@@ -109,16 +110,26 @@ Twist MavKit::getCurrentTwist() const {
     return {Eigen::Vector3d(v.x, v.y, v.z), Eigen::Vector3d(w.x, w.y, w.z)};
 }
 
+namespace {
+double measuredYaw(const geometry_msgs::Quaternion& orientation) {
+    tf2::Quaternion q(orientation.x, orientation.y, orientation.z, orientation.w);
+    if (!std::isfinite(q.length2()) || q.length2() < 1e-12) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    double roll, pitch, yaw;
+    tf2::Matrix3x3(q).getRPY(roll, pitch, yaw);
+    return yaw;
+}
+} // namespace
+
 double MavKit::get_current_yaw() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
-    tf2::Quaternion q(current_pose_.pose.orientation.x,
-                      current_pose_.pose.orientation.y,
-                      current_pose_.pose.orientation.z,
-                      current_pose_.pose.orientation.w);
-    tf2::Matrix3x3 m(q);
-    double roll, pitch, yaw;
-    m.getRPY(roll, pitch, yaw);
-    return yaw;
+    return measuredYaw(current_pose_.pose.orientation);
+}
+
+double MavKit::getHoldYaw() const {
+    std::lock_guard<std::mutex> lock(data_mtx_);
+    return has_default_yaw_ ? default_yaw_ : measuredYaw(current_pose_.pose.orientation);
 }
 
 double MavKit::getCurveTime() const {

@@ -15,9 +15,9 @@ public:
     BT::NodeStatus onRunning() override;
     void onHalted() override;
 private:
-    void publish(double yaw, double yaw_rate, bool rate_control);
     ros::NodeHandle nh_;
-    geometry_msgs::Point position_;
+    Eigen::Vector3d position_{Eigen::Vector3d::Zero()};
+    bool waiting_for_stop_{false};
     double target_yaw_{0.0}, duration_{0.0}, timeout_{60.0};
     double tolerance_{0.0}, hold_timeout_{3.0};
     double coefficients_[6]{};

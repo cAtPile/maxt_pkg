@@ -31,13 +31,11 @@ private:
     double altitude_tolerance_{0.1};
     double vertical_velocity_tolerance_{0.2};
     double settle_time_{0.4};
-    geometry_msgs::PoseStamped goal_raw_;
-    geometry_msgs::Point last_valid_position_;
-    mavros_msgs::PositionTarget hold_target_;
+    Eigen::Vector3d goal_raw_{Eigen::Vector3d::Zero()};
+    Eigen::Vector3d last_valid_position_{Eigen::Vector3d::Zero()};
     bool target_initialized_{false};
     ros::SteadyTime start_time_, stable_since_;
 
-    void holdTarget();
     void stopClimb();
 };
 

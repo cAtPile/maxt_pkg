@@ -49,18 +49,22 @@ BT::NodeStatus ReHeadingNode::onStart() {
         logger_.error("Invalid configuration.");
         return BT::NodeStatus::FAILURE;
     }
-    const auto pose = mav_.GetRawPose();
+    waiting_for_stop_ = mav_.isSlowingDown();
+    if (waiting_for_stop_) {
+        start_time_ = ros::Time::now();
+        return BT::NodeStatus::RUNNING;
+    }
+    const auto sample = mav_.getPoseSample();
+    const auto& pose = sample.pose;
     const auto& q = pose.orientation;
     const double norm2 = q.squaredNorm();
-    if (!std::isfinite(norm2) || norm2 < 1e-12 ||
+    if (!sample.valid || !std::isfinite(norm2) || norm2 < 1e-12 ||
         !std::isfinite(pose.position.x()) || !std::isfinite(pose.position.y()) ||
         !std::isfinite(pose.position.z())) {
         logger_.error("Invalid raw pose.");
         return BT::NodeStatus::FAILURE;
     }
-    position_.x = pose.position.x();
-    position_.y = pose.position.y();
-    position_.z = pose.position.z();
+    position_ = pose.position;
     last_yaw_ = measured_yaw_ = yawOf(pose);
     target_yaw_ = wrap((90.0 - std::remainder(angle, 360.0)) * M_PI / 180.0);
     const double delta = wrap(target_yaw_ - last_yaw_);
@@ -72,31 +76,26 @@ BT::NodeStatus ReHeadingNode::onStart() {
                             duration_, coefficients_);
     start_time_ = last_time_ = ros::Time::now();
     holding_ = false;
-    publish(last_yaw_, 0.0, false);
-    mav_.setSetpointMode(SetpointMode::RAW_CTRL);
+    if (!mav_.setHeadingTarget(position_, last_yaw_, 0.0)) {
+        logger_.error("Initial heading target rejected.");
+        mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+        return BT::NodeStatus::FAILURE;
+    }
     logger_.info("START: local_yaw={:.2f} deg target_local_yaw={:.2f} deg T={:.2f}s",
              last_yaw_ * 180.0 / M_PI, target_yaw_ * 180.0 / M_PI, duration_);
     return BT::NodeStatus::RUNNING;
 }
 
-void ReHeadingNode::publish(double yaw, double yaw_rate, bool rate_control) {
-    mavros_msgs::PositionTarget target;
-    target.header.stamp = ros::Time::now();
-    target.header.frame_id = "map";
-    target.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
-    target.type_mask = mavros_msgs::PositionTarget::IGNORE_VX |
-        mavros_msgs::PositionTarget::IGNORE_VY | mavros_msgs::PositionTarget::IGNORE_VZ |
-        mavros_msgs::PositionTarget::IGNORE_AFX | mavros_msgs::PositionTarget::IGNORE_AFY |
-        mavros_msgs::PositionTarget::IGNORE_AFZ;
-    if (rate_control) target.type_mask |= mavros_msgs::PositionTarget::IGNORE_YAW;
-    target.position = position_;
-    target.yaw = wrap(yaw);
-    target.yaw_rate = yaw_rate;
-    mav_.setRawTarget(target, false);
-}
-
 BT::NodeStatus ReHeadingNode::onRunning() {
     const auto now = ros::Time::now();
+    if (waiting_for_stop_) {
+        if ((now - start_time_).toSec() > timeout_) {
+            logger_.error("Timeout waiting for slowdown.");
+            return BT::NodeStatus::FAILURE;
+        }
+        if (mav_.isSlowingDown()) return BT::NodeStatus::RUNNING;
+        return onStart();
+    }
     const double dt = (now - last_time_).toSec();
     if (dt <= 1e-6) return BT::NodeStatus::RUNNING;
     last_time_ = now;
@@ -109,15 +108,23 @@ BT::NodeStatus ReHeadingNode::onRunning() {
         return BT::NodeStatus::FAILURE;
     }
     if (elapsed < duration_) {
-        publish(QuinticCurve::evalPos(coefficients_, elapsed),
-                QuinticCurve::evalVel(coefficients_, elapsed), false);
+        const double reference = wrap(QuinticCurve::evalPos(coefficients_, elapsed));
+        const double rate = QuinticCurve::evalVel(coefficients_, elapsed);
+        if (!mav_.setHeadingTarget(position_, reference, rate)) {
+            logger_.error("Heading target rejected.");
+            mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+            return BT::NodeStatus::FAILURE;
+        }
         return BT::NodeStatus::RUNNING;
     }
     if (!holding_) {
+        if (!mav_.setPIDYawTarget(position_, target_yaw_)) {
+            logger_.error("Heading PID target rejected.");
+            mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+            return BT::NodeStatus::FAILURE;
+        }
         holding_ = true;
         hold_start_ = now;
-        mav_.setPIDYawTarget(position_, target_yaw_);
-        mav_.setSetpointMode(SetpointMode::PID_CTRL);
     }
     const double error = wrap(target_yaw_ - yaw);
     if (std::abs(error) < tolerance_ || (now - hold_start_).toSec() > hold_timeout_) {
@@ -135,6 +142,7 @@ BT::NodeStatus ReHeadingNode::onRunning() {
 }
 
 void ReHeadingNode::onHalted() {
+    if (waiting_for_stop_) return;
     mav_.setDefaultYaw(yawOf(mav_.GetRawPose()));
     mav_.setSetpointMode(SetpointMode::SLOW_DOWN);
 }

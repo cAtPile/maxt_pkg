@@ -11,13 +11,12 @@ bool MavKit::ReachAltitudeCheck(double altitude_raw) const {
     return std::abs(altitude_error) <= vertical_alt_tolerance_;
 }
 
-bool MavKit::ReachPoseCheck(geometry_msgs::PoseStamped pose_raw) const {
+bool MavKit::ReachPoseCheck(const Eigen::Vector3d& target) const {
     std::lock_guard<std::mutex> lock(data_mtx_);
     const auto& position = current_pose_.pose.position;
-    const auto& target = pose_raw.pose.position;
-    const double dx = position.x - target.x;
-    const double dy = position.y - target.y;
-    const double dz = position.z - target.z;
+    const double dx = position.x - target.x();
+    const double dy = position.y - target.y();
+    const double dz = position.z - target.z();
     const double distance = std::sqrt(dx * dx + dy * dy + dz * dz);
     const auto& linear = current_twist_.twist.linear;
     const double speed = std::sqrt(linear.x * linear.x +

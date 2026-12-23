@@ -1,4 +1,5 @@
 #include <mavkit/maxt_mav.hpp>
+#include "local_targets.hpp"
 #include <tf2/LinearMath/Matrix3x3.h>
 #include <tf2/LinearMath/Quaternion.h>
 
@@ -50,20 +51,20 @@ void MavKit::setPIDTarget(const Eigen::Vector3d& position, bool raw_local) {
     pid_raw_target_.position.z = position.z();
 }
 
-void MavKit::setPIDYawTarget(const geometry_msgs::Point& position, double yaw) {
+bool MavKit::setPIDYawTarget(const Eigen::Vector3d& position, double yaw) {
+    auto target = local_targets::heading(position, yaw, 0.0);
+    if (!local_targets::valid(target)) return false;
+    target.type_mask |= mavros_msgs::PositionTarget::IGNORE_YAW;
     std::lock_guard<std::mutex> lock(data_mtx_);
+    if (blocksTakeoverLocked(SetpointMode::PID_CTRL)) return false;
     configurePIDControllers();
     pid_target_kind_ = PIDTargetKind::YAW;
     pid_raw_local_ = true;
     pid_target_yaw_ = yaw;
-    pid_raw_target_ = mavros_msgs::PositionTarget();
-    auto& target = pid_raw_target_;
-    target.header.frame_id = "map";
-    target.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
-    target.position = position;
-    using T = mavros_msgs::PositionTarget;
-    target.type_mask = T::IGNORE_VX | T::IGNORE_VY | T::IGNORE_VZ |
-        T::IGNORE_AFX | T::IGNORE_AFY | T::IGNORE_AFZ | T::IGNORE_YAW;
+    pid_raw_target_ = target;
+    velocity_transition_ = false;
+    setpoint_mode_ = SetpointMode::PID_CTRL;
+    return true;
 }
 
 void MavKit::setGlobalPIDTarget(const GlobalNavCurve& curve,

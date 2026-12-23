@@ -174,6 +174,7 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/nav/map_to_local.cpp
   src/maxt_nodes/nav/nav_raw.cpp
   src/maxt_nodes/nav/nav_avoide.cpp
+  src/adaptor_r1/planner_debug.cpp
 )
 
 ## Add cmake target dependencies of the library

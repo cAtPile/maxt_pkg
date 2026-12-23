@@ -160,7 +160,7 @@ public:
     // 每次调用重置 PID 并读取 nav/pid_*，随后由调用方切换到 PID_CTRL。
     void setPIDTarget(const Eigen::Vector3d& position, bool raw_local = false);
     // 固定原始 local 位置，仅用航向 PID 输出角速度。
-    void setPIDYawTarget(const geometry_msgs::Point& position, double yaw);
+    [[nodiscard]] bool setPIDYawTarget(const Eigen::Vector3d& position, double yaw);
     // 接管全球导航末端：未结束的平移/航向曲线继续采样，结束后分别进入 PID。
     void setGlobalPIDTarget(const GlobalNavCurve& curve,
                             const std::array<double, 6>& yaw_coefficients,
@@ -230,6 +230,8 @@ public:
      * @return double 偏航角 (rad)
      */
     double get_current_yaw() const;
+    // 优先保持已锁定航向，未锁定时取当前实测航向。
+    double getHoldYaw() const;
 
     // 起飞前锁定 MAVROS 本地 ENU 偏航，供后续设点统一保持。
     void setDefaultYaw(double yaw);
@@ -246,7 +248,7 @@ public:
 
     // 原始局部坐标下的到达检查，要求位置及零速度误差同时满足配置容差。
     bool ReachAltitudeCheck(double altitude_raw) const;
-    bool ReachPoseCheck(geometry_msgs::PoseStamped pose_raw) const;
+    bool ReachPoseCheck(const Eigen::Vector3d& target) const;
 
     // --- Home点管理 ---
     /**

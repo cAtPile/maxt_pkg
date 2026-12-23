@@ -43,7 +43,16 @@ BT::NodeStatus TouchDownNode::onStart() {
 BT::NodeStatus TouchDownNode::onRunning() {
     ros::Time now = ros::Time::now();
 
-    // 超时强制 disarm，不切模式
+    // 尚未下发下降指令时，等待减速结束。等待超时不触发降落后的上锁逻辑。
+    if (phase_ == Phase::INIT) {
+        if ((now - start_time_).toSec() > timeout_) {
+            logger_.error("Timeout before descent.");
+            return BT::NodeStatus::FAILURE;
+        }
+        if (mav_.isSlowingDown()) return BT::NodeStatus::RUNNING;
+    }
+
+    // 下降后的原有超时处理
     if ((now - start_time_).toSec() > timeout_) {
         logger_.error("Timeout ({:.1f} s)! Forced disarm.", timeout_);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
@@ -56,33 +65,23 @@ BT::NodeStatus TouchDownNode::onRunning() {
     switch (phase_) {
 
     case Phase::INIT: {
-        auto current = mav_.GetRawPose();
+        const auto sample = mav_.getPoseSample();
+        const auto& current = sample.pose;
         hold_x_ = current.position.x();
         hold_y_ = current.position.y();
 
-        mavros_msgs::PositionTarget target;
-        target.header.frame_id = "map";
-        target.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
-        target.type_mask =
-            mavros_msgs::PositionTarget::IGNORE_PZ |
-            mavros_msgs::PositionTarget::IGNORE_VX |
-            mavros_msgs::PositionTarget::IGNORE_VY |
-            mavros_msgs::PositionTarget::IGNORE_AFX |
-            mavros_msgs::PositionTarget::IGNORE_AFY |
-            mavros_msgs::PositionTarget::IGNORE_AFZ |
-            mavros_msgs::PositionTarget::IGNORE_YAW;
-        target.position.x = hold_x_;
-        target.position.y = hold_y_;
-        target.velocity.z = descent_speed_;
-        target.yaw_rate = 0.0;
-        mav_.setRawTarget(target);
-
-        mav_.setSetpointMode(SetpointMode::RAW_CTRL);
+        if (!sample.valid ||
+            !mav_.setVerticalTarget({hold_x_, hold_y_}, descent_speed_, mav_.getHoldYaw())) {
+            logger_.error("Missing pose or descent target rejected.");
+            mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+            return BT::NodeStatus::FAILURE;
+        }
 
         mav_.playAudio("music-sua.wav");
 
         logger_.info("Descending from ({:.2f}, {:.2f}) at {:.2f} m/s",
                  hold_x_, hold_y_, descent_speed_);
+        start_time_ = now;
         phase_ = Phase::DESCEND;
         return BT::NodeStatus::RUNNING;
     }
