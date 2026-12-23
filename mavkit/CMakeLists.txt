@@ -14,6 +14,8 @@ endif()
 
 add_library(mavkit
   src/callback.cpp
+  src/control.cpp
+  src/local_targets.cpp
   src/get.cpp
   src/maxt_mav_cb.cpp
   src/maxt_mav_con.cpp
@@ -37,3 +39,12 @@ add_dependencies(mavkit ${catkin_EXPORTED_TARGETS})
 
 install(TARGETS mavkit LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
 install(DIRECTORY include/mavkit DESTINATION include)
+
+if(CATKIN_ENABLE_TESTING AND TARGET gtest)
+  add_executable(mavkit_local_targets_test EXCLUDE_FROM_ALL test/local_targets.cpp)
+  target_link_libraries(mavkit_local_targets_test PRIVATE mavkit gtest)
+  add_test(NAME mavkit_local_targets COMMAND mavkit_local_targets_test)
+  if(TARGET tests)
+    add_dependencies(tests mavkit_local_targets_test)
+  endif()
+endif()

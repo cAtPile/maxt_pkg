@@ -118,6 +118,19 @@ public:
      */
     void setTargetPose(double x, double y, double z);
 
+    // 原始 local ENU，单位 m、m/s、m/s²、rad、rad/s。显式航向不受默认航向覆盖。
+    // 成功时同时切换到 RAW_CTRL，定时器持续发送最后一个目标。
+    // 非法数值或正在减速时返回 false，保留原目标和模式。
+    [[nodiscard]] bool setHoverTarget(const Eigen::Vector3d& position, double yaw);
+    [[nodiscard]] bool setVerticalTarget(const Eigen::Vector2d& xy, double vz, double yaw);
+    [[nodiscard]] bool setGuidanceTarget(double z, const Eigen::Vector2d& vxy, double yaw);
+    [[nodiscard]] bool setHeadingTarget(const Eigen::Vector3d& position, double yaw, double yaw_rate);
+    [[nodiscard]] bool setAvoidanceTarget(const CurveState& sample, double yaw, double yaw_rate);
+    // 提交单个采样点。按终点生成整段曲线请使用 setQuinticCurveTarget。
+    [[nodiscard]] bool setQuinticSample(const CurveState& sample, double yaw);
+    // 仅控制三轴速度，忽略航向和航向角速度。
+    [[nodiscard]] bool setPrecisionLandingTarget(const Eigen::Vector3d& velocity);
+
     /**
      * @brief 设置原始目标值，通过 /mavros/setpoint_raw/local 发布
      * @param target 原始目标 (PositionTarget message)
@@ -248,6 +261,8 @@ public:
     void updateHomePose();  
 
 private:
+    bool submitLocalTarget(const mavros_msgs::PositionTarget& target);
+    bool blocksTakeoverLocked(SetpointMode mode) const;
     const t_logger::Logger logger_ = t_logger::get_logger("SYSTEM", "MavKit");
     // ROS 订阅回调，统一实现在 mavkit/src/callback.cpp。
     void stateCb(const mavros_msgs::State::ConstPtr& msg);

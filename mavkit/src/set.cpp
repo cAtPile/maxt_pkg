@@ -96,6 +96,12 @@ void MavKit::setQuinticCurveTargetLocked(const Eigen::Vector3d& position, const 
     loadCurveRaw(now);
 }
 
+bool MavKit::blocksTakeoverLocked(SetpointMode mode) const {
+    return velocity_transition_ && setpoint_mode_ == SetpointMode::SLOW_DOWN &&
+           (mode == SetpointMode::HEARTBEAT || mode == SetpointMode::RAW_CTRL ||
+            mode == SetpointMode::PID_CTRL);
+}
+
 void MavKit::setSetpointMode(SetpointMode mode) {
     std::lock_guard<std::mutex> lock(data_mtx_);
     const ros::Time now = ros::Time::now();
@@ -105,9 +111,7 @@ void MavKit::setSetpointMode(SetpointMode mode) {
         startStopCurve(now);
         return;
     }
-    if (velocity_transition_ && setpoint_mode_ == SetpointMode::SLOW_DOWN &&
-        (mode == SetpointMode::HEARTBEAT || mode == SetpointMode::RAW_CTRL ||
-         mode == SetpointMode::PID_CTRL)) {
+    if (blocksTakeoverLocked(mode)) {
         // 减速阶段不接受视觉速度接管；调用者在停止完成后重新请求。
         return;
     }
