@@ -99,7 +99,7 @@ find_package(gazebo REQUIRED)
 ## CATKIN_DEPENDS: catkin_packages dependent projects also need
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
-  INCLUDE_DIRS include
+  INCLUDE_DIRS include mavkit/include
   LIBRARIES maxt_pkg
   CATKIN_DEPENDS actionlib actionlib_msgs message_runtime roscpp mavros mavros_msgs geometry_msgs sensor_msgs tf2 tf2_ros behaviortree_cpp_v3 std_msgs
   DEPENDS Boost Eigen3 GeographicLib
@@ -114,6 +114,7 @@ catkin_package(
 ## Your package locations should be listed before other locations
 include_directories(
   include
+  mavkit/include
   ${catkin_INCLUDE_DIRS}
   ${Boost_INCLUDE_DIRS}
   ${EIGEN3_INCLUDE_DIRS}
@@ -149,7 +150,7 @@ add_library(${PROJECT_NAME}
   src/mavkit/set.cpp
   src/mavkit/pid.cpp
   src/mavkit/timer.cpp
-  src/mavkit/get_pose.cpp
+  mavkit/src/get.cpp
   src/mavkit/reach_check.cpp
   src/maxt_mav/maxt_mav_cb.cpp
   src/maxt_mav/maxt_mav_con.cpp
@@ -270,6 +271,7 @@ install(TARGETS ${PROJECT_NAME} maxt_moving_target_plugin t_logger
 )
 
 ## Mark cpp header files for installation
+install(FILES mavkit/include/mav_types.hpp DESTINATION ${CATKIN_GLOBAL_INCLUDE_DESTINATION})
 install(DIRECTORY include/${PROJECT_NAME}/
   DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
   FILES_MATCHING PATTERN "*.hpp"

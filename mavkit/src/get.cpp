@@ -1,4 +1,6 @@
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <tf2/LinearMath/Quaternion.h>
+#include <tf2/LinearMath/Matrix3x3.h>
 #include <cmath>
 
 namespace maxt {
@@ -15,7 +17,20 @@ geometry_msgs::PoseStamped offsetHome(const geometry_msgs::PoseStamped& pose,
 
 } // namespace pose_tools
 
-geometry_msgs::PoseStamped MavKit::GetRawPose() const {
+namespace {
+Pose toPose(const geometry_msgs::PoseStamped& msg) {
+    const auto& p = msg.pose.position;
+    const auto& q = msg.pose.orientation;
+    return {Eigen::Vector3d(p.x, p.y, p.z), Eigen::Quaterniond(q.w, q.x, q.y, q.z)};
+}
+} // namespace
+
+Pose MavKit::GetRawPose() const {
+    std::lock_guard<std::mutex> lock(data_mtx_);
+    return toPose(current_pose_);
+}
+
+geometry_msgs::PoseStamped MavKit::rawPoseStamped() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
     return current_pose_;
 }
@@ -26,42 +41,73 @@ void MavKit::RecordRawHomePose() {
     raw_home_pose_ = current_pose_;
 }
 
-geometry_msgs::PoseStamped MavKit::GetRawHomePose() const {
+Pose MavKit::GetRawHomePose() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
-    return raw_home_pose_;
+    return toPose(raw_home_pose_);
 }
 
-geometry_msgs::PoseStamped MavKit::GetHomeOffsetPose() const {
+Pose MavKit::GetHomeOffsetPose() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
-    return pose_tools::offsetHome(current_pose_, home_pose_);
+    return toPose(pose_tools::offsetHome(current_pose_, home_pose_));
 }
 
-geometry_msgs::PoseStamped MavKit::GetHomeCalibratePose() const {
+Pose MavKit::GetHomeCalibratePose() const {
     // 当前点、Home 和标定参数在同一把锁内读取，避免混用不同快照。
     std::lock_guard<std::mutex> lock(data_mtx_);
     auto out = pose_tools::offsetHome(current_pose_, home_pose_);
     calib_.untransPose(out);
-    return out;
+    return toPose(out);
 }
 
-geometry_msgs::PoseStamped MavKit::GetCalibratePose() const {
+Pose MavKit::GetCalibratePose() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
     auto out = current_pose_;
     calib_.untransPose(out);
-    return out;
+    return toPose(out);
 }
 
 //TODO:针对getHomePose 我获得到的 home_pose_ 是golbal的数据home_pose_应该不用经过untrans
-geometry_msgs::PoseStamped MavKit::getHomePose() const {
+Pose MavKit::getHomePose() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
     geometry_msgs::PoseStamped out = home_pose_;
     calib_.untransPose(out);
-    return out;
+    return toPose(out);
 }
 
-mavros_msgs::GlobalPositionTarget MavKit::GetGlobalPose() const {
+GlobalPose MavKit::GetGlobalPose() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
-    return global_pose_;
+    return {global_pose_.latitude, global_pose_.longitude, global_pose_.altitude};
+}
+
+std::string MavKit::getMode() const {
+    std::lock_guard<std::mutex> lock(data_mtx_);
+    return current_state_.mode;
+}
+
+Twist MavKit::getCurrentTwist() const {
+    std::lock_guard<std::mutex> lock(data_mtx_);
+    geometry_msgs::TwistStamped out = current_twist_;
+    calib_.untransTwist(out);
+    const auto& v = out.twist.linear;
+    const auto& w = out.twist.angular;
+    return {Eigen::Vector3d(v.x, v.y, v.z), Eigen::Vector3d(w.x, w.y, w.z)};
+}
+
+double MavKit::get_current_yaw() const {
+    std::lock_guard<std::mutex> lock(data_mtx_);
+    tf2::Quaternion q(current_pose_.pose.orientation.x,
+                      current_pose_.pose.orientation.y,
+                      current_pose_.pose.orientation.z,
+                      current_pose_.pose.orientation.w);
+    tf2::Matrix3x3 m(q);
+    double roll, pitch, yaw;
+    m.getRPY(roll, pitch, yaw);
+    return yaw;
+}
+
+double MavKit::getCurveTime() const {
+    std::lock_guard<std::mutex> lock(data_mtx_);
+    return curve_time_;
 }
 
 bool MavKit::hasGlobalPose() const {

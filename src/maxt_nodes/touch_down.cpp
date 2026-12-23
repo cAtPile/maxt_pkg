@@ -32,7 +32,7 @@ BT::NodeStatus TouchDownNode::onStart() {
     land_confirming_ = false;
     descent_audio_sent_ = false;
     // 接地高度使用起飞前记录的原始 Z，与下降过程的坐标系一致。
-    home_z_ = mav_.GetRawHomePose().pose.position.z;
+    home_z_ = mav_.GetRawHomePose().position.z();
 
     logger_.info("Start, home_z={:.2f}, descent_speed={:.2f}, timeout={:.1f}, "
              "ground_timeout={:.1f}, height_tol={:.2f}, vel_tol={:.2f}",
@@ -57,8 +57,8 @@ BT::NodeStatus TouchDownNode::onRunning() {
 
     case Phase::INIT: {
         auto current = mav_.GetRawPose();
-        hold_x_ = current.pose.position.x;
-        hold_y_ = current.pose.position.y;
+        hold_x_ = current.position.x();
+        hold_y_ = current.position.y();
 
         mavros_msgs::PositionTarget target;
         target.header.frame_id = "map";
@@ -91,8 +91,8 @@ BT::NodeStatus TouchDownNode::onRunning() {
 
         auto current = mav_.GetRawPose();
         auto twist = mav_.getCurrentTwist();
-        double current_z = current.pose.position.z;
-        double vz = twist.twist.linear.z;
+        double current_z = current.position.z();
+        double vz = twist.linear.z();
 
         // 联合判断：高度、垂速、extended_state
         bool height_ok = std::fabs(current_z - home_z_) < height_tol_;

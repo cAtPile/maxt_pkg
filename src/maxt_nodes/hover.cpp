@@ -15,7 +15,7 @@ BT::NodeStatus HoverNode::onStart() {
         hover_duration_ = 1.0;
     }
 
-    start_hover_pose_ = mav_.GetRawPose();
+    start_hover_pose_ = mav_.rawPoseStamped();
     start_time_ = ros::Time::now();
 
     const auto& position = start_hover_pose_.pose.position;

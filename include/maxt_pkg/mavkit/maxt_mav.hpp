@@ -25,6 +25,7 @@
 #include <array>
 #include <maxt_pkg/audio_caller.hpp>
 #include <Eigen/Core>
+#include <mav_types.hpp>
 #include <mutex>
 #include <atomic>
 
@@ -122,7 +123,7 @@ public:
     void SetGlobalRawTarget(const mavros_msgs::GlobalPositionTarget& target,
                             bool apply_default_yaw = true);
     // 经纬度及飞控相对 Home 高度，FRAME_GLOBAL_REL_ALT。
-    mavros_msgs::GlobalPositionTarget GetGlobalPose() const;
+    GlobalPose GetGlobalPose() const;
     bool hasGlobalPose() const;
     // Strict QR survey nodes require recent pose/velocity and, optionally, global inputs.
     bool hasFreshNavigationData(bool global = false, double max_age = 1.0) const;
@@ -179,26 +180,28 @@ public:
     
     /**
      * @brief 获取无人机当前位姿
-     * @return geometry_msgs::PoseStamped 当前位姿
+     * @return Pose 当前位姿
      */
     // 原始 MAVROS 坐标；以下查询均返回持锁复制的快照。
-    geometry_msgs::PoseStamped GetRawPose() const;
+    Pose GetRawPose() const;
+    // 兼容仍需 ROS 消息头或完整消息的节点。
+    geometry_msgs::PoseStamped rawPoseStamped() const;
     // 起飞前保存原始位姿，独立于用于坐标偏移的 Home。
     void RecordRawHomePose();
     // 返回起飞前记录的原始位姿快照，不做偏移或标定。
-    geometry_msgs::PoseStamped GetRawHomePose() const;
+    Pose GetRawHomePose() const;
     // 原始坐标减去 Home 的 XYZ，不做角度标定。
-    geometry_msgs::PoseStamped GetHomeOffsetPose() const;
+    Pose GetHomeOffsetPose() const;
     // 先抵消 Home，再将 XY 逆向旋转到工程世界坐标。
-    geometry_msgs::PoseStamped GetHomeCalibratePose() const;
+    Pose GetHomeCalibratePose() const;
     // 仅标定 XY，不抵消 Home；保持既有导航坐标语义。
-    geometry_msgs::PoseStamped GetCalibratePose() const;
+    Pose GetCalibratePose() const;
 
     /**
      * @brief 获取无人机当前速度
-     * @return geometry_msgs::TwistStamped 当前速度 (NED)
+     * @return Twist 标定后的线速度及原始角速度
      */
-    geometry_msgs::TwistStamped getCurrentTwist() const;
+    Twist getCurrentTwist() const;
 
     /**
      * @brief 获取无人机当前偏航角
@@ -226,9 +229,9 @@ public:
     // --- Home点管理 ---
     /**
      * @brief 获取经过标定矫正的无人机 Home点
-     * @return geometry_msgs::PoseStamped 世界坐标系下的 Home点
+     * @return Pose 世界坐标系下的 Home点
      */ 
-    geometry_msgs::PoseStamped getHomePose() const;
+    Pose getHomePose() const;
 
     /**
      * @brief 更新无人机 Home点

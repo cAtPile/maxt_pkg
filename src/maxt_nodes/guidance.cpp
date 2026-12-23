@@ -48,7 +48,7 @@ BT::NodeStatus GuidanceNode::onStart() {
     pid_u_ = PIDController(kp_, ki_, kd_, integral_max_, max_speed_);
     pid_v_ = PIDController(kp_, ki_, kd_, integral_max_, max_speed_);
 
-    hold_z_ = mav_.GetCalibratePose().pose.position.z;
+    hold_z_ = mav_.GetCalibratePose().position.z();
     hold_yaw_ = mav_.get_current_yaw();
 
     start_time_ = ros::Time::now();

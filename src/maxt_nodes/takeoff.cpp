@@ -56,7 +56,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
 
     const auto now = ros::SteadyTime::now();
     if (target_initialized_) {
-        const auto pose = mav_.GetRawPose();
+        const auto pose = mav_.rawPoseStamped();
         const auto& p = pose.pose.position;
         if (!pose.header.stamp.isZero() && std::isfinite(p.x) &&
             std::isfinite(p.y) && std::isfinite(p.z)) {
@@ -81,7 +81,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
 
     //初始化
     case Phase::INIT: {
-        const auto current = mav_.GetRawPose();
+        const auto current = mav_.rawPoseStamped();
         // 尚未收到定位时等待，避免将默认零坐标写入黑板；受起飞超时限制。
         if (current.header.stamp.isZero() || !mav_.hasFreshNavigationData()) {
             return BT::NodeStatus::RUNNING;
@@ -155,7 +155,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
     //上升
     case Phase::ASCEND: {
 
-        if (mav_.GetRawPose().pose.position.z >= aim_altitude_raw_ - altitude_tolerance_) {
+        if (mav_.GetRawPose().position.z() >= aim_altitude_raw_ - altitude_tolerance_) {
             holdTarget();
             stable_since_ = ros::SteadyTime();
             phase_ = Phase::SETTLE;
@@ -167,9 +167,9 @@ BT::NodeStatus TakeoffNode::onRunning() {
 
     case Phase::SETTLE: {
         holdTarget();
-        const auto velocity = mav_.getCurrentTwist().twist.linear;
+        const auto velocity = mav_.getCurrentTwist().linear;
         if (!mav_.ReachAltitudeCheck(aim_altitude_raw_) || !mav_.ReachPoseCheck(goal_raw_) ||
-            std::abs(velocity.z) > vertical_velocity_tolerance_) {
+            std::abs(velocity.z()) > vertical_velocity_tolerance_) {
             stable_since_ = ros::SteadyTime();
             return BT::NodeStatus::RUNNING;
         }

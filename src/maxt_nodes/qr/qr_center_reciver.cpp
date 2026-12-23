@@ -16,7 +16,7 @@ BT::NodeStatus QrCenterReciver::onStart() {
 
 void QrCenterReciver::record(const std_msgs::String::ConstPtr& message) {
     if (message->data.empty()) return;
-    const auto pose = mav_.GetRawPose();
+    const auto pose = mav_.rawPoseStamped();
     const auto& p = pose.pose.position;
     if (pose.header.stamp.isZero() || !std::isfinite(p.x) || !std::isfinite(p.y)) return;
 

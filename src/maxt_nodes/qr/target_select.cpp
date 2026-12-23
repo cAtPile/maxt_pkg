@@ -15,7 +15,7 @@ BT::NodeStatus TargetSelect::tick() {
     std::vector<std::string> ids;
     if (!getInput("target_ids", ids) || ids.empty()) return BT::NodeStatus::FAILURE;
 
-    const auto pose = mav_.GetRawPose();
+    const auto pose = mav_.rawPoseStamped();
     const auto& pos = pose.pose.position;
     if (pose.header.stamp.isZero() || !std::isfinite(pos.x) || !std::isfinite(pos.y)) {
         logger_.warn("missing local position");

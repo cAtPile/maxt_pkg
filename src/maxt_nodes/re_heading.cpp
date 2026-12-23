@@ -7,10 +7,10 @@
 namespace maxt {
 namespace {
 double wrap(double angle) { return std::atan2(std::sin(angle), std::cos(angle)); }
-double yawOf(const geometry_msgs::PoseStamped& pose) {
-    const auto& q = pose.pose.orientation;
+double yawOf(const Pose& pose) {
+    const auto& q = pose.orientation;
     double roll, pitch, yaw;
-    tf2::Matrix3x3(tf2::Quaternion(q.x, q.y, q.z, q.w)).getRPY(roll, pitch, yaw);
+    tf2::Matrix3x3(tf2::Quaternion(q.x(), q.y(), q.z(), q.w())).getRPY(roll, pitch, yaw);
     return yaw;
 }
 }
@@ -50,15 +50,17 @@ BT::NodeStatus ReHeadingNode::onStart() {
         return BT::NodeStatus::FAILURE;
     }
     const auto pose = mav_.GetRawPose();
-    const auto& q = pose.pose.orientation;
-    const double norm2 = q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w;
+    const auto& q = pose.orientation;
+    const double norm2 = q.squaredNorm();
     if (!std::isfinite(norm2) || norm2 < 1e-12 ||
-        !std::isfinite(pose.pose.position.x) || !std::isfinite(pose.pose.position.y) ||
-        !std::isfinite(pose.pose.position.z)) {
+        !std::isfinite(pose.position.x()) || !std::isfinite(pose.position.y()) ||
+        !std::isfinite(pose.position.z())) {
         logger_.error("Invalid raw pose.");
         return BT::NodeStatus::FAILURE;
     }
-    position_ = pose.pose.position;
+    position_.x = pose.position.x();
+    position_.y = pose.position.y();
+    position_.z = pose.position.z();
     last_yaw_ = measured_yaw_ = yawOf(pose);
     target_yaw_ = wrap((90.0 - std::remainder(angle, 360.0)) * M_PI / 180.0);
     const double delta = wrap(target_yaw_ - last_yaw_);

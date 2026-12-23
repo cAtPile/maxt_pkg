@@ -12,7 +12,7 @@ ConnectCheckNode::ConnectCheckNode(const std::string& name, const BT::NodeConfig
 
 BT::NodeStatus ConnectCheckNode::onStart() {
     // 每次启动从节点私有命名空间读取本模块的 ROS 参数。
-    ros::NodeHandle params("~connect_check");
+    ros::NodeHandle params("~connect_check");//parammanager
     params.param("timeout", timeout_, 60.0);
 
     start_time_ = ros::WallTime::now();
@@ -29,8 +29,7 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
 
     if (mav_.isConnected()) {
         const auto pose = mav_.GetCalibratePose();
-        const auto& orientation = pose.pose.orientation;
-        Eigen::Quaterniond q(orientation.w, orientation.x, orientation.y, orientation.z);
+        Eigen::Quaterniond q = pose.orientation;
         const double norm = q.norm();
         if (!std::isfinite(norm) || norm < 1e-6) {
             logger_.info_throttle(1.0, "Waiting for valid local pose...");

@@ -52,7 +52,7 @@ BT::NodeStatus NavAvoideNode::onRunning() {
         onHalted();
         return BT::NodeStatus::FAILURE;
     }
-    const auto pose = mav_.GetRawPose();
+    const auto pose = mav_.rawPoseStamped();
     if (!sent_ && odom_forwarded_ && cloud_forwarded_ && !pose.header.frame_id.empty() &&
         goals_.getNumSubscribers() && commands_.getNumPublishers()) {
         goal_.header.frame_id = pose.header.frame_id;
@@ -134,7 +134,7 @@ void NavAvoideNode::odometry(const nav_msgs::Odometry::ConstPtr& msg) {
 }
 
 void NavAvoideNode::cloud(const sensor_msgs::PointCloud::ConstPtr& msg) {
-    const auto frame = mav_.GetRawPose().header.frame_id;
+    const auto frame = mav_.rawPoseStamped().header.frame_id;
     if (!odom_forwarded_ || frame.empty() || msg->points.empty() ||
         planner_cloud_.getNumSubscribers() == 0) return;
 

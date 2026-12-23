@@ -113,11 +113,6 @@ void MavKit::startStopCurve(const ros::Time& now) {
     logger_.info("[Stop] START: speed={:.3f} m/s duration={:.3f} s", velocity.norm(), curve_time_);
 }
 
-double MavKit::getCurveTime() const {
-    std::lock_guard<std::mutex> lock(data_mtx_);
-    return curve_time_;
-}
-
 void MavKit::loadCurveRaw(const ros::Time& now) {
     const double t = std::max(0.0, std::min((now - curve_start_).toSec(), curve_time_));
     curve_.evaluate(t,

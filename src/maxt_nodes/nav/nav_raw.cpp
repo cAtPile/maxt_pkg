@@ -93,9 +93,9 @@ BT::NodeStatus NavRawNode::onRunning() {
     //TODO：使用mavkit的到达检查
     // 曲线结束后检查到达情况，按配置的末端对齐超时强制完成。
     auto pose = mav_.GetRawPose();
-    double err_x = tx_ - pose.pose.position.x;
-    double err_y = ty_ - pose.pose.position.y;
-    double err_z = tz_ - pose.pose.position.z;
+    double err_x = tx_ - pose.position.x();
+    double err_y = ty_ - pose.position.y();
+    double err_z = tz_ - pose.position.z();
     double err = std::sqrt(err_x*err_x + err_y*err_y + err_z*err_z);
 
     //末端对齐
@@ -110,7 +110,7 @@ BT::NodeStatus NavRawNode::onRunning() {
     //正常成功
     if (err < tolerance_) {
         logger_.info("REACHED: pos=({:.3f}, {:.3f}, {:.3f}) pos_err={:.3f} elapsed={:.2f}s",
-                 pose.pose.position.x, pose.pose.position.y, pose.pose.position.z,
+                 pose.position.x(), pose.position.y(), pose.position.z(),
                  err, elapsed);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::SUCCESS;
@@ -131,7 +131,7 @@ BT::NodeStatus NavRawNode::onRunning() {
 
 
 void MavActionNode::recordBreakpointAndSlowDown() {
-    const auto pose = mav_.GetRawPose();
+    const auto pose = mav_.rawPoseStamped();
     const auto& p = pose.pose.position;
     const bool valid = !pose.header.stamp.isZero() &&
         std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
