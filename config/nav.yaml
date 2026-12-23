@@ -18,8 +18,6 @@ reach_check:
   vertical_vel_tolerance: 0.2
   position_pose_tolerance: 0.1
   position_vel_tolerance: 0.2
-  global_position_tolerance: 0.1  # 全球水平距离容差，m
-  global_altitude_tolerance: 0.5  # 原始 local Z 高度容差，m
 
 # BT 节点的 ROS 参数：时间 s，速度 m/s，高度容差 m。
 connect_check:

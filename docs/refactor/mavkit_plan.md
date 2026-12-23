@@ -36,7 +36,6 @@ bool mavInit(ros::NodeHandle& nh);
 | GetCalibratePose() | geometry_msgs::PoseStamped | Pose |
 | getHomePose() | geometry_msgs::PoseStamped | Pose |
 | getCurrentTwist() | geometry_msgs::TwistStamped | Twist |
-| GetGlobalPose() | mavros_msgs::GlobalPositionTarget | GlobalPose |
 
 当前 BT 中大量存在这样的访问：
 
@@ -81,7 +80,6 @@ double z = pose.position.z();
 | 接口 | 暴露的 ROS 类型 |
 |---|---|
 | setRawTarget() | mavros_msgs::PositionTarget |
-| SetGlobalRawTarget() | mavros_msgs::GlobalPositionTarget |
 | setPIDYawTarget() | geometry_msgs::Point |
 
 当前：
@@ -146,15 +144,10 @@ mav_.setRawTarget(target);
 | 接口 | 当前依赖 | 建议 |
 |---|---|---|
 | ReachPoseCheck() | geometry_msgs::PoseStamped | const Pose& |
-| ReachGlobalCheck() | mavros_msgs::GlobalPositionTarget | const GlobalPose& |
 
 调整后：
 
 bool ReachPoseCheck(const Pose& pose) const;
-
-bool ReachGlobalCheck(
-    const GlobalPose& target,
-    double altitude_raw) const;
 
 这类接口非常容易处理，原有判断逻辑基本可以保留。
 
@@ -347,7 +340,7 @@ ROS1 和 ROS2 适配实现可以在编译时选择。
 | 优先级 | 改造内容 | 收益 |
 |---|---|---|
 | P0 | 定义独立的 Pose、Twist、GlobalPose | 消除大量 BT 消息类型依赖 |
-| P0 | 定义 LocalTarget、GlobalTarget | 消除 MAVROS 控制消息和掩码依赖 |
+| P0 | 定义 LocalTarget | 消除 MAVROS 控制消息和掩码依赖 |
 | P1 | 时间统一接入 t_time 和 std::chrono | 消除 ROS 时间依赖 |
 | P1 | 使用 PImpl 隐藏 ROS 成员 | 消除头文件编译依赖 |
 | P1 | 初始化和通信移入 adaptor_r1 | 建立 ROS2 替换边界 |

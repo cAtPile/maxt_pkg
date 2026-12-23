@@ -589,8 +589,6 @@ source devel/setup.bash
 
 经纬度导航先用 `Geo2Local` 将目标经纬度转换为 MAVROS local 的 `x/y`，再配合单独指定的本地高度 `z` 交给 `NavRaw` 执行。
 
-`ReachGlobalCheck(target, altitude_raw)` 同时检查水平距离、相对启动 local Z 的高度误差和实测速度。对应配置为 `reach_check/global_position_tolerance`（代码默认 1.0 m）、`reach_check/global_altitude_tolerance`（默认 0.5 m）及 `reach_check/position_vel_tolerance`（默认 0.2 m/s）。水平距离使用 GeographicLib 的 WGS-84 椭球测地距离，容差单位为米。
-
 ## 二维码识别开关
 
 `qr_center.py` 默认开启识别，兼容现有任务。向 `/qr_center/trigger` 发布 `std_msgs/Bool`，

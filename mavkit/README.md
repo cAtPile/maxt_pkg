@@ -1,6 +1,6 @@
 # MavKit
 
-MavKit 管理飞控状态、目标设定、轨迹与到达判断。模块使用 C++17，依赖 ROS1、MAVROS 消息、Eigen3、GeographicLib 和同级目录的 t_logger。独立构建无需编译行为树、Gazebo 插件或 maxt_pkg 自定义消息。
+MavKit 管理飞控状态、目标设定、轨迹与到达判断。模块使用 C++17，依赖 ROS1、MAVROS 消息、Eigen3 和同级目录的 t_logger。独立构建无需编译行为树、Gazebo 插件或 maxt_pkg 自定义消息。
 
 ## 独立构建
 

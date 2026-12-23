@@ -15,7 +15,6 @@
 #include <mavros_msgs/SetMode.h>
 #include <mavros_msgs/CommandBool.h>
 #include <mavros_msgs/PositionTarget.h>
-#include <mavros_msgs/GlobalPositionTarget.h>
 #include <std_msgs/Float64.h>
 #include <sensor_msgs/NavSatFix.h>
 #include <mavkit/calibrate_tools.hpp>
@@ -45,8 +44,7 @@ enum class SetpointMode {
     RAW_CTRL,   // 原始设定值模式(setpoint_raw)
     STANDBY,    // 待机模式
     CURVE_CTRL, // 定时器采样五次曲线并发布 p/v/a
-    GLOBAL_RAW_CTRL, // 全球经纬度目标
-    SLOW_DOWN,  // 一次性停止曲线，实测低速稳定后进入心跳
+    SLOW_DOWN = 6,  // 一次性停止曲线，实测低速稳定后进入心跳
     PID_CTRL   // 定时器计算末端位置 PID，发布目标位置及速度修正
 };
 
@@ -136,18 +134,11 @@ public:
     // apply_default_yaw=false permits explicit yaw/yaw-rate control.
     void setRawTarget(const mavros_msgs::PositionTarget& target, bool apply_default_yaw = true);
 
-    // 全球目标直接发布；FRAME_GLOBAL_INT 的高度为海拔米。
-    // apply_default_yaw=false 允许显式的航向/航向角速度控制。
-    void SetGlobalRawTarget(const mavros_msgs::GlobalPositionTarget& target,
-                            bool apply_default_yaw = true);
-    // 经纬度及飞控相对 Home 高度，FRAME_GLOBAL_REL_ALT。
+    // 经纬度及飞控相对 Home 高度。
     GlobalPose GetGlobalPose() const;
     bool hasGlobalPose() const;
     // Strict QR survey nodes require recent pose/velocity and, optionally, global inputs.
     bool hasFreshNavigationData(bool global = false, double max_age = 1.0) const;
-    // 水平按经纬度测地距离检查，高度按原始 local Z 检查。
-    bool ReachGlobalCheck(const mavros_msgs::GlobalPositionTarget& target,
-                          double altitude_raw) const;
 
     // 设置世界坐标系目标，终点速度、加速度为零；随后切换到 CURVE_CTRL。
     // raw_local=true：目标、曲线状态和发布均使用原始 local 坐标。
@@ -300,8 +291,8 @@ private:
     double default_yaw_{0.0};
     bool has_default_yaw_{false};
     mavros_msgs::PositionTarget raw_target_;
-    mavros_msgs::GlobalPositionTarget global_target_;
-    mavros_msgs::GlobalPositionTarget global_pose_;
+    GlobalPose global_pose_;
+    ros::Time global_fix_stamp_;
     bool has_global_fix_{false};
     bool has_global_altitude_{false};
     ros::SteadyTime global_altitude_received_;
@@ -330,7 +321,6 @@ private:
     // ROS 句柄
     ros::Subscriber state_sub_, extended_state_sub_, pose_sub_, twist_sub_;
     ros::Subscriber global_pose_sub_, global_altitude_sub_;
-    ros::Publisher global_raw_setpoint_pub_;
     ros::Publisher setpoint_pub_;
     ros::Publisher raw_setpoint_pub_;
     ros::ServiceClient arming_client_, mode_client_;
@@ -347,9 +337,6 @@ private:
     double vertical_vel_tolerance_{0.2};
     double position_pose_tolerance_{0.1};
     double position_vel_tolerance_{0.2};
-
-    double global_position_tolerance_{1.0};
-    double global_altitude_tolerance_{0.5};
 
     // 标定工具
     CalibrateTools calib_;

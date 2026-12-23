@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.13)
 project(mavkit LANGUAGES CXX)
 
 find_package(Eigen3 REQUIRED)
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(MAVKIT_GEO REQUIRED IMPORTED_TARGET geographiclib)
 find_package(catkin REQUIRED COMPONENTS roscpp mavros_msgs geometry_msgs sensor_msgs std_msgs tf2)
 
 if(NOT TARGET t_logger)
@@ -33,7 +31,7 @@ target_include_directories(mavkit PUBLIC
   ${catkin_INCLUDE_DIRS}
 )
 target_link_libraries(mavkit PUBLIC
-  t_logger Eigen3::Eigen PkgConfig::MAVKIT_GEO ${catkin_LIBRARIES}
+  t_logger Eigen3::Eigen ${catkin_LIBRARIES}
 )
 add_dependencies(mavkit ${catkin_EXPORTED_TARGETS})
 

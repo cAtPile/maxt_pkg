@@ -26,7 +26,6 @@
 | HEARTBEAT | 持续发布当前实测位姿 |
 | CONTROL | 发布经过标定转换的目标位置 |
 | RAW_CTRL | 直接发布局部原始控制目标 |
-| GLOBAL_RAW_CTRL | 发布全球控制目标 |
 | CURVE_CTRL | 定时采样五次曲线 |
 | PID_CTRL | 定时计算 PID 控制输出 |
 | SLOW_DOWN | 生成减速曲线，稳定后进入 HEARTBEAT |

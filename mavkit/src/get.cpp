@@ -93,7 +93,7 @@ Pose MavKit::getHomePose() const {
 
 GlobalPose MavKit::GetGlobalPose() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
-    return {global_pose_.latitude, global_pose_.longitude, global_pose_.altitude};
+    return global_pose_;
 }
 
 std::string MavKit::getMode() const {
@@ -158,7 +158,7 @@ bool MavKit::hasFreshNavigationData(bool global, double max_age) const {
         !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
         !std::isfinite(v.x) || !std::isfinite(v.y) || !std::isfinite(v.z) ||
         !std::isfinite(norm) || norm < 1e-12) return false;
-    return !global || (has_global_fix_ && has_global_altitude_ && fresh(global_pose_.header.stamp) &&
+    return !global || (has_global_fix_ && has_global_altitude_ && fresh(global_fix_stamp_) &&
         !global_altitude_received_.isZero() &&
         (ros::SteadyTime::now()-global_altitude_received_).toSec() <= max_age);
 }
