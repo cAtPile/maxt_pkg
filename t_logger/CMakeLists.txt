@@ -28,3 +28,9 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     add_test(NAME t_logger_tests COMMAND t_logger_tests)
   endif()
 endif()
+
+# Public logger headers are also required by installed consumers of MavKit.
+install(DIRECTORY include/t_logger DESTINATION include)
+if(TARGET t_logger_fmt)
+  install(DIRECTORY ${fmt_dir}/include/fmt DESTINATION include)
+endif()

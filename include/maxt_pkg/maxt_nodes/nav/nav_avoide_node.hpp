@@ -2,6 +2,7 @@
 #define MAXT_NODES_NAV_AVOIDE_HPP
 
 #include <maxt_pkg/maxt_nodes/action_node.hpp>
+#include <maxt_pkg/mavkit/maxt_mav.hpp>
 #include <geometry_msgs/PoseStamped.h>
 #include <nav_msgs/Odometry.h>
 #include <maxt_pkg/PositionCommand.h>
@@ -12,7 +13,6 @@
 
 namespace maxt {
 
-class MavKit;
 
 class NavAvoideNode : public MaxtStatefulActionNode {
 public:

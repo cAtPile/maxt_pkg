@@ -1,0 +1,39 @@
+cmake_minimum_required(VERSION 3.13)
+project(mavkit LANGUAGES CXX)
+
+find_package(Eigen3 REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(MAVKIT_GEO REQUIRED IMPORTED_TARGET geographiclib)
+find_package(catkin REQUIRED COMPONENTS roscpp mavros_msgs geometry_msgs sensor_msgs std_msgs tf2)
+
+if(NOT TARGET t_logger)
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+  add_subdirectory(../t_logger t_logger)
+  install(TARGETS t_logger LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
+endif()
+
+add_library(mavkit
+  src/callback.cpp
+  src/get.cpp
+  src/maxt_mav_cb.cpp
+  src/maxt_mav_con.cpp
+  src/maxt_mav_request.cpp
+  src/pid.cpp
+  src/reach_check.cpp
+  src/set.cpp
+  src/timer.cpp
+)
+add_library(mavkit::mavkit ALIAS mavkit)
+target_compile_features(mavkit PUBLIC cxx_std_17)
+target_include_directories(mavkit PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+  ${catkin_INCLUDE_DIRS}
+)
+target_link_libraries(mavkit PUBLIC
+  t_logger Eigen3::Eigen PkgConfig::MAVKIT_GEO ${catkin_LIBRARIES}
+)
+add_dependencies(mavkit ${catkin_EXPORTED_TARGETS})
+
+install(TARGETS mavkit LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
+install(DIRECTORY include/mavkit DESTINATION include)

@@ -1,8 +1,8 @@
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 #include <cmath>
 #include <GeographicLib/Geodesic.hpp>
 
-namespace maxt {
+namespace mavkit {
 
 bool MavKit::ReachAltitudeCheck(double altitude_raw) const {
     // 同时读取原始位置，不应用 Home 偏移或角度标定。
@@ -44,4 +44,4 @@ bool MavKit::ReachGlobalCheck(const mavros_msgs::GlobalPositionTarget& target,
         speed <= position_vel_tolerance_;
 }
 
-} // namespace maxt
+} // namespace mavkit

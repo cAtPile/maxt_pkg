@@ -1,9 +1,9 @@
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 #include <tf2/LinearMath/Quaternion.h>
 #include <algorithm>
 #include <cmath>
 
-namespace maxt {
+namespace mavkit {
 
 void MavKit::setDefaultYaw(double yaw) {
     std::lock_guard<std::mutex> lock(data_mtx_);
@@ -119,4 +119,4 @@ void MavKit::setSetpointMode(SetpointMode mode) {
     setpoint_mode_ = mode;
 }
 
-} // namespace maxt
+} // namespace mavkit

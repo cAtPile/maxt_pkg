@@ -1,7 +1,7 @@
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 #include <cmath>
 
-namespace maxt {
+namespace mavkit {
 
 // --- 回调函数层 (运行在 AsyncSpinner 线程) ---
 
@@ -46,4 +46,4 @@ void MavKit::globalAltitudeCb(const std_msgs::Float64::ConstPtr& msg) {
     global_altitude_received_ = ros::SteadyTime::now();
 }
 
-} // namespace maxt
+} // namespace mavkit

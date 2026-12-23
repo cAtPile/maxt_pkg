@@ -1,8 +1,8 @@
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 #include <tf2/LinearMath/Matrix3x3.h>
 #include <tf2/LinearMath/Quaternion.h>
 
-namespace maxt {
+namespace mavkit {
 namespace {
 double wrap(double angle) { return std::atan2(std::sin(angle), std::cos(angle)); }
 double yawOf(const geometry_msgs::PoseStamped& pose) {
@@ -136,4 +136,4 @@ void MavKit::loadPIDRaw(const ros::Time& now) {
     target.yaw = default_yaw_;
 }
 
-} // namespace maxt
+} // namespace mavkit

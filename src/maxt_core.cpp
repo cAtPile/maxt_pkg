@@ -1,4 +1,5 @@
 #include <maxt_pkg/maxt_core.hpp>
+#include <maxt_pkg/audio_caller.hpp>
 #include <boost/property_tree/json_parser.hpp>
 #include <std_msgs/String.h>
 #include <sstream>
@@ -20,7 +21,11 @@ MaxtCore::~MaxtCore() {
 
 bool MaxtCore::init() {
     // 1. 初始化硬件抽象层 MavKit
-    mav_ = std::make_unique<MavKit>(nh_);
+    auto audio = std::make_shared<AudioCaller>(nh_);
+    mav_ = std::make_unique<MavKit>(nh_, MavKit::AudioCallbacks{
+        [audio](const std::string& text) { audio->say(text); },
+        [audio](const std::string& file, bool priority) { audio->play(file, priority); }
+    });
     if (!mav_->mavInit(nh_)) {
         logger_.error("Failed to initialize MavKit!");
         return false;

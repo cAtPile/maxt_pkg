@@ -1,8 +1,8 @@
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 #include <tf2/LinearMath/Quaternion.h>
 #include <cmath>
 
-namespace maxt {
+namespace mavkit {
 
 void MavKit::heartbeatTimerCallback(const ros::TimerEvent& event) {
     std::lock_guard<std::mutex> lock(data_mtx_);
@@ -87,4 +87,4 @@ void MavKit::heartbeatTimerCallback(const ros::TimerEvent& event) {
     }
 }
 
-} // namespace maxt
+} // namespace mavkit

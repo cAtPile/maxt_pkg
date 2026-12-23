@@ -3,12 +3,14 @@
  * @brief maxt的mav组件实现
  * @date 4-14
  */
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 #include <cmath>
+#include <utility>
 
-namespace maxt {
+namespace mavkit {
 
-MavKit::MavKit(ros::NodeHandle& nh) : nh_(nh), audio_(nh) {
+MavKit::MavKit(ros::NodeHandle& nh, AudioCallbacks audio)
+    : nh_(nh), audio_(std::move(audio)) {
     playAudio("cn-welcome.wav");
 }
 
@@ -88,4 +90,4 @@ void MavKit::mavCalibrate(double mapx, double mapy, double factx, double facty) 
              calib_.offset(), calib_.offset() * 180.0 / M_PI);
 }
 
-} // namespace maxt
+} // namespace mavkit

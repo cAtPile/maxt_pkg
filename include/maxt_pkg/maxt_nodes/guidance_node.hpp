@@ -2,7 +2,7 @@
 #define MAXT_NODES_GUIDANCE_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
-#include <maxt_pkg/pid_controller.hpp>
+#include <mavkit/pid_controller.hpp>
 #include <maxt_pkg/GuidanceAction.h>
 #include <actionlib/client/simple_action_client.h>
 #include <memory>

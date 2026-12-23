@@ -3,7 +3,7 @@
 
 #include <cmath>
 
-namespace maxt {
+namespace mavkit {
 
 class QuinticCurve {
 public:
@@ -117,6 +117,6 @@ private:
     double T_{1.0};
 };
 
-} // namespace maxt
+} // namespace mavkit
 
 #endif

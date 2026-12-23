@@ -1,8 +1,8 @@
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 #include <algorithm>
 #include <cmath>
 
-namespace maxt {
+namespace mavkit {
 
 // --- 指令触发接口 (由 BT 节点的 onStart 或 onRunning 调用) ---
 
@@ -135,4 +135,4 @@ void MavKit::loadCurveRaw(const ros::Time& now) {
     curve_raw_target_.acceleration_or_force.z = curve_state_.acceleration.z();
 }
 
-} // namespace maxt
+} // namespace mavkit

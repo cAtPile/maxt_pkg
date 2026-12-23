@@ -1,9 +1,9 @@
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 #include <tf2/LinearMath/Quaternion.h>
 #include <tf2/LinearMath/Matrix3x3.h>
 #include <cmath>
 
-namespace maxt {
+namespace mavkit {
 namespace pose_tools {
 
 geometry_msgs::PoseStamped offsetHome(const geometry_msgs::PoseStamped& pose,
@@ -136,4 +136,4 @@ bool MavKit::hasFreshNavigationData(bool global, double max_age) const {
         (ros::SteadyTime::now()-global_altitude_received_).toSec() <= max_age);
 }
 
-} // namespace maxt
+} // namespace mavkit

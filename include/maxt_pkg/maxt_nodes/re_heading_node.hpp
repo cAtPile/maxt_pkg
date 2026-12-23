@@ -2,7 +2,7 @@
 #define MAXT_RE_HEADING_NODE_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
-#include <maxt_pkg/quintic_curve.hpp>
+#include <mavkit/quintic_curve.hpp>
 
 namespace maxt {
 

@@ -1,13 +1,13 @@
 #ifndef MAXT_GLOBAL_NAV_CURVE_HPP
 #define MAXT_GLOBAL_NAV_CURVE_HPP
 
-#include <maxt_pkg/quintic_curve.hpp>
+#include <mavkit/quintic_curve.hpp>
 #include <mavros_msgs/GlobalPositionTarget.h>
 #include <GeographicLib/Geodesic.hpp>
 #include <algorithm>
 #include <cmath>
 
-namespace maxt {
+namespace mavkit {
 
 // 水平使用 WGS84 测地线。可选相对高度曲线，旧调用仍保持起点高度。
 class GlobalNavCurve {
@@ -75,6 +75,6 @@ private:
     double duration_{1.0};
 };
 
-} // namespace maxt
+} // namespace mavkit
 
 #endif

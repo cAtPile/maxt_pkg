@@ -2,7 +2,7 @@
 
 #include <Eigen/Geometry>
 
-namespace maxt {
+namespace mavkit {
 
 struct Pose {
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW
@@ -21,4 +21,4 @@ struct Twist {
     Eigen::Vector3d angular{Eigen::Vector3d::Zero()};  // rad/s
 };
 
-}  // namespace maxt
+}  // namespace mavkit

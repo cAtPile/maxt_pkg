@@ -5,12 +5,12 @@
 #define MAXT_CALIBRATE_TOOLS_HPP
 
 #include <cmath>
-#include <ostream>
+#include <iostream>
 #include <mavros_msgs/PositionTarget.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <geometry_msgs/TwistStamped.h>
 
-namespace maxt {
+namespace mavkit {
 
 class CalibrateTools {
 public:
@@ -95,5 +95,5 @@ private:
     double c_{1}, s_{0};
 };
 
-} // namespace maxt
+} // namespace mavkit
 #endif

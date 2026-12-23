@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace maxt {
+namespace mavkit {
 
 class PIDController {
 public:
@@ -89,6 +89,6 @@ private:
     double p_term_{0.0}, i_term_{0.0}, d_term_{0.0};
 };
 
-} // namespace maxt
+} // namespace mavkit
 
 #endif // MAXT_PID_CONTROLLER_HPP

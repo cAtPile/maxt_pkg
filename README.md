@@ -315,18 +315,21 @@ maxt_pkg/
 ├── nodes/maxt_test_node.cpp          # 创建 MaxtCore，初始化并运行任务
 ├── include/maxt_pkg/
 │   ├── maxt_core.hpp                # 行为树调度核心
-│   ├── mavkit/maxt_mav.hpp          # MavKit、SetpointMode、CurveState、点获取辅助接口
 │   ├── maxt_nodes.hpp               # 飞行动作基类 MavActionNode
-│   ├── maxt_nodes/                  # 各行为树节点声明及 RegionWaypoints 类型
-│   ├── quintic_curve.hpp            # 三轴五次曲线
-│   ├── pid_controller.hpp           # 通用 PID 控制器
-│   └── calibrate_tools.hpp          # 世界坐标与定位坐标之间的 XY 旋转
+│   └── maxt_nodes/                  # 各行为树节点声明及 RegionWaypoints 类型
+├── mavkit/
+│   ├── CMakeLists.txt               # 独立构建目标 mavkit
+│   ├── README.md                    # 模块构建与接入说明
+│   ├── include/mavkit/
+│   │   ├── maxt_mav.hpp             # MavKit 公开接口
+│   │   ├── mav_types.hpp            # Pose、GlobalPose、Twist
+│   │   ├── quintic_curve.hpp        # 三轴五次曲线
+│   │   ├── global_nav_curve.hpp     # 全球导航曲线
+│   │   ├── pid_controller.hpp       # 通用 PID 控制器
+│   │   └── calibrate_tools.hpp      # XY 旋转标定
+│   └── src/                         # 通信、状态查询、目标控制和到达检查
 ├── src/
 │   ├── maxt_core.cpp                # 节点注册、XML 加载、tick 主循环
-│   ├── maxt_mav/
-│   │   ├── maxt_mav_con.cpp         # 通信初始化、控制模式切换、标定
-│   │   ├── maxt_mav_cb.cpp          # 状态回调、设点定时器、状态查询
-│   │   └── maxt_mav_request.cpp     # 解锁/模式请求、曲线与减速目标构造
 │   ├── maxt_nodes/                  # 各行为树节点实现
 │   └── sim/moving_target_plugin.cpp # Gazebo 原生运动插件
 ├── action/                         # Guidance.action、ugv_mover.action
@@ -442,7 +445,7 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 
 #### 函数介绍
 
-以下是扩展飞行动作时最常用的接口，完整声明见 [maxt_mav.hpp](include/maxt_pkg/mavkit/maxt_mav.hpp) 和 [maxt_nodes.hpp](include/maxt_pkg/maxt_nodes.hpp)。
+以下是扩展飞行动作时最常用的接口，完整声明见 [maxt_mav.hpp](mavkit/include/mavkit/maxt_mav.hpp) 和 [maxt_nodes.hpp](include/maxt_pkg/maxt_nodes.hpp)。
 
 | 函数 | 用途与调用约定 |
 | --- | --- |
@@ -472,14 +475,14 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 | `updateHomePose()` / `getHomePose()` | 更新和查询 MavKit 内部 home 快照；与 CapturePose 写入的黑板键分别管理 |
 | `mavCalibrate(mapx,mapy,factx,facty)` | 根据两组参考方向计算 XY 旋转，无平移、Z 或姿态补偿 |
 
-点获取逻辑集中在 `include/maxt_pkg/mavkit/maxt_mav.hpp` 和 `src/mavkit/get_pose.cpp`。
-四种查询通过 `maxt::MavKit` 调用，均保留原始消息的 header 和 orientation；
+点获取逻辑集中在 `mavkit/include/mavkit/maxt_mav.hpp` 和 `mavkit/src/get.cpp`。
+局部位姿查询返回 `maxt::Pose`，保留原始姿态。需要 ROS 消息头时可用 `rawPoseStamped()`。
 角度标定只作用于位置 XY，不改变 Z 或姿态。Home 使用 `updateHomePose()`
 记录的原始 MAVROS 快照，未记录时默认为零；它与 CapturePose 的黑板输出分别管理。
 现有导航节点使用 `GetCalibratePose()`，目标设点的坐标语义保持不变。
 
-到达检查由 `MavKit` 直接管理容差和判定逻辑，实现位于 `src/mavkit/reach_check.cpp`，
-可通过 `include/maxt_pkg/mavkit/maxt_mav.hpp` 引入接口。
+到达检查由 `MavKit` 直接管理容差和判定逻辑，实现位于 `mavkit/src/reach_check.cpp`，
+独立模块使用 `#include <mavkit/maxt_mav.hpp>`。主包通过 `<maxt_pkg/mavkit/maxt_mav.hpp>` 保留原有的 `maxt::MavKit` 名称。
 输入目标须使用 MAVROS 原始局部坐标（高度是该坐标系的 Z，不是相对 Home 高度），
 检查不做 Home 抵消或角度标定，也不检查目标姿态。速度目标为零，容差边界包含等号。
 `config/nav.yaml` 的 `reach_check` 配置由 MavKit 在 `mavInit()` 时通过传入的 NodeHandle 读取，
@@ -505,7 +508,7 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 
 坐标转换由 `CalibrateTools` 显式完成，不通过 TF 自动推导。`PositionTarget` 的字段、掩码、速度轴和坐标帧需要一致，尤其不能仅凭消息中的 `FRAME_LOCAL_NED` 常量就把工程中的所有坐标当作 NED。
 
-末端 PID 模式由 `src/mavkit/pid.cpp` 实现，调用示例：
+末端 PID 模式由 `mavkit/src/pid.cpp` 实现，调用示例：
 
 ```cpp
 // 曲线结束后设置一次绝对工程世界坐标目标（调用方已叠加 Home）。

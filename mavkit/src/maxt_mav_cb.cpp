@@ -1,6 +1,6 @@
-#include <maxt_pkg/mavkit/maxt_mav.hpp>
+#include <mavkit/maxt_mav.hpp>
 
-namespace maxt {
+namespace mavkit {
 
 // --- 线程安全的数据查询接口 (运行在 BT 线程) ---
 
@@ -24,4 +24,4 @@ bool MavKit::isReached(double x, double y, double z, double tolerance) const {
     return (curr.position - Eigen::Vector3d(x, y, z)).norm() < tolerance;
 }
 
-} // namespace maxt
+} // namespace mavkit
