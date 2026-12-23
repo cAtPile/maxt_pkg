@@ -9,7 +9,7 @@
 #include <t_logger/logger.hpp>
 #include <ros/ros.h>
 #include <behaviortree_cpp_v3/bt_factory.h>
-#include <behaviortree_cpp_v3/loggers/bt_cout_logger.h>
+#include <maxt_pkg/bt_logger.hpp>
 
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
 
@@ -75,7 +75,7 @@ private:
     BT::Blackboard::Ptr mission_blackboard_{BT::Blackboard::create()};
     
     // 日志与调试
-    std::unique_ptr<BT::StdCoutLogger> bt_logger_;
+    BtLogger bt_logger_;
 
     // 配置参数
     std::string xml_path_;

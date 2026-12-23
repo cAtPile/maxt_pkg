@@ -1,5 +1,4 @@
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
-#include <t_logger/logger.hpp>
 #include <Eigen/Geometry>
 #include <cmath>
 
@@ -9,13 +8,7 @@ BT::PortsList ConnectCheckNode::providedPorts() {
 }
 
 ConnectCheckNode::ConnectCheckNode(const std::string& name, const BT::NodeConfiguration& config, MavKit& mav)
-    : MavActionNode(name, config, mav) {
-    status_subscription_ = subscribeToStatusChange(
-        [log = t_logger::get_logger("BT", "ConnectCheck")](
-            BT::TimePoint, const BT::TreeNode& node, BT::NodeStatus from, BT::NodeStatus to) {
-            log.info("{}: {} -> {}", node.name(), BT::toStr(from), BT::toStr(to));
-        });
-}
+    : MavActionNode(name, config, mav) {}
 
 BT::NodeStatus ConnectCheckNode::onStart() {
     // 每次启动从节点私有命名空间读取本模块的 ROS 参数。

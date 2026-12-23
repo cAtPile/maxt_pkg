@@ -42,8 +42,8 @@ bool MaxtCore::init() {
         return false;
     }
 
-    // 5. 添加标准控制台日志（可选）
-    bt_logger_ = std::make_unique<BT::StdCoutLogger>(tree_);
+    // 统一监听整棵树，包括 BT 内置节点。
+    bt_logger_.attach(tree_.rootNode());
     mission_status_pub_ = nh_.advertise<std_msgs::String>("mission_status", 1, true);
     publishMissionState("IDLE");
 
