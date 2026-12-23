@@ -13,6 +13,7 @@ endif()
 add_library(t_logger src/logger.cpp src/async_worker.cpp src/formatter.cpp src/sink.cpp)
 target_include_directories(t_logger PUBLIC include)
 target_compile_features(t_logger PUBLIC cxx_std_17)
+target_compile_definitions(t_logger PRIVATE T_LOGGER_LOG_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../log")
 target_link_libraries(t_logger PUBLIC fmt::fmt PRIVATE Threads::Threads)
 
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)

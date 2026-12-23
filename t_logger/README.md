@@ -41,7 +41,11 @@ int main() {
 
 `SUCCEED` 用于报告成功，终端显示为绿色。等级顺序为 `INFO < SUCCEED < WARN`。
 
-省略 runtime 会使用共享默认实例，默认 INFO、仅 stderr、交互终端自动着色。标签按 28 字节补齐，设 `tag_width = 0` 可关闭对齐。模块过滤按名称精确匹配。记录外部文本请使用 `log.info("{}", text)`。
+默认实例首次使用时创建 `maxt_pkg/log/YYYY-MM-DD_HH-MM-SS/`。直接由 roslaunch 启动的进程按父进程时间归档，其他进程按首次使用时间归档。跨启动器时可统一设置 `MAXT_LOG_DIR` 指定本次任务目录。目录时间精度为秒，同秒启动可能共用目录。
+
+主节点写入 `maxt.log`，其他进程按程序名或 Python 脚本名命名，重名追加数字。每个文件按 50 MiB 滚动，保留一份 .1 备份。旧任务目录需自行清理。初始化文件失败时退回终端输出。显式构造的 Runtime 仍按传入配置工作。
+
+省略 runtime 会使用共享默认实例，默认 INFO、同时写入 stderr 和无色文本文件、交互终端自动着色。标签按 28 字节补齐，设 `tag_width = 0` 可关闭对齐。模块过滤按名称精确匹配。记录外部文本请使用 `log.info("{}", text)`。
 
 ## 运行约束
 
@@ -88,5 +92,5 @@ logger.info("Camera %d ready", camera_id)
 logger.warn_throttle(2.0, "Image conversion failed: %s", error)
 ```
 
-脚本保留 Python 的 % 格式化，在进入 C++ 节流判断前完成。日志默认写入 stderr，不再发布到 /rosout。
+脚本保留 Python 的 % 格式化，在进入 C++ 节流判断前完成。日志默认写入 stderr 和文件，不再发布到 /rosout。
 运行 `python3 t_logger/tests/python_logger_test.py` 可验证输出和节流。
