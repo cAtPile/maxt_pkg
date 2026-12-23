@@ -1,5 +1,5 @@
 #include <mavkit/maxt_mav.hpp>
-#include "local_targets.hpp"
+#include <mavkit/local_targets.hpp>
 #include <tf2/LinearMath/Matrix3x3.h>
 #include <tf2/LinearMath/Quaternion.h>
 
@@ -67,19 +67,6 @@ bool MavKit::setPIDYawTarget(const Eigen::Vector3d& position, double yaw) {
     return true;
 }
 
-void MavKit::setGlobalPIDTarget(const GlobalNavCurve& curve,
-                               const std::array<double, 6>& yaw_coefficients,
-                               double yaw_duration, const ros::Time& start) {
-    std::lock_guard<std::mutex> lock(data_mtx_);
-    configurePIDControllers();
-    pid_target_kind_ = PIDTargetKind::GLOBAL;
-    pid_global_curve_ = curve;
-    pid_yaw_coefficients_ = yaw_coefficients;
-    pid_yaw_duration_ = yaw_duration;
-    pid_global_start_ = start;
-    pid_target_yaw_ = wrap(QuinticCurve::evalPos(yaw_coefficients.data(), yaw_duration));
-}
-
 double MavKit::updatePIDYaw(double target, double dt) {
     const double yaw = yawOf(current_pose_);
     pid_measured_yaw_ += wrap(yaw - pid_last_yaw_);
@@ -92,34 +79,6 @@ void MavKit::loadPIDRaw(const ros::Time& now) {
     const double dt = (now - pid_last_time_).toSec();
     pid_last_time_ = now;
     if (dt < 0.0) resetPIDControllers();
-
-    if (pid_target_kind_ == PIDTargetKind::GLOBAL) {
-        const double elapsed = std::max(0.0, (now - pid_global_start_).toSec());
-        auto& target = pid_global_raw_target_;
-        target = pid_global_curve_.sample(elapsed);
-        target.header.stamp = now;
-        if (elapsed >= pid_global_curve_.duration()) {
-            // 全球误差始终用 WGS-84 测地距离计算；保持原有相对高度设点。
-            double distance, azimuth, end_azimuth;
-            GeographicLib::Geodesic::WGS84().Inverse(
-                global_pose_.latitude, global_pose_.longitude,
-                target.latitude, target.longitude, distance, azimuth, end_azimuth);
-            const double heading = azimuth * M_PI / 180.0;
-            target.velocity.x = pid_x_.update(0.0, -distance * std::sin(heading), dt);
-            target.velocity.y = pid_y_.update(0.0, -distance * std::cos(heading), dt);
-        }
-        using T = mavros_msgs::GlobalPositionTarget;
-        target.type_mask &= ~(T::IGNORE_YAW | T::IGNORE_YAW_RATE);
-        if (elapsed < pid_yaw_duration_) {
-            target.yaw = wrap(QuinticCurve::evalPos(pid_yaw_coefficients_.data(), elapsed));
-            target.yaw_rate = QuinticCurve::evalVel(pid_yaw_coefficients_.data(), elapsed);
-        } else {
-            target.type_mask |= T::IGNORE_YAW;
-            target.yaw = pid_target_yaw_;
-            target.yaw_rate = updatePIDYaw(pid_target_yaw_, dt);
-        }
-        return;
-    }
 
     auto& target = pid_raw_target_;
     target.header.stamp = now;

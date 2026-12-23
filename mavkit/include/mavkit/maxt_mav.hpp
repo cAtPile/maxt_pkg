@@ -21,8 +21,6 @@
 #include <mavkit/calibrate_tools.hpp>
 #include <mavkit/quintic_curve.hpp>
 #include <mavkit/pid_controller.hpp>
-#include <mavkit/global_nav_curve.hpp>
-#include <array>
 #include <functional>
 #include <Eigen/Core>
 #include <mavkit/mav_types.hpp>
@@ -161,10 +159,6 @@ public:
     void setPIDTarget(const Eigen::Vector3d& position, bool raw_local = false);
     // 固定原始 local 位置，仅用航向 PID 输出角速度。
     [[nodiscard]] bool setPIDYawTarget(const Eigen::Vector3d& position, double yaw);
-    // 接管全球导航末端：未结束的平移/航向曲线继续采样，结束后分别进入 PID。
-    void setGlobalPIDTarget(const GlobalNavCurve& curve,
-                            const std::array<double, 6>& yaw_coefficients,
-                            double yaw_duration, const ros::Time& start);
 
     /**
      * @brief 设置 setpoint 模式
@@ -315,14 +309,9 @@ private:
     mavros_msgs::PositionTarget pid_raw_target_;
     PIDController pid_x_, pid_y_, pid_z_;
     PIDController pid_yaw_;
-    enum class PIDTargetKind { POSITION, YAW, GLOBAL };
+    enum class PIDTargetKind { POSITION, YAW };
     PIDTargetKind pid_target_kind_{PIDTargetKind::POSITION};
     double pid_target_yaw_{0.0}, pid_last_yaw_{0.0}, pid_measured_yaw_{0.0};
-    GlobalNavCurve pid_global_curve_;
-    mavros_msgs::GlobalPositionTarget pid_global_raw_target_;
-    std::array<double, 6> pid_yaw_coefficients_{};
-    double pid_yaw_duration_{0.0};
-    ros::Time pid_global_start_;
     bool pid_raw_local_{false};
     ros::Time pid_last_time_;
     CurveState curve_state_;

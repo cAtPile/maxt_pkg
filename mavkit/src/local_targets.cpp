@@ -1,4 +1,4 @@
-#include "local_targets.hpp"
+#include <mavkit/local_targets.hpp>
 #include <cmath>
 #include <limits>
 

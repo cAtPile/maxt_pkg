@@ -12,7 +12,6 @@ using mavkit::GlobalPose;
 using mavkit::Twist;
 using mavkit::PIDController;
 using mavkit::QuinticCurve;
-using mavkit::GlobalNavCurve;
 using mavkit::CalibrateTools;
 namespace pose_tools = mavkit::pose_tools;
 } // namespace maxt

@@ -1,4 +1,4 @@
-#include "../src/local_targets.hpp"
+#include <mavkit/local_targets.hpp>
 #include <gtest/gtest.h>
 
 namespace mavkit::local_targets {

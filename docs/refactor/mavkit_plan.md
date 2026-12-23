@@ -83,7 +83,6 @@ double z = pose.position.z();
 | setRawTarget() | mavros_msgs::PositionTarget |
 | SetGlobalRawTarget() | mavros_msgs::GlobalPositionTarget |
 | setPIDYawTarget() | geometry_msgs::Point |
-| setGlobalPIDTarget() | ros::Time、间接依赖 MAVROS 的 GlobalNavCurve |
 
 当前：
 
@@ -159,58 +158,13 @@ bool ReachGlobalCheck(
 
 这类接口非常容易处理，原有判断逻辑基本可以保留。
 
-### 5. 时间接口
-
-目前直接暴露 ROS 时间的公开接口：
-
-void setGlobalPIDTarget(
-    const GlobalNavCurve& curve,
-    const std::array<double, 6>& yaw_coefficients,
-    double yaw_duration,
-    const ros::Time& start);
-
-建议接入之前讨论的 t_time：
-
-void setGlobalPIDTarget(
-    const GlobalNavCurve& curve,
-    const std::array<double, 6>& yaw_coefficients,
-    double yaw_duration,
-    const t_time::TimePoint& start);
-
-这里的 TimePoint 是建议的类型名称，具体以你的 t_time 接口为准。
-
-如果轨迹启动时间完全由 MavKit 决定，也可以直接取消 start 参数，由 MavKit 内部获取当前任务时间。
-
 ———
 
 ## 二、隐藏的 ROS 依赖
 
 除了公开函数签名，还有一些容易被忽略的依赖。
 
-### 1. GlobalNavCurve
-
-global_nav_curve.hpp 当前直接依赖：
-
-#include <mavros_msgs/GlobalPositionTarget.h>
-
-包括：
-
-void setTarget(
-    const mavros_msgs::GlobalPositionTarget& start,
-    const mavros_msgs::GlobalPositionTarget& target,
-    ...);
-
-mavros_msgs::GlobalPositionTarget sample(double t) const;
-
-即使 MavKit 的公开接口已经改成：
-
-void setGlobalPIDTarget(const GlobalNavCurve& curve, ...);
-
-BT 依然会通过 GlobalNavCurve 间接依赖 MAVROS。
-
-建议将轨迹计算的数据结构独立出来，使用 GlobalPose 和 GlobalTarget。
-
-### 2. pose_tools
+### 1. pose_tools
 
 maxt_mav.hpp:35 中还有一个独立工具函数：
 
@@ -222,7 +176,7 @@ geometry_msgs::PoseStamped offsetHome(
 
 Pose offsetHome(const Pose& pose, const Pose& home);
 
-### 3. private 成员导致的编译依赖
+### 2. private 成员导致的编译依赖
 
 即使所有 public 接口都已经清理干净，目前的 MavKit 头文件仍然包含：
 
@@ -344,7 +298,6 @@ maxt_pkg/
 │   │   ├── maxt_mav.hpp
 │   │   └── mav_types.hpp
 │   │
-│   ├── global_nav_curve.hpp
 │   ├── quintic_curve.hpp
 │   └── pid_controller.hpp
 │
@@ -395,7 +348,6 @@ ROS1 和 ROS2 适配实现可以在编译时选择。
 |---|---|---|
 | P0 | 定义独立的 Pose、Twist、GlobalPose | 消除大量 BT 消息类型依赖 |
 | P0 | 定义 LocalTarget、GlobalTarget | 消除 MAVROS 控制消息和掩码依赖 |
-| P0 | 清理 GlobalNavCurve 的 ROS 类型 | 消除算法层 ROS 依赖 |
 | P1 | 时间统一接入 t_time 和 std::chrono | 消除 ROS 时间依赖 |
 | P1 | 使用 PImpl 隐藏 ROS 成员 | 消除头文件编译依赖 |
 | P1 | 初始化和通信移入 adaptor_r1 | 建立 ROS2 替换边界 |

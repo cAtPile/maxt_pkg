@@ -82,7 +82,6 @@ maxt_pkg/
 │       │   └── waitstep_node.hpp
 │       ├── audio_caller.hpp
 │       ├── calibrate_tools.hpp
-│       ├── global_nav_curve.hpp
 │       ├── maxt_core.hpp
 │       ├── maxt_nodes.hpp
 │       ├── min_snap.hpp
@@ -200,7 +199,6 @@ maxt_pkg/
 ├── test/                                        # 任务行为树、轨迹算法和脚本测试
 │   ├── unit/                                    # 标定工具与轨迹曲线的单元测试
 │   │   ├── test_calibrate_tools.cpp
-│   │   ├── test_global_nav_curve.cpp
 │   │   └── test_stop_curve.cpp
 │   ├── nav_breakpoint_tree_test.cpp
 │   ├── readme-test.md
