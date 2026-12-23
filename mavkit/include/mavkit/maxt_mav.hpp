@@ -191,8 +191,10 @@ public:
      */
     // 原始 MAVROS 坐标；以下查询均返回持锁复制的快照。
     Pose GetRawPose() const;
-    // 兼容仍需 ROS 消息头或完整消息的节点。
-    geometry_msgs::PoseStamped rawPoseStamped() const;
+    // 已收到带非零时间戳的位姿。导航数据时效由 hasFreshNavigationData 检查。
+    bool hasValidPose() const;
+    std::string getFrameId() const;
+    PoseSample getPoseSample() const;
     // 起飞前保存原始位姿，独立于用于坐标偏移的 Home。
     void RecordRawHomePose();
     // 返回起飞前记录的原始位姿快照，不做偏移或标定。

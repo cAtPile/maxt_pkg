@@ -476,7 +476,7 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 | `mavCalibrate(mapx,mapy,factx,facty)` | 根据两组参考方向计算 XY 旋转，无平移、Z 或姿态补偿 |
 
 点获取逻辑集中在 `mavkit/include/mavkit/maxt_mav.hpp` 和 `mavkit/src/get.cpp`。
-局部位姿查询返回 `maxt::Pose`，保留原始姿态。需要 ROS 消息头时可用 `rawPoseStamped()`。
+局部位姿查询返回 `maxt::Pose`，保留原始姿态。用 `hasValidPose()` 检查是否收到非零时间戳的位姿，`hasFreshNavigationData()` 检查导航数据时效，`getFrameId()` 返回坐标系名称。需要同一帧的位置及采样信息时使用 `getPoseSample()`。
 角度标定只作用于位置 XY，不改变 Z 或姿态。Home 使用 `updateHomePose()`
 记录的原始 MAVROS 快照，未记录时默认为零；它与 CapturePose 的黑板输出分别管理。
 现有导航节点使用 `GetCalibratePose()`，目标设点的坐标语义保持不变。

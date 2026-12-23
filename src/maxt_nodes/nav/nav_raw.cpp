@@ -131,18 +131,18 @@ BT::NodeStatus NavRawNode::onRunning() {
 
 
 void MavActionNode::recordBreakpointAndSlowDown() {
-    const auto pose = mav_.rawPoseStamped();
+    const auto pose = mav_.getPoseSample();
     const auto& p = pose.pose.position;
-    const bool valid = !pose.header.stamp.isZero() &&
-        std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
+    const bool valid = pose.valid &&
+        std::isfinite(p.x()) && std::isfinite(p.y()) && std::isfinite(p.z());
     setOutput("breakpoint_valid", false);
     if (valid) {
-        setOutput("breakpoint_x", p.x);
-        setOutput("breakpoint_y", p.y);
-        setOutput("breakpoint_z", p.z);
+        setOutput("breakpoint_x", p.x());
+        setOutput("breakpoint_y", p.y());
+        setOutput("breakpoint_z", p.z());
         setOutput("breakpoint_valid", true);
         logger_.warn("[{}] Halted: breakpoint=({:.3f}, {:.3f}, {:.3f}). Slowing down.",
-                 name(), p.x, p.y, p.z);
+                 name(), p.x(), p.y(), p.z());
     } else {
         logger_.warn("[{}] Halted without valid pose; breakpoint unavailable. Slowing down.",
                  name());

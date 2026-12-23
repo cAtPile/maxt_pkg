@@ -18,6 +18,10 @@ geometry_msgs::PoseStamped offsetHome(const geometry_msgs::PoseStamped& pose,
 } // namespace pose_tools
 
 namespace {
+bool validPoseStamp(bool received, const ros::Time& stamp) {
+    return received && !stamp.isZero();
+}
+
 Pose toPose(const geometry_msgs::PoseStamped& msg) {
     const auto& p = msg.pose.position;
     const auto& q = msg.pose.orientation;
@@ -30,9 +34,21 @@ Pose MavKit::GetRawPose() const {
     return toPose(current_pose_);
 }
 
-geometry_msgs::PoseStamped MavKit::rawPoseStamped() const {
+bool MavKit::hasValidPose() const {
     std::lock_guard<std::mutex> lock(data_mtx_);
-    return current_pose_;
+    return validPoseStamp(has_pose_, current_pose_.header.stamp);
+}
+
+std::string MavKit::getFrameId() const {
+    std::lock_guard<std::mutex> lock(data_mtx_);
+    return current_pose_.header.frame_id;
+}
+
+PoseSample MavKit::getPoseSample() const {
+    std::lock_guard<std::mutex> lock(data_mtx_);
+    const auto& header = current_pose_.header;
+    return {toPose(current_pose_), header.frame_id, header.stamp.toNSec(), header.seq,
+            validPoseStamp(has_pose_, header.stamp)};
 }
 
 void MavKit::RecordRawHomePose() {

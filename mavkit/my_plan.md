@@ -1,6 +1,3 @@
-1. 统一到mavkit文件夹中管理
-2. 建立相关的 Pose GlobalPose Twist 定义
-
 | 当前需求 | 建议替代方案 |
 |---|---|
 | header.stamp.isZero() | mav_.hasValidPose() |

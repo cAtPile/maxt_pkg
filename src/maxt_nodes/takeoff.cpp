@@ -56,11 +56,13 @@ BT::NodeStatus TakeoffNode::onRunning() {
 
     const auto now = ros::SteadyTime::now();
     if (target_initialized_) {
-        const auto pose = mav_.rawPoseStamped();
+        const auto pose = mav_.getPoseSample();
         const auto& p = pose.pose.position;
-        if (!pose.header.stamp.isZero() && std::isfinite(p.x) &&
-            std::isfinite(p.y) && std::isfinite(p.z)) {
-            last_valid_position_ = p;
+        if (pose.valid && std::isfinite(p.x()) &&
+            std::isfinite(p.y()) && std::isfinite(p.z())) {
+            last_valid_position_.x = p.x();
+            last_valid_position_.y = p.y();
+            last_valid_position_.z = p.z();
         }
     }
 
@@ -81,9 +83,9 @@ BT::NodeStatus TakeoffNode::onRunning() {
 
     //初始化
     case Phase::INIT: {
-        const auto current = mav_.rawPoseStamped();
+        const auto current = mav_.getPoseSample();
         // 尚未收到定位时等待，避免将默认零坐标写入黑板；受起飞超时限制。
-        if (current.header.stamp.isZero() || !mav_.hasFreshNavigationData()) {
+        if (!current.valid || !mav_.hasFreshNavigationData()) {
             return BT::NodeStatus::RUNNING;
         }
         hold_yaw_ = mav_.get_current_yaw();
@@ -99,21 +101,23 @@ BT::NodeStatus TakeoffNode::onRunning() {
                 setOutput(port, value);
             }
         };
-        write_output("home_raw_x", current.pose.position.x);
-        write_output("home_raw_y", current.pose.position.y);
-        write_output("home_raw_z", current.pose.position.z);
-        write_output("return_z", current.pose.position.z + target_alt_);
+        write_output("home_raw_x", current.pose.position.x());
+        write_output("home_raw_y", current.pose.position.y());
+        write_output("home_raw_z", current.pose.position.z());
+        write_output("return_z", current.pose.position.z() + target_alt_);
         mav_.RecordRawHomePose();
-        last_valid_position_ = current.pose.position;
-        aim_altitude_raw_ = current.pose.position.z + target_alt_;
+        last_valid_position_.x = current.pose.position.x();
+        last_valid_position_.y = current.pose.position.y();
+        last_valid_position_.z = current.pose.position.z();
+        aim_altitude_raw_ = current.pose.position.z() + target_alt_;
         if (!std::isfinite(aim_altitude_raw_)) return BT::NodeStatus::FAILURE;
         write_output("takeoff_yaw_raw", hold_yaw_);
         write_output("takeoff_target_z_raw", aim_altitude_raw_);
         if (config().output_ports.count("takeoff_yaw_raw")) {
             logger_.info("survey origin=({:.3f},{:.3f}), fixed yaw={:.2f} deg; X forward, Y left.",
-                     current.pose.position.x, current.pose.position.y, hold_yaw_*180.0/M_PI);
+                     current.pose.position.x(), current.pose.position.y(), hold_yaw_*180.0/M_PI);
         }
-        goal_raw_ = current;
+        goal_raw_.pose.position = last_valid_position_;
         goal_raw_.pose.position.z = aim_altitude_raw_;
         hold_target_ = mavros_msgs::PositionTarget();
         hold_target_.header.frame_id = "map";
@@ -138,15 +142,15 @@ BT::NodeStatus TakeoffNode::onRunning() {
             mavros_msgs::PositionTarget::IGNORE_AFY |
             mavros_msgs::PositionTarget::IGNORE_AFZ |
             mavros_msgs::PositionTarget::IGNORE_YAW_RATE;
-        takeoff_raw_target.position.x = current.pose.position.x;
-        takeoff_raw_target.position.y = current.pose.position.y;
+        takeoff_raw_target.position.x = current.pose.position.x();
+        takeoff_raw_target.position.y = current.pose.position.y();
         takeoff_raw_target.yaw = hold_yaw_;
         takeoff_raw_target.velocity.z = ascent_speed_;
         mav_.setRawTarget(takeoff_raw_target);
         mav_.setSetpointMode(SetpointMode::RAW_CTRL);
 
         logger_.info("Ascending from z={:.2f} to z={:.2f} at {:.2f} m/s, yaw={:.2f}",
-                 current.pose.position.z, aim_altitude_raw_, ascent_speed_, hold_yaw_);
+                 current.pose.position.z(), aim_altitude_raw_, ascent_speed_, hold_yaw_);
         mav_.playAudio("sample-6s.wav");
         phase_ = Phase::ASCEND;
         return BT::NodeStatus::RUNNING;

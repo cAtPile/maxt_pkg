@@ -16,19 +16,21 @@ BT::NodeStatus QrCenterReciver::onStart() {
 
 void QrCenterReciver::record(const std_msgs::String::ConstPtr& message) {
     if (message->data.empty()) return;
-    const auto pose = mav_.rawPoseStamped();
+    const auto pose = mav_.getPoseSample();
     const auto& p = pose.pose.position;
-    if (pose.header.stamp.isZero() || !std::isfinite(p.x) || !std::isfinite(p.y)) return;
+    if (!pose.valid || !std::isfinite(p.x()) || !std::isfinite(p.y())) return;
 
     // 每条有效消息采一次飞机位置，按 ID 累计均值，跨航段保留。
     maxt_pkg::QrScanSnapshot snapshot;
-    snapshot.header = pose.header;
+    snapshot.header.seq = pose.sequence;
+    snapshot.header.stamp.fromNSec(pose.stamp_ns);
+    snapshot.header.frame_id = pose.frame_id;
     {
         std::lock_guard<std::mutex> lock(records_->mutex);
         auto& mean = records_->entries[message->data];
         ++mean.count;
-        mean.x += (p.x - mean.x) / mean.count;
-        mean.y += (p.y - mean.y) / mean.count;
+        mean.x += (p.x() - mean.x) / mean.count;
+        mean.y += (p.y() - mean.y) / mean.count;
         snapshot.points.reserve(records_->entries.size());
         for (const auto& entry : records_->entries) {
             maxt_pkg::QrScanPoint point;

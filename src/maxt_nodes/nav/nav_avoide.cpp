@@ -52,10 +52,10 @@ BT::NodeStatus NavAvoideNode::onRunning() {
         onHalted();
         return BT::NodeStatus::FAILURE;
     }
-    const auto pose = mav_.rawPoseStamped();
-    if (!sent_ && odom_forwarded_ && cloud_forwarded_ && !pose.header.frame_id.empty() &&
+    const auto pose = mav_.getPoseSample();
+    if (!sent_ && odom_forwarded_ && cloud_forwarded_ && !pose.frame_id.empty() &&
         goals_.getNumSubscribers() && commands_.getNumPublishers()) {
-        goal_.header.frame_id = pose.header.frame_id;
+        goal_.header.frame_id = pose.frame_id;
         goal_.header.stamp = ros::Time::now();
         goal_.pose.orientation.w = 1;
         goals_.publish(goal_);
@@ -68,7 +68,7 @@ BT::NodeStatus NavAvoideNode::onRunning() {
     if (!endpoint_commanded_) return BT::NodeStatus::RUNNING;
     const auto& p = pose.pose.position;
     const auto& goal = goal_.pose.position;
-    if (!(std::hypot(p.x - goal.x, p.y - goal.y, p.z - goal.z) <= tolerance_)) {
+    if (!(std::hypot(p.x() - goal.x, p.y() - goal.y, p.z() - goal.z) <= tolerance_)) {
         return BT::NodeStatus::RUNNING;
     }
     onHalted();
@@ -134,7 +134,7 @@ void NavAvoideNode::odometry(const nav_msgs::Odometry::ConstPtr& msg) {
 }
 
 void NavAvoideNode::cloud(const sensor_msgs::PointCloud::ConstPtr& msg) {
-    const auto frame = mav_.rawPoseStamped().header.frame_id;
+    const auto frame = mav_.getFrameId();
     if (!odom_forwarded_ || frame.empty() || msg->points.empty() ||
         planner_cloud_.getNumSubscribers() == 0) return;
 
