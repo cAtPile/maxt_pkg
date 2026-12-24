@@ -75,7 +75,7 @@ BT::NodeStatus GuidanceNode::onStart() {
 void GuidanceNode::sendGoal() {
 
     auto snapshot = feedback_;
-    client_->sendGoal(goal_, Client::SimpleDoneCallback(), Client::SimpleActiveCallback(),
+    client_->sendGoal(goal_,
         [snapshot](const maxt_pkg::GuidanceFeedbackConstPtr& feedback) {
 
             std::lock_guard<std::mutex> lock(snapshot->mutex);
@@ -107,7 +107,7 @@ BT::NodeStatus GuidanceNode::onRunning() {
     const auto action_state = client_->getState();
 
     if (goal_sent_ && action_state.isDone() &&
-        action_state != actionlib::SimpleClientGoalState::SUCCEEDED) {
+        !action_state.succeeded()) {
         auto result = client_->getResult();
         return finish(BT::NodeStatus::FAILURE,
                       result ? result->message : action_state.toString());

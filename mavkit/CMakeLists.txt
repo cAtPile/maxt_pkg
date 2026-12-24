@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.13)
 project(mavkit LANGUAGES CXX)
 
 find_package(Eigen3 REQUIRED)
-find_package(catkin REQUIRED COMPONENTS roscpp mavros_msgs geometry_msgs sensor_msgs std_msgs tf2)
+find_package(catkin REQUIRED COMPONENTS actionlib roscpp mavros_msgs geometry_msgs sensor_msgs std_msgs tf2)
 
 if(NOT TARGET t_logger)
   set(CMAKE_POSITION_INDEPENDENT_CODE ON)

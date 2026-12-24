@@ -5,7 +5,7 @@
 #include <mavkit/time.hpp>
 #include <mavkit/pid_controller.hpp>
 #include <maxt_pkg/GuidanceAction.h>
-#include <actionlib/client/simple_action_client.h>
+#include <mavkit/action_client.hpp>
 #include <memory>
 #include <mutex>
 
@@ -22,7 +22,7 @@ public:
     void onHalted() override;
 
 private:
-    using Client = actionlib::SimpleActionClient<maxt_pkg::GuidanceAction>;
+    using Client = mavkit::ActionClient<maxt_pkg::GuidanceAction>;
 
     // 运行阶段由 onRunning 推进，action 回调仅更新反馈快照。
     enum class GuidanceState {

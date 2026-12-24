@@ -8,6 +8,8 @@
 
 `SimSendMsg`、`SendGeoPose`、`ReportPath`、`QrCenterReciver`、`QrDetectorCheck` 和 `NavAvoide` 通过 `<mavkit/topics.hpp>` 中的 `mavkit::Topics` 发布和订阅话题。节点指定话题名、消息类型、队列长度和锁存设置，通过 `Publisher` 和 `Subscription` 管理连接。`NavAvoide` 在运行时通过独立的 `CallbackQueue` 处理回调，停止时取消订阅并清空队列。
 
+`Guidance` 通过 `<mavkit/action_client.hpp>` 中的 `mavkit::ActionClient<maxt_pkg::GuidanceAction>` 非阻塞检查连接、发送和取消目标、接收反馈、查询状态及结果。反馈沿用已有回调线程，节点在 tick 中推进状态。
+
 ## 飞行控制
 
 | 节点 | 类型 | 功能 | 输入 | 输出 |
