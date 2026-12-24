@@ -1,23 +1,16 @@
 #include <mavkit/maxt_mav.hpp>
 #include <mavkit/local_targets.hpp>
-#include <tf2/LinearMath/Matrix3x3.h>
-#include <tf2/LinearMath/Quaternion.h>
+#include <mavkit/transforms.hpp>
 
 namespace mavkit {
 namespace {
 double wrap(double angle) { return std::atan2(std::sin(angle), std::cos(angle)); }
-double yawOf(const geometry_msgs::PoseStamped& pose) {
-    const auto& q = pose.pose.orientation;
-    double roll, pitch, yaw;
-    tf2::Matrix3x3(tf2::Quaternion(q.x, q.y, q.z, q.w)).getRPY(roll, pitch, yaw);
-    return yaw;
-}
 } // namespace
 
 void MavKit::resetPIDControllers() {
     for (auto* pid : {&pid_x_, &pid_y_, &pid_z_, &pid_yaw_}) pid->reset();
     // 航向连续展开，避免跨越 +/-pi 时微分跳变。
-    pid_last_yaw_ = pid_measured_yaw_ = yawOf(current_pose_);
+    pid_last_yaw_ = pid_measured_yaw_ = transforms::yawOf(current_pose_.pose.orientation);
 }
 
 void MavKit::configurePIDControllers() {
@@ -68,7 +61,7 @@ bool MavKit::setPIDYawTarget(const Eigen::Vector3d& position, double yaw) {
 }
 
 double MavKit::updatePIDYaw(double target, double dt) {
-    const double yaw = yawOf(current_pose_);
+    const double yaw = transforms::yawOf(current_pose_.pose.orientation);
     pid_measured_yaw_ += wrap(yaw - pid_last_yaw_);
     pid_last_yaw_ = yaw;
     const double error = wrap(target - pid_measured_yaw_);

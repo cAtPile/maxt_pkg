@@ -1,5 +1,5 @@
 #include <mavkit/maxt_mav.hpp>
-#include <tf2/LinearMath/Quaternion.h>
+#include <mavkit/transforms.hpp>
 #include <algorithm>
 #include <cmath>
 
@@ -21,12 +21,7 @@ void MavKit::setTargetPose(double x, double y, double z) {
     target_pose_.pose.position.x = x;
     target_pose_.pose.position.y = y;
     target_pose_.pose.position.z = z;
-    tf2::Quaternion q;
-    q.setRPY(0.0, 0.0, default_yaw_);
-    target_pose_.pose.orientation.x = q.x();
-    target_pose_.pose.orientation.y = q.y();
-    target_pose_.pose.orientation.z = q.z();
-    target_pose_.pose.orientation.w = q.w();
+    target_pose_.pose.orientation = transforms::fromYaw(default_yaw_);
 }
 
 void MavKit::setRawTarget(const mavros_msgs::PositionTarget& target, bool apply_default_yaw) {

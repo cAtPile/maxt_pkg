@@ -9,7 +9,7 @@
 #include <maxt_pkg/PositionCommand.h>
 #include <mavkit/topics.hpp>
 #include <sensor_msgs/PointCloud.h>
-#include <tf2_ros/transform_listener.h>
+#include <mavkit/transforms.hpp>
 
 namespace maxt {
 
@@ -33,8 +33,7 @@ private:
     MavKit& mav_;
     mavkit::CallbackQueue queue_;
     mavkit::Topics topics_;
-    tf2_ros::Buffer tf_buffer_;
-    tf2_ros::TransformListener tf_listener_;
+    mavkit::transforms::FrameTransformer transformer_;
     mavkit::Publisher goals_, targets_, planner_cloud_, planner_odom_;
     mavkit::Subscription commands_, lidar_cloud_, mavros_odom_;
     geometry_msgs::PoseStamped goal_;

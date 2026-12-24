@@ -2,14 +2,12 @@
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
 #include <maxt_pkg/adaptor_r1/planner_debug.hpp>
 #include <sensor_msgs/point_cloud_conversion.h>
-#include <tf2/LinearMath/Transform.h>
 #include <cmath>
 
 namespace maxt {
 NavAvoideNode::NavAvoideNode(const std::string& name, const BT::NodeConfiguration& config,
                              MavKit& mav, const mavkit::Topics& topics)
-    : MaxtStatefulActionNode(name, config), mav_(mav), topics_(topics, queue_),
-      tf_listener_(tf_buffer_) {
+    : MaxtStatefulActionNode(name, config), mav_(mav), topics_(topics, queue_) {
     goals_ = topics_.advertise<geometry_msgs::PoseStamped>("/goal", 1);
     targets_ = adaptor_r1::advertisePlannerDebug(topics_);
     planner_cloud_ = topics_.advertise<sensor_msgs::PointCloud2>("/cloud", 1);
@@ -122,17 +120,9 @@ void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
 void NavAvoideNode::odometry(const nav_msgs::Odometry::ConstPtr& msg) {
     if (planner_odom_.subscriberCount() == 0) return;
 
-    const auto& q = msg->pose.pose.orientation;
-    const tf2::Quaternion body_to_local(q.x, q.y, q.z, q.w);
-    if (!std::isfinite(body_to_local.length2()) || body_to_local.length2() <= 0) return;
-
-    // Diff-Planner reads linear velocity in the same frame as the odometry pose.
+    // Diff-Planner expects linear velocity in the pose frame.
     nav_msgs::Odometry output = *msg;
-    auto& v = output.twist.twist.linear;
-    const auto local = tf2::quatRotate(body_to_local.normalized(), tf2::Vector3(v.x, v.y, v.z));
-    v.x = local.x();
-    v.y = local.y();
-    v.z = local.z();
+    if (!mavkit::transforms::rotateVector(msg->pose.pose.orientation, output.twist.twist.linear)) return;
     planner_odom_.publish(output);
     odom_forwarded_ = true;
 }
@@ -142,29 +132,17 @@ void NavAvoideNode::cloud(const sensor_msgs::PointCloud::ConstPtr& msg) {
     if (!odom_forwarded_ || frame.empty() || msg->points.empty() ||
         planner_cloud_.subscriberCount() == 0) return;
 
-    try {
-        const auto stamped = tf_buffer_.lookupTransform(frame, msg->header.frame_id,
-                                                        msg->header.stamp, mavkit::time::Duration(0.03));
-        const auto& q = stamped.transform.rotation;
-        const auto& t = stamped.transform.translation;
-        const tf2::Transform to_local(tf2::Quaternion(q.x, q.y, q.z, q.w),
-                                      tf2::Vector3(t.x, t.y, t.z));
-        sensor_msgs::PointCloud transformed = *msg;
-        transformed.header.frame_id = frame;
-        for (auto& point : transformed.points) {
-            const auto p = to_local * tf2::Vector3(point.x, point.y, point.z);
-            point.x = p.x();
-            point.y = p.y();
-            point.z = p.z();
-        }
-        sensor_msgs::PointCloud2 output;
-        if (sensor_msgs::convertPointCloudToPointCloud2(transformed, output)) {
-            planner_cloud_.publish(output);
-            cloud_forwarded_ = true;
-        }
-    } catch (const tf2::TransformException& e) {
+    sensor_msgs::PointCloud transformed;
+    std::string error;
+    if (!transformer_.transformCloud(*msg, frame, mavkit::time::Duration(0.03), transformed, error)) {
         logger_.warn_throttle(1.0, "Cannot transform lidar cloud to {}: {}",
-                          frame.c_str(), e.what());
+                              frame.c_str(), error.c_str());
+        return;
+    }
+    sensor_msgs::PointCloud2 output;
+    if (sensor_msgs::convertPointCloudToPointCloud2(transformed, output)) {
+        planner_cloud_.publish(output);
+        cloud_forwarded_ = true;
     }
 }
 

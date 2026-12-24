@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.13)
 project(mavkit LANGUAGES CXX)
 
 find_package(Eigen3 REQUIRED)
-find_package(catkin REQUIRED COMPONENTS actionlib roscpp mavros_msgs geometry_msgs sensor_msgs std_msgs tf2)
+find_package(catkin REQUIRED COMPONENTS actionlib roscpp mavros_msgs geometry_msgs sensor_msgs std_msgs tf2 tf2_ros)
 
 if(NOT TARGET t_logger)
   set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -23,6 +23,7 @@ add_library(mavkit
   src/reach_check.cpp
   src/set.cpp
   src/time.cpp
+  src/transforms.cpp
   src/timer.cpp
 )
 add_library(mavkit::mavkit ALIAS mavkit)

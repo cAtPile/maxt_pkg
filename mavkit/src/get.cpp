@@ -1,6 +1,5 @@
 #include <mavkit/maxt_mav.hpp>
-#include <tf2/LinearMath/Quaternion.h>
-#include <tf2/LinearMath/Matrix3x3.h>
+#include <mavkit/transforms.hpp>
 #include <cmath>
 #include <limits>
 
@@ -112,13 +111,12 @@ Twist MavKit::getCurrentTwist() const {
 
 namespace {
 double measuredYaw(const geometry_msgs::Quaternion& orientation) {
-    tf2::Quaternion q(orientation.x, orientation.y, orientation.z, orientation.w);
-    if (!std::isfinite(q.length2()) || q.length2() < 1e-12) {
+    const auto& q = orientation;
+    const double norm2 = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+    if (!std::isfinite(norm2) || norm2 < 1e-12) {
         return std::numeric_limits<double>::quiet_NaN();
     }
-    double roll, pitch, yaw;
-    tf2::Matrix3x3(q).getRPY(roll, pitch, yaw);
-    return yaw;
+    return transforms::yawOf(q);
 }
 } // namespace
 

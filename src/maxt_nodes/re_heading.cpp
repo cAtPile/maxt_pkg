@@ -1,18 +1,11 @@
 #include <maxt_pkg/maxt_nodes/re_heading_node.hpp>
-#include <tf2/LinearMath/Matrix3x3.h>
-#include <tf2/LinearMath/Quaternion.h>
+#include <mavkit/transforms.hpp>
 #include <algorithm>
 #include <cmath>
 
 namespace maxt {
 namespace {
 double wrap(double angle) { return std::atan2(std::sin(angle), std::cos(angle)); }
-double yawOf(const Pose& pose) {
-    const auto& q = pose.orientation;
-    double roll, pitch, yaw;
-    tf2::Matrix3x3(tf2::Quaternion(q.x(), q.y(), q.z(), q.w())).getRPY(roll, pitch, yaw);
-    return yaw;
-}
 }
 
 ReHeadingNode::ReHeadingNode(const std::string& name, const BT::NodeConfiguration& config,
@@ -63,7 +56,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
         return BT::NodeStatus::FAILURE;
     }
     position_ = pose.position;
-    last_yaw_ = measured_yaw_ = yawOf(pose);
+    last_yaw_ = measured_yaw_ = mavkit::transforms::yawOf(pose);
     target_yaw_ = wrap((90.0 - std::remainder(angle, 360.0)) * M_PI / 180.0);
     const double delta = wrap(target_yaw_ - last_yaw_);
     unwrapped_target_ = measured_yaw_ + delta;
@@ -98,7 +91,7 @@ BT::NodeStatus ReHeadingNode::onRunning() {
     if (dt <= 1e-6) return BT::NodeStatus::RUNNING;
     last_time_ = now;
     const double elapsed = (now - start_time_).toSec();
-    const double yaw = yawOf(mav_.GetRawPose());
+    const double yaw = mavkit::transforms::yawOf(mav_.GetRawPose());
     if (elapsed > timeout_) {
         logger_.error("Timeout! elapsed={:.2f}s", elapsed);
         mav_.setDefaultYaw(yaw);
@@ -141,7 +134,7 @@ BT::NodeStatus ReHeadingNode::onRunning() {
 
 void ReHeadingNode::onHalted() {
     if (waiting_for_stop_) return;
-    mav_.setDefaultYaw(yawOf(mav_.GetRawPose()));
+    mav_.setDefaultYaw(mavkit::transforms::yawOf(mav_.GetRawPose()));
     mav_.setSetpointMode(SetpointMode::SLOW_DOWN);
 }
 } // namespace maxt

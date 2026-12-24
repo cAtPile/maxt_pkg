@@ -1,5 +1,5 @@
 #include <mavkit/maxt_mav.hpp>
-#include <tf2/LinearMath/Quaternion.h>
+#include <mavkit/transforms.hpp>
 #include <cmath>
 
 namespace mavkit {
@@ -9,12 +9,7 @@ void MavKit::heartbeatTimerCallback(const ros::TimerEvent& event) {
     auto publish_hold = [&]() {
         auto hold = current_pose_;
         if (has_default_yaw_) {
-            tf2::Quaternion q;
-            q.setRPY(0.0, 0.0, default_yaw_);
-            hold.pose.orientation.x = q.x();
-            hold.pose.orientation.y = q.y();
-            hold.pose.orientation.z = q.z();
-            hold.pose.orientation.w = q.w();
+            hold.pose.orientation = transforms::fromYaw(default_yaw_);
         }
         hold.header.stamp = ros::Time::now();
         setpoint_pub_.publish(hold);
