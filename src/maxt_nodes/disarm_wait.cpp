@@ -12,13 +12,13 @@ BT::NodeStatus DisarmWaitNode::onStart() {
         logger_.error("{}: time must be a finite, non-negative duration in seconds.", name());
         return BT::NodeStatus::FAILURE;
     }
-    start_ = ros::Time::now();
+    start_ = mavkit::time::now();
     return onRunning();
 }
 
 BT::NodeStatus DisarmWaitNode::onRunning() {
     mav_.requestArm(false);
-    const ros::Duration elapsed = ros::Time::now() - start_;
+    const mavkit::time::Duration elapsed = mavkit::time::now() - start_;
     return elapsed.toSec() >= seconds_ ? BT::NodeStatus::SUCCESS : BT::NodeStatus::RUNNING;
 }
 

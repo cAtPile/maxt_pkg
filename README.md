@@ -136,7 +136,7 @@ rosrun maxt_pkg maxt_test_node \
 roslaunch maxt_pkg sim_mapbased_mission.launch
 ```
 
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`WaitArm`、`AutoArm`、`Takeoff`、`Map2Local`、`Geo2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`WaitArm`、`AutoArm`、`Takeoff`、`Map2Local`、`Geo2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land` 未注册。
 
 #### 视觉识别：aruco_center.py
 

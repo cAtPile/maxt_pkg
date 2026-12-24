@@ -45,8 +45,8 @@ BT::NodeStatus TakeoffNode::onStart() {
         return BT::NodeStatus::FAILURE;
     }
     phase_ = Phase::INIT;
-    start_time_ = ros::SteadyTime::now();
-    stable_since_ = ros::SteadyTime();
+    start_time_ = mavkit::time::steadyNow();
+    stable_since_ = mavkit::time::SteadyTime();
     target_initialized_ = false;
 
     return BT::NodeStatus::RUNNING;
@@ -54,7 +54,7 @@ BT::NodeStatus TakeoffNode::onStart() {
 
 BT::NodeStatus TakeoffNode::onRunning() {
 
-    const auto now = ros::SteadyTime::now();
+    const auto now = mavkit::time::steadyNow();
     if (target_initialized_) {
         const auto pose = mav_.getPoseSample();
         const auto& p = pose.pose.position;
@@ -136,7 +136,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
                 stopClimb();
                 return BT::NodeStatus::FAILURE;
             }
-            stable_since_ = ros::SteadyTime();
+            stable_since_ = mavkit::time::SteadyTime();
             phase_ = Phase::SETTLE;
             logger_.info("Switching from ascent to target-height hold at z={:.2f}",
                      aim_altitude_raw_);
@@ -148,7 +148,7 @@ BT::NodeStatus TakeoffNode::onRunning() {
         const auto velocity = mav_.getCurrentTwist().linear;
         if (!mav_.ReachAltitudeCheck(aim_altitude_raw_) || !mav_.ReachPoseCheck(goal_raw_) ||
             std::abs(velocity.z()) > vertical_velocity_tolerance_) {
-            stable_since_ = ros::SteadyTime();
+            stable_since_ = mavkit::time::SteadyTime();
             return BT::NodeStatus::RUNNING;
         }
         if (stable_since_.isZero()) stable_since_ = now;

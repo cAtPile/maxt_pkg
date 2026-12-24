@@ -2,6 +2,7 @@
 #define MAXT_NODES_TAKEOFF_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
+#include <mavkit/time.hpp>
 
 namespace maxt {
 
@@ -34,7 +35,7 @@ private:
     Eigen::Vector3d goal_raw_{Eigen::Vector3d::Zero()};
     Eigen::Vector3d last_valid_position_{Eigen::Vector3d::Zero()};
     bool target_initialized_{false};
-    ros::SteadyTime start_time_, stable_since_;
+    mavkit::time::SteadyTime start_time_, stable_since_;
 
     void stopClimb();
 };

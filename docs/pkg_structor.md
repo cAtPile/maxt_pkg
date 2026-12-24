@@ -57,8 +57,7 @@ maxt_pkg/
 │       │   │   ├── nav_azimuth_node.hpp
 │       │   │   ├── nav_geo_node.hpp
 │       │   │   ├── nav_node.hpp
-│       │   │   ├── nav_raw_node.hpp
-│       │   │   └── xnav_node.hpp
+│       │   │   └── nav_raw_node.hpp
 │       │   ├── base_point_azimuth_fix_node.hpp
 │       │   ├── capture_pose_node.hpp
 │       │   ├── connect_check_node.hpp

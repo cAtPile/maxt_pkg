@@ -24,13 +24,13 @@ BT::NodeStatus QrDetectorCheck::onStart() {
     received_ = std::make_shared<std::atomic<bool>>(false);
     content_ = nh_.subscribe<std_msgs::String>("/qr_center/content", 1,
         [flag = received_](const std_msgs::String::ConstPtr&) { flag->store(true); });
-    deadline_ = ros::WallTime::now() + ros::WallDuration(3.0);
+    deadline_ = mavkit::time::wallNow() + mavkit::time::WallDuration(3.0);
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus QrDetectorCheck::onRunning() {
     const bool ready = received_->load();
-    if (!ready && ros::WallTime::now() < deadline_) return BT::NodeStatus::RUNNING;
+    if (!ready && mavkit::time::wallNow() < deadline_) return BT::NodeStatus::RUNNING;
     content_.shutdown();
     return ready ? BT::NodeStatus::SUCCESS : BT::NodeStatus::FAILURE;
 }

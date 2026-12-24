@@ -53,7 +53,7 @@ BT::NodeStatus GuidanceNode::onStart() {
     hold_z_ = sample.pose.position.z();
     hold_yaw_ = mav_.getHoldYaw();
 
-    start_time_ = ros::Time::now();
+    start_time_ = mavkit::time::now();
     last_update_ = start_time_;
 
     processed_sequence_ = 0;
@@ -80,7 +80,7 @@ void GuidanceNode::sendGoal() {
             std::lock_guard<std::mutex> lock(snapshot->mutex);
             snapshot->feedback = *feedback;
 
-            snapshot->received = ros::Time::now();
+            snapshot->received = mavkit::time::now();
             ++snapshot->sequence;
         });
     goal_sent_ = true;
@@ -89,12 +89,12 @@ void GuidanceNode::sendGoal() {
 
 BT::NodeStatus GuidanceNode::onRunning() {
 
-    const ros::Time now = ros::Time::now();
+    const mavkit::time::Time now = mavkit::time::now();
     if ((now - start_time_).toSec() >= timeout_) {
         return finish(BT::NodeStatus::FAILURE, "TIMEOUT");
     }
     maxt_pkg::GuidanceFeedback feedback;
-    ros::Time received;
+    mavkit::time::Time received;
 
     unsigned long sequence;
     {

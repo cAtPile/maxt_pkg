@@ -2,6 +2,7 @@
 #define MAXT_NODES_LAND_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
+#include <mavkit/time.hpp>
 
 namespace maxt {
 
@@ -16,7 +17,7 @@ public:
     void onHalted() override;
 
 private:
-    ros::Time start_time_;
+    mavkit::time::Time start_time_;
 };
 
 } // namespace maxt

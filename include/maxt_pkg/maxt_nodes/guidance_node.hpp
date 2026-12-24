@@ -2,6 +2,7 @@
 #define MAXT_NODES_GUIDANCE_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
+#include <mavkit/time.hpp>
 #include <mavkit/pid_controller.hpp>
 #include <maxt_pkg/GuidanceAction.h>
 #include <actionlib/client/simple_action_client.h>
@@ -36,7 +37,7 @@ private:
     struct FeedbackState {
         std::mutex mutex;
         maxt_pkg::GuidanceFeedback feedback;
-        ros::Time received;
+        mavkit::time::Time received;
         unsigned long sequence{0};
     };
 
@@ -47,8 +48,8 @@ private:
     std::shared_ptr<FeedbackState> feedback_;
     maxt_pkg::GuidanceGoal goal_;
     PIDController pid_u_, pid_v_;
-    ros::Time start_time_, last_update_;
-    ros::Time tracking_start_;
+    mavkit::time::Time start_time_, last_update_;
+    mavkit::time::Time tracking_start_;
     double tracking_duration_{0.0};
     bool downward_camera_{false}, tracking_started_{false};
     unsigned long processed_sequence_{0};

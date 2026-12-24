@@ -1,4 +1,5 @@
 #include <maxt_pkg/maxt_nodes/report_path_node.hpp>
+#include <mavkit/time.hpp>
 #include <maxt_pkg/maxt_nodes/region_waypoints.hpp>
 #include <geometry_msgs/PoseArray.h>
 
@@ -21,7 +22,7 @@ BT::NodeStatus ReportPathNode::tick() {
         return BT::NodeStatus::FAILURE;
     }
     geometry_msgs::PoseArray path;
-    path.header.stamp = ros::Time::now();
+    path.header.stamp = mavkit::time::now();
     path.poses.reserve(points.size());
     for (const auto& point : points) {
         geometry_msgs::Pose pose;

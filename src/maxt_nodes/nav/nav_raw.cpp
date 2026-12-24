@@ -53,7 +53,7 @@ BT::NodeStatus NavRawNode::startNavigation() {
     T_ = mav_.getCurveTime();
     mav_.setSetpointMode(SetpointMode::CURVE_CTRL);
 
-    start_time_ = ros::Time::now();
+    start_time_ = mavkit::time::now();
     traj_start_ = start_time_;
     last_time_ = start_time_;
     holding_ = false;
@@ -71,7 +71,7 @@ BT::NodeStatus NavRawNode::onRunning() {
         return startNavigation();
     }
 
-    ros::Time now = ros::Time::now();
+    mavkit::time::Time now = mavkit::time::now();
     double dt = (now - last_time_).toSec();
     if (dt <= DT_MIN) return BT::NodeStatus::RUNNING;
     last_time_ = now;

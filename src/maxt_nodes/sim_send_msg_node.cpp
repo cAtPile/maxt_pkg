@@ -1,4 +1,5 @@
 #include <maxt_pkg/maxt_nodes/sim_send_msg_node.hpp>
+#include <mavkit/time.hpp>
 #include <maxt_pkg/QrServoResult.h>
 #include <limits>
 
@@ -41,7 +42,7 @@ BT::NodeStatus SimSendMsgNode::tick() {
         return BT::NodeStatus::FAILURE;
     }
 
-    result.fix.header.stamp = ros::Time::now();
+    result.fix.header.stamp = mavkit::time::now();
     result.fix.altitude = std::numeric_limits<double>::quiet_NaN();
     if (result.local_position.header.stamp.isZero()) {
         result.local_position.header.stamp = result.fix.header.stamp;

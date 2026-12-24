@@ -2,6 +2,7 @@
 #define MAXT_NODES_NAV_RAW_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
+#include <mavkit/time.hpp>
 
 namespace maxt {
 
@@ -24,10 +25,10 @@ private:
     double timeout_{60.0};
 
     double T_{1.0};
-    ros::Time traj_start_;
-    ros::Time start_time_;
-    ros::Time last_time_;
-    ros::Time hold_start_;
+    mavkit::time::Time traj_start_;
+    mavkit::time::Time start_time_;
+    mavkit::time::Time last_time_;
+    mavkit::time::Time hold_start_;
     bool holding_{false};
     double hold_timeout_{3.0};
 

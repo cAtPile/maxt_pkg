@@ -22,13 +22,13 @@ void SendGeoPoseNode::onPose(const geometry_msgs::PoseStamped::ConstPtr& message
     pose_valid_ = !message->header.frame_id.empty() && std::isfinite(p.x) &&
                   std::isfinite(p.y) && std::isfinite(p.z);
     local_pose_ = *message;
-    pose_received_at_ = ros::WallTime::now();
+    pose_received_at_ = mavkit::time::wallNow();
 }
 
 void SendGeoPoseNode::onFix(const sensor_msgs::NavSatFix::ConstPtr& message) {
     std::lock_guard<std::mutex> lock(mutex_);
     fix_ = *message;
-    received_at_ = ros::WallTime::now();
+    received_at_ = mavkit::time::wallNow();
     valid_ = message->status.status >= sensor_msgs::NavSatStatus::STATUS_FIX &&
         std::isfinite(message->latitude) && std::isfinite(message->longitude) &&
         std::abs(message->latitude) <= 90.0 && std::abs(message->longitude) <= 180.0;
@@ -46,11 +46,11 @@ BT::NodeStatus SendGeoPoseNode::tick() {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         // 同步 tick 不等待回调；拒绝无效或超过两秒未更新的定位。
-        if (!valid_ || (ros::WallTime::now() - received_at_).toSec() > 2.0) {
+        if (!valid_ || (mavkit::time::wallNow() - received_at_).toSec() > 2.0) {
             logger_.warn("no valid recent GPS, skipping send");
             return BT::NodeStatus::FAILURE;
         }
-        if (!pose_valid_ || (ros::WallTime::now() - pose_received_at_).toSec() > 2.0) {
+        if (!pose_valid_ || (mavkit::time::wallNow() - pose_received_at_).toSec() > 2.0) {
             logger_.warn("no valid recent local position, skipping send");
             return BT::NodeStatus::FAILURE;
         }

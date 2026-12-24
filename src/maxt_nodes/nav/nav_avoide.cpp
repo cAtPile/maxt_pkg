@@ -39,7 +39,7 @@ BT::NodeStatus NavAvoideNode::onStart() {
     }
     target_rejected_ = sent_ = endpoint_commanded_ = false;
     odom_forwarded_ = cloud_forwarded_ = false;
-    start_ = ros::WallTime::now();
+    start_ = mavkit::time::wallNow();
     commands_ = nh_.subscribe("/position_cmd", 1, &NavAvoideNode::command, this);
     lidar_cloud_ = nh_.subscribe("/lidar/points", 1, &NavAvoideNode::cloud, this);
     mavros_odom_ = nh_.subscribe("/mavros/local_position/odom", 1, &NavAvoideNode::odometry, this);
@@ -47,7 +47,7 @@ BT::NodeStatus NavAvoideNode::onStart() {
 }
 
 BT::NodeStatus NavAvoideNode::onRunning() {
-    if ((ros::WallTime::now() - start_).toSec() >= timeout_) {
+    if ((mavkit::time::wallNow() - start_).toSec() >= timeout_) {
         logger_.warn("Timed out before reaching the goal.");
         onHalted();
         return BT::NodeStatus::FAILURE;
@@ -56,7 +56,7 @@ BT::NodeStatus NavAvoideNode::onRunning() {
     if (!sent_ && odom_forwarded_ && cloud_forwarded_ && !pose.frame_id.empty() &&
         goals_.getNumSubscribers() && commands_.getNumPublishers()) {
         goal_.header.frame_id = pose.frame_id;
-        goal_.header.stamp = ros::Time::now();
+        goal_.header.stamp = mavkit::time::now();
         goal_.pose.orientation.w = 1;
         goals_.publish(goal_);
         sent_ = true;
@@ -64,7 +64,7 @@ BT::NodeStatus NavAvoideNode::onRunning() {
         logger_.info("Published /goal in {}: pos=({:.3f}, {:.3f}, {:.3f}), stamp={:.3f}",
                  goal_.header.frame_id, p.x, p.y, p.z, goal_.header.stamp.toSec());
     }
-    queue_.callAvailable(ros::WallDuration(0));
+    queue_.callAvailable(mavkit::time::WallDuration(0));
     if (target_rejected_) {
         logger_.error("Avoidance target rejected.");
         onHalted();
@@ -145,7 +145,7 @@ void NavAvoideNode::cloud(const sensor_msgs::PointCloud::ConstPtr& msg) {
 
     try {
         const auto stamped = tf_buffer_.lookupTransform(frame, msg->header.frame_id,
-                                                        msg->header.stamp, ros::Duration(0.03));
+                                                        msg->header.stamp, mavkit::time::Duration(0.03));
         const auto& q = stamped.transform.rotation;
         const auto& t = stamped.transform.translation;
         const tf2::Transform to_local(tf2::Quaternion(q.x, q.y, q.z, q.w),

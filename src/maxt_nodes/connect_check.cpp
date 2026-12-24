@@ -15,13 +15,13 @@ BT::NodeStatus ConnectCheckNode::onStart() {
     ros::NodeHandle params("~connect_check");//parammanager
     params.param("timeout", timeout_, 60.0);
 
-    start_time_ = ros::WallTime::now();
+    start_time_ = mavkit::time::wallNow();
     logger_.info("Waiting for drone connection (timeout {:.1f} s)", timeout_);
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus ConnectCheckNode::onRunning() {
-    const auto now = ros::WallTime::now();
+    const auto now = mavkit::time::wallNow();
     if ((now - start_time_).toSec() > timeout_) {
         logger_.error("Connection check timed out after {:.1f} s", timeout_);
         return BT::NodeStatus::FAILURE;

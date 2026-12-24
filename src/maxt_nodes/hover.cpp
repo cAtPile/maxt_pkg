@@ -24,7 +24,7 @@ BT::NodeStatus HoverNode::onStart() {
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::FAILURE;
     }
-    start_time_ = ros::Time::now();
+    start_time_ = mavkit::time::now();
 
     logger_.info("holding at ({:.2f}, {:.2f}, {:.2f}) for {:.2f} s",
              position.x(), position.y(), position.z(), hover_duration_);
@@ -36,7 +36,7 @@ BT::NodeStatus HoverNode::onRunning() {
         if (mav_.isSlowingDown()) return BT::NodeStatus::RUNNING;
         return onStart();
     }
-    if ((ros::Time::now() - start_time_).toSec() >= hover_duration_) {
+    if ((mavkit::time::now() - start_time_).toSec() >= hover_duration_) {
         logger_.info("hover completed.");
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::SUCCESS;

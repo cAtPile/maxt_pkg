@@ -21,6 +21,7 @@ add_library(mavkit
   src/pid.cpp
   src/reach_check.cpp
   src/set.cpp
+  src/time.cpp
   src/timer.cpp
 )
 add_library(mavkit::mavkit ALIAS mavkit)

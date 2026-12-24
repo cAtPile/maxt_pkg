@@ -27,7 +27,7 @@ BT::NodeStatus TouchDownNode::onStart() {
     }
 
     phase_ = Phase::INIT;
-    start_time_ = ros::Time::now();
+    start_time_ = mavkit::time::now();
     land_confirming_ = false;
     // 接地高度使用起飞前记录的原始 Z，与下降过程的坐标系一致。
     home_z_ = mav_.GetRawHomePose().position.z();
@@ -39,7 +39,7 @@ BT::NodeStatus TouchDownNode::onStart() {
 }
 
 BT::NodeStatus TouchDownNode::onRunning() {
-    ros::Time now = ros::Time::now();
+    mavkit::time::Time now = mavkit::time::now();
 
     // 尚未下发下降指令时，等待减速结束。等待超时不触发降落后的上锁逻辑。
     if (phase_ == Phase::INIT) {

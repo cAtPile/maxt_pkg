@@ -51,7 +51,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
     }
     waiting_for_stop_ = mav_.isSlowingDown();
     if (waiting_for_stop_) {
-        start_time_ = ros::Time::now();
+        start_time_ = mavkit::time::now();
         return BT::NodeStatus::RUNNING;
     }
     const auto sample = mav_.getPoseSample();
@@ -74,7 +74,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
                               std::sqrt(5.774 * std::abs(delta) / acceleration), 0.5});
     QuinticCurve::solveAxis(measured_yaw_, 0.0, 0.0, unwrapped_target_, 0.0, 0.0,
                             duration_, coefficients_);
-    start_time_ = last_time_ = ros::Time::now();
+    start_time_ = last_time_ = mavkit::time::now();
     holding_ = false;
     if (!mav_.setHeadingTarget(position_, last_yaw_, 0.0)) {
         logger_.error("Initial heading target rejected.");
@@ -87,7 +87,7 @@ BT::NodeStatus ReHeadingNode::onStart() {
 }
 
 BT::NodeStatus ReHeadingNode::onRunning() {
-    const auto now = ros::Time::now();
+    const auto now = mavkit::time::now();
     if (waiting_for_stop_) {
         if ((now - start_time_).toSec() > timeout_) {
             logger_.error("Timeout waiting for slowdown.");

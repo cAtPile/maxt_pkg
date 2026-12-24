@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <mavkit/time.hpp>
 #include <memory>
 #include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <ros/ros.h>
@@ -21,6 +22,6 @@ private:
     ros::Publisher trigger_;
     ros::Subscriber content_;
     std::shared_ptr<std::atomic<bool>> received_;
-    ros::WallTime deadline_;
+    mavkit::time::WallTime deadline_;
 };
 }

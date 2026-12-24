@@ -2,6 +2,7 @@
 #define MAXT_NODES_NAV_AVOIDE_HPP
 
 #include <maxt_pkg/maxt_nodes/action_node.hpp>
+#include <mavkit/time.hpp>
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
 #include <geometry_msgs/PoseStamped.h>
 #include <nav_msgs/Odometry.h>
@@ -38,7 +39,7 @@ private:
     ros::Publisher goals_, targets_, planner_cloud_, planner_odom_;
     ros::Subscriber commands_, lidar_cloud_, mavros_odom_;
     geometry_msgs::PoseStamped goal_;
-    ros::WallTime start_;
+    mavkit::time::WallTime start_;
     double timeout_, tolerance_;
     bool target_rejected_{false};
     bool sent_{false}, endpoint_commanded_{false};
