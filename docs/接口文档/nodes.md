@@ -2,6 +2,18 @@
 
 节点名和端口名可直接用于行为树 XML。下表中，未单独标注类型的端口均为 `double`，位置、距离和高度以米计，时长以秒计，经纬度以度计。`string` 表示 `std::string`，“—”表示该方向没有 BT 端口。类型按节点基类区分为同步动作、有状态动作和条件。
 
+节点通过 `<mavkit/time.hpp>` 获取时间。`mavkit::time::now()` 返回 ROS 时间，启用仿真时间时跟随 `/clock`。`wallNow()` 返回系统时间，`steadyNow()` 返回单调时间。后两者均不随仿真暂停。
+
+节点通过 `<mavkit/params.hpp>` 读取 ROS 参数。`mavkit::params` 统一管理参数路径、默认值和标量类型转换。`NavRaw` 构造时读取位置容差，启动时读取保持超时。`ConnectCheck`、`Guidance`、`Takeoff`、`TouchDown` 和 `ReHeading` 每次启动时读取配置。`TargetList` 和 `ParamDeliver` 每次执行时重新读取。
+
+`SimSendMsg`、`SendGeoPose`、`ReportPath`、`QrCenterReciver` 和 `QrDetectorCheck` 通过 `<mavkit/mission_topics.hpp>` 收发任务数据。mavkit 负责话题名、队列长度、锁存设置和 ROS 消息转换。`GeoPublisher` 分别缓存 GPS 和局部位置，节点发送时要求两者均有效且在最近 2 秒内收到。
+
+`NavAvoide` 通过 `<mavkit/planner_topics.hpp>` 中的 `PlannerTopics` 发布目标、接收 `PlannerCommand` 并转发里程计和点云。每次启动后，须已转发里程计与点云，且目标订阅端和指令发布端均已连接，才可发送目标。节点在 tick 内轮询独立队列，停止时取消订阅并清空队列。
+
+`ReHeading` 和 `NavAvoide` 使用 `<mavkit/transforms.hpp>` 中的 `mavkit::transforms`。`yawOf` 提取航向角（弧度），`fromYaw` 构造四元数。`rotateVector` 将机体线速度旋转到局部坐标系，四元数无效时跳过该帧。`FrameTransformer::transformCloud` 按点云时间戳查询目标坐标系变换，`NavAvoide` 等待最多 30 毫秒，失败时限频告警并跳过该帧。
+
+`Guidance` 通过 `<mavkit/guidance_client.hpp>` 中的 `mavkit::GuidanceClient` 非阻塞检查连接、发送和取消目标、接收反馈、查询状态及结果。节点使用纯 C++ 类型 `mavkit::GuidanceGoal` 和 `mavkit::GuidanceFeedback`，客户端内部复用 `ActionClient` 并转换 ROS 消息。反馈沿用已有回调线程，节点在 tick 中推进状态。
+
 ## 飞行控制
 
 | 节点 | 类型 | 功能 | 输入 | 输出 |
@@ -51,7 +63,6 @@
 | GetRecordedTarget | 同步动作 | 按索引查找已记录的目标位置 | `target_ids`（std::vector<std::string>）ID 列表；`index`（int）当前索引 | `target_id`（string）所选 ID；`x, y, z` 记录位置；`next_index`（int）下一索引 |
 | Guidance | 有状态动作 | 对准或持续跟踪指定目标 | `target_id`（string）目标 ID；`timeout` 超时；`tracking_duration` 跟踪时长（0 为单次对准） | `message`（string）完成原因或服务端结果 |
 | UgvCowork | 有状态动作 | 向地面车发送目标并等待到达 | `action_name`（string）动作服务名；`follow_drone`（bool）是否随无人机更新目标；`timeout` 超时；`update_period` 最小更新间隔；`target_tolerance` 触发更新的水平位移；`settle_time` 接受到达前最终目标需保持的时长 | `message`（string）完成原因 |
-| PlayAudio | 同步动作 | 提交语音播报 | `filename`（string）WAV 文件名；`level`（string）通知级别；`priority`（bool）忙时是否仍排队；`waypoint_number`（int）航点编号；`x, y` 航点坐标 | — |
 | SendGeoPose | 同步动作 | 通过 ROS 发布地理位姿 | — | — |
 
 ### ParamDeliver
@@ -76,7 +87,7 @@
 
 ### LoadWaypoints
 
-每次执行读取包内 `config/waypoint_list.yaml`，按文件书写顺序输出全部航点，不按名称或编号排序。每项为 `[longitude, latitude]`（经度、纬度，单位为度）。`GetRegionWaypoint` 读取时，`x` 对应经度，`y` 对应纬度，不能直接作为本地坐标使用。
+每次执行通过 `mavkit::getPackagePath("maxt_pkg")` 定位包目录，读取包内 `config/waypoint_list.yaml`，按文件书写顺序输出全部航点，不按名称或编号排序。每项为 `[longitude, latitude]`（经度、纬度，单位为度）。`GetRegionWaypoint` 读取时，`x` 对应经度，`y` 对应纬度，不能直接作为本地坐标使用。
 
 ```xml
 <LoadWaypoints waypoints="{waypoints}" />

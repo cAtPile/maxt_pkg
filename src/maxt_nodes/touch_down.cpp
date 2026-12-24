@@ -1,3 +1,4 @@
+#include <mavkit/params.hpp>
 #include <maxt_pkg/maxt_nodes/touch_down_node.hpp>
 #include <cmath>
 
@@ -13,13 +14,12 @@ TouchDownNode::TouchDownNode(const std::string& name,
 }
 
 BT::NodeStatus TouchDownNode::onStart() {
-    // 每次启动从节点私有命名空间读取本模块的 ROS 参数。
-    ros::NodeHandle params("~touch_down");
-    params.param("descent_speed", descent_speed_, -0.5);
-    params.param("timeout", timeout_, 60.0);
-    params.param("ground_timeout", ground_timeout_, 3.0);
-    params.param("height_tol", height_tol_, 0.3);
-    params.param("vel_tol", vel_tol_, 0.2);
+    const auto params = mavkit::params::touchDown();
+    descent_speed_ = params.descent_speed;
+    timeout_ = params.timeout;
+    ground_timeout_ = params.ground_timeout;
+    height_tol_ = params.height_tol;
+    vel_tol_ = params.vel_tol;
 
     if (!mav_.isArmed()) {
         logger_.info("Already disarmed");
@@ -27,12 +27,10 @@ BT::NodeStatus TouchDownNode::onStart() {
     }
 
     phase_ = Phase::INIT;
-    mav_.playAudio("cn-landing.wav");
-    start_time_ = ros::Time::now();
+    start_time_ = mavkit::time::now();
     land_confirming_ = false;
-    descent_audio_sent_ = false;
     // 接地高度使用起飞前记录的原始 Z，与下降过程的坐标系一致。
-    home_z_ = mav_.GetRawHomePose().pose.position.z;
+    home_z_ = mav_.GetRawHomePose().position.z();
 
     logger_.info("Start, home_z={:.2f}, descent_speed={:.2f}, timeout={:.1f}, "
              "ground_timeout={:.1f}, height_tol={:.2f}, vel_tol={:.2f}",
@@ -41,9 +39,18 @@ BT::NodeStatus TouchDownNode::onStart() {
 }
 
 BT::NodeStatus TouchDownNode::onRunning() {
-    ros::Time now = ros::Time::now();
+    mavkit::time::Time now = mavkit::time::now();
 
-    // 超时强制 disarm，不切模式
+    // 尚未下发下降指令时，等待减速结束。等待超时不触发降落后的上锁逻辑。
+    if (phase_ == Phase::INIT) {
+        if ((now - start_time_).toSec() > timeout_) {
+            logger_.error("Timeout before descent.");
+            return BT::NodeStatus::FAILURE;
+        }
+        if (mav_.isSlowingDown()) return BT::NodeStatus::RUNNING;
+    }
+
+    // 下降后的原有超时处理
     if ((now - start_time_).toSec() > timeout_) {
         logger_.error("Timeout ({:.1f} s)! Forced disarm.", timeout_);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
@@ -56,33 +63,21 @@ BT::NodeStatus TouchDownNode::onRunning() {
     switch (phase_) {
 
     case Phase::INIT: {
-        auto current = mav_.GetRawPose();
-        hold_x_ = current.pose.position.x;
-        hold_y_ = current.pose.position.y;
+        const auto sample = mav_.getPoseSample();
+        const auto& current = sample.pose;
+        hold_x_ = current.position.x();
+        hold_y_ = current.position.y();
 
-        mavros_msgs::PositionTarget target;
-        target.header.frame_id = "map";
-        target.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
-        target.type_mask =
-            mavros_msgs::PositionTarget::IGNORE_PZ |
-            mavros_msgs::PositionTarget::IGNORE_VX |
-            mavros_msgs::PositionTarget::IGNORE_VY |
-            mavros_msgs::PositionTarget::IGNORE_AFX |
-            mavros_msgs::PositionTarget::IGNORE_AFY |
-            mavros_msgs::PositionTarget::IGNORE_AFZ |
-            mavros_msgs::PositionTarget::IGNORE_YAW;
-        target.position.x = hold_x_;
-        target.position.y = hold_y_;
-        target.velocity.z = descent_speed_;
-        target.yaw_rate = 0.0;
-        mav_.setRawTarget(target);
-
-        mav_.setSetpointMode(SetpointMode::RAW_CTRL);
-
-        mav_.playAudio("music-sua.wav");
+        if (!sample.valid ||
+            !mav_.setVerticalTarget({hold_x_, hold_y_}, descent_speed_, mav_.getHoldYaw())) {
+            logger_.error("Missing pose or descent target rejected.");
+            mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+            return BT::NodeStatus::FAILURE;
+        }
 
         logger_.info("Descending from ({:.2f}, {:.2f}) at {:.2f} m/s",
                  hold_x_, hold_y_, descent_speed_);
+        start_time_ = now;
         phase_ = Phase::DESCEND;
         return BT::NodeStatus::RUNNING;
     }
@@ -91,8 +86,8 @@ BT::NodeStatus TouchDownNode::onRunning() {
 
         auto current = mav_.GetRawPose();
         auto twist = mav_.getCurrentTwist();
-        double current_z = current.pose.position.z;
-        double vz = twist.twist.linear.z;
+        double current_z = current.position.z();
+        double vz = twist.linear.z();
 
         // 联合判断：高度、垂速、extended_state
         bool height_ok = std::fabs(current_z - home_z_) < height_tol_;
@@ -126,7 +121,6 @@ BT::NodeStatus TouchDownNode::onRunning() {
     case Phase::DISARM: {
         if (!mav_.isArmed()) {
             logger_.info("Disarmed, touchdown complete.");
-            mav_.playAudio("cn-disarmed.wav");
             phase_ = Phase::DONE;
             return BT::NodeStatus::SUCCESS;
         }

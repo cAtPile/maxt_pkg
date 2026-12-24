@@ -2,6 +2,7 @@
 #define MAXT_NODES_HOVER_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
+#include <mavkit/time.hpp>
 
 namespace maxt {
 
@@ -17,8 +18,8 @@ public:
 
 private:
     double hover_duration_{1.0};
-    ros::Time start_time_;
-    geometry_msgs::PoseStamped start_hover_pose_;
+    mavkit::time::Time start_time_;
+    bool waiting_for_stop_{false};
 };
 
 } // namespace maxt

@@ -101,7 +101,7 @@ PX4 的具体版本未在本仓库锁定；本包不包含 PX4 源码或 SITL �
    - 无人机仿真：先在外部完成 PX4 SITL 配置和构建，确保 `rospack find px4`、`rospack find mavlink_sitl_gazebo` 可解析，然后运行仿真任务入口。
    - 实机任务：先启动 MAVROS 和定位系统，再启动任务入口。任务 XML 会实际请求解锁、OFFBOARD 和飞行，执行前需核对坐标、高度及运动范围。
 
-仿真任务使用 `sim_mission.launch`，由 PX4 SITL、Gazebo 和 UDP MAVROS 提供飞行环境。模拟音频通过 `run_fake_audio:=true` 启用。只启动仿真环境可用 `sim_env.launch`。
+仿真任务使用 `sim_mission.launch`，由 PX4 SITL、Gazebo 和 UDP MAVROS 提供飞行环境。只启动仿真环境可用 `sim_env.launch`。
 
 试飞任务使用 `fly_mission.launch`。`run_uav` 默认关闭，复用外部 MAVROS，启动 USB 相机、二维码检测和地面站。设置 `run_uav:=true` 会全量启动，包括串口 MAVROS、Mid360 定位和相机驱动。
 
@@ -136,33 +136,7 @@ rosrun maxt_pkg maxt_test_node \
 roslaunch maxt_pkg sim_mapbased_mission.launch
 ```
 
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`WaitArm`、`AutoArm`、`Takeoff`、`Map2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
-
-#### 语音播报
-
-MavKit 创建时提交 `cn-welcome.wav`；`ConnectCheck` 确认飞控连接并完成标定、即将返回 SUCCESS 时提交一次 `cn-ready.wav`。重新执行连接检查并成功时会再次提交，单纯断开重连不会自动播报。`stateCb` 只更新状态，不执行任何播放操作；解锁和上锁提示由起飞和降落行为树节点确认对应状态后触发。
-
-`WaitArm` 确认外部解锁时提交一次 `cn-armed.wav`。`Takeoff` 初始化爬升时提交 `cn-takeoff.wav`，进入爬升阶段后提交一次 `sample-6s.wav`。每次重新执行起飞节点会重置爬升播报触发。`TouchDown` 在已解锁、开始降落时提交 `cn-landing.wav`，进入下降阶段后提交一次 `cn-welcome-sua.wav`；在等待上锁阶段确认已上锁时提交 `cn-disarmed.wav`。每次重新执行降落节点会重置下降播报触发；节点启动时已经上锁则直接成功，不播报降落或上锁提示。未执行对应行为树节点时，外部解锁/上锁不会触发这两条提示。
-
-所有事件复用 `AudioCaller` 调用 `/audio/play`，类型为本包生成的 `maxt_pkg/PlayAudio`，与相同定义及 MD5 的 `uav_audio/PlayAudio` 兼容。服务检查和调用在单个后台线程中执行；主任务不等待结果，析构也不等待正在进行的服务调用。服务不存在、服务端 busy、客户端正在调用或已有待发请求时均可能丢弃播报，不重试。相邻事件的提示可能被丢弃，例如解锁提示尚在播放时起飞提示不会排队；该功能不保证每条音频实际播出。
-
-行为树可通过文件名触发自定义播报（不是文本转语音）：
-
-```xml
-<PlayAudio filename="cn-mission-start.wav" />
-```
-
-`PlayAudio` 每次执行只提交一次请求，立即返回 SUCCESS；音频服务缺失或拒绝不影响任务。缺少必填 `filename` 输入时返回 FAILURE。在循环或重新执行的树中，每次执行都会再次提交。
-
-
-无需音频设备的联调方式（编译并加载工作空间后）：
-
-```bash
-rosrun maxt_pkg fake_audio.py _duration:=3.0
-rosservice call /audio/play "filename: 'cn-ready.wav'"
-```
-
-模拟服务立即响应，每次默认模拟播放 3 秒；新的合法请求抢占当前播放并重新计时，不返回 busy，非法请求不会中断当前播放。不检查真实文件，也不发声。真实 `uav_audio` 服务仍采用忙时拒绝策略。`sim_env.launch` 默认关闭模拟音频，传入 `run_fake_audio:=true` 即可启用。仿真任务入口也支持该参数。真实播放需另行启动 `uav_audio` 节点，并在服务端包的 `audio/` 目录中放置对应 WAV。
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`WaitArm`、`AutoArm`、`Takeoff`、`Map2Local`、`Geo2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land` 未注册。
 
 #### 视觉识别：aruco_center.py
 
@@ -260,7 +234,7 @@ rosrun maxt_pkg moving_target.py _x:=-4.0 _y:=4.0 _amplitude:=2.0 _period:=25.13
 | `mission_basement.launch` | 加载行为树与共享任务节点 |
 | `sim_mission.launch` / `fly_mission.launch` | 仿真 / 试飞任务入口，传入 `bt_xml_path` |
 | `aruco_center.launch` | ArUco 识别，`run_guidance:=true` 开启视觉引导 |
-| `sim_env.launch` | PX4 SITL、Gazebo 和可选模拟音频 |
+| `sim_env.launch` | PX4 SITL、Gazebo |
 | `competition_world.launch` | 比赛场景，可单独查看或由仿真加载 |
 | `mavros.launch` | 实机 MAVROS 连接 |
 
@@ -315,18 +289,20 @@ maxt_pkg/
 ├── nodes/maxt_test_node.cpp          # 创建 MaxtCore，初始化并运行任务
 ├── include/maxt_pkg/
 │   ├── maxt_core.hpp                # 行为树调度核心
-│   ├── mavkit/maxt_mav.hpp          # MavKit、SetpointMode、CurveState、点获取辅助接口
 │   ├── maxt_nodes.hpp               # 飞行动作基类 MavActionNode
-│   ├── maxt_nodes/                  # 各行为树节点声明及 RegionWaypoints 类型
-│   ├── quintic_curve.hpp            # 三轴五次曲线
-│   ├── pid_controller.hpp           # 通用 PID 控制器
-│   └── calibrate_tools.hpp          # 世界坐标与定位坐标之间的 XY 旋转
+│   └── maxt_nodes/                  # 各行为树节点声明及 RegionWaypoints 类型
+├── mavkit/
+│   ├── CMakeLists.txt               # 独立构建目标 mavkit
+│   ├── README.md                    # 模块构建与接入说明
+│   ├── include/mavkit/
+│   │   ├── maxt_mav.hpp             # MavKit 公开接口
+│   │   ├── mav_types.hpp            # Pose、GlobalPose、Twist
+│   │   ├── quintic_curve.hpp        # 三轴五次曲线
+│   │   ├── pid_controller.hpp       # 通用 PID 控制器
+│   │   └── calibrate_tools.hpp      # XY 旋转标定
+│   └── src/                         # 通信、状态查询、目标控制和到达检查
 ├── src/
 │   ├── maxt_core.cpp                # 节点注册、XML 加载、tick 主循环
-│   ├── maxt_mav/
-│   │   ├── maxt_mav_con.cpp         # 通信初始化、控制模式切换、标定
-│   │   ├── maxt_mav_cb.cpp          # 状态回调、设点定时器、状态查询
-│   │   └── maxt_mav_request.cpp     # 解锁/模式请求、曲线与减速目标构造
 │   ├── maxt_nodes/                  # 各行为树节点实现
 │   └── sim/moving_target_plugin.cpp # Gazebo 原生运动插件
 ├── action/                         # Guidance.action、ugv_mover.action
@@ -380,10 +356,10 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | --- | --- | --- |
 | `ConnectCheck` | `map_x/map_y/fact_x/fact_y(0)` | 无 |
 | `CapturePose` | `height_offset(0)` | `x`、`y`、`z` |
-| `PlayAudio` | `filename` | 无 |
 | `WaitArm` | — | — |
 | `AutoArm` | — | — |
 | `Takeoff` | `target_alt(0.5)` | `home_raw_x`、`home_raw_y`、`home_raw_z`、`return_z`、`takeoff_yaw_raw`、`takeoff_target_z_raw` |
+| `Geo2Local` | `longitude/latitude` | `x/y` |
 | `NavRaw` | `x/y/z`、`timeout(60)` | `breakpoint_x/y/z`、`breakpoint_valid` |
 | `BasePointAzimuthFix` | 无 | `bp_x_raw/bp_y_raw/bp_z_raw` |
 | `WaitStep` | `wait_duration(1)` | 无 |
@@ -442,7 +418,7 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 
 #### 函数介绍
 
-以下是扩展飞行动作时最常用的接口，完整声明见 [maxt_mav.hpp](include/maxt_pkg/mavkit/maxt_mav.hpp) 和 [maxt_nodes.hpp](include/maxt_pkg/maxt_nodes.hpp)。
+以下是扩展飞行动作时最常用的接口，完整声明见 [maxt_mav.hpp](mavkit/include/mavkit/maxt_mav.hpp) 和 [maxt_nodes.hpp](include/maxt_pkg/maxt_nodes.hpp)。
 
 | 函数 | 用途与调用约定 |
 | --- | --- |
@@ -472,14 +448,14 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 | `updateHomePose()` / `getHomePose()` | 更新和查询 MavKit 内部 home 快照；与 CapturePose 写入的黑板键分别管理 |
 | `mavCalibrate(mapx,mapy,factx,facty)` | 根据两组参考方向计算 XY 旋转，无平移、Z 或姿态补偿 |
 
-点获取逻辑集中在 `include/maxt_pkg/mavkit/maxt_mav.hpp` 和 `src/mavkit/get_pose.cpp`。
-四种查询通过 `maxt::MavKit` 调用，均保留原始消息的 header 和 orientation；
+点获取逻辑集中在 `mavkit/include/mavkit/maxt_mav.hpp` 和 `mavkit/src/get.cpp`。
+局部位姿查询返回 `maxt::Pose`，保留原始姿态。用 `hasValidPose()` 检查是否收到非零时间戳的位姿，`hasFreshNavigationData()` 检查导航数据时效，`getFrameId()` 返回坐标系名称。需要同一帧的位置及采样信息时使用 `getPoseSample()`。
 角度标定只作用于位置 XY，不改变 Z 或姿态。Home 使用 `updateHomePose()`
 记录的原始 MAVROS 快照，未记录时默认为零；它与 CapturePose 的黑板输出分别管理。
 现有导航节点使用 `GetCalibratePose()`，目标设点的坐标语义保持不变。
 
-到达检查由 `MavKit` 直接管理容差和判定逻辑，实现位于 `src/mavkit/reach_check.cpp`，
-可通过 `include/maxt_pkg/mavkit/maxt_mav.hpp` 引入接口。
+到达检查由 `MavKit` 直接管理容差和判定逻辑，实现位于 `mavkit/src/reach_check.cpp`，
+独立模块使用 `#include <mavkit/maxt_mav.hpp>`。主包通过 `<maxt_pkg/mavkit/maxt_mav.hpp>` 保留原有的 `maxt::MavKit` 名称。
 输入目标须使用 MAVROS 原始局部坐标（高度是该坐标系的 Z，不是相对 Home 高度），
 检查不做 Home 抵消或角度标定，也不检查目标姿态。速度目标为零，容差边界包含等号。
 `config/nav.yaml` 的 `reach_check` 配置由 MavKit 在 `mavInit()` 时通过传入的 NodeHandle 读取，
@@ -498,14 +474,14 @@ BT 回调和 ROS 回调可能并发执行，共享状态需要同步；例如 Fo
 | `CONTROL` | 发布位置目标，应用工程坐标到定位坐标的 XY 旋转 |
 | `RAW_CTRL` | 发布原始设点，按 type_mask 指定启用字段 |
 | `CURVE_CTRL` | 采样五次曲线并发布参考位置、速度、加速度 |
-| `PID_CTRL` | 定时器执行位置、航向或全球导航末端 PID，并发布相应 local/global 设点 |
+| `PID_CTRL` | 定时器执行位置或航向 PID，发布 MAVROS local 设点 |
 | `SLOW_DOWN` | 生成并采样速度过渡曲线，完成后进入 HEARTBEAT 或待接管模式 |
 
 需要固定位置悬停时，可参考 Hover：记录一次位姿，再持续使用该位置目标。NavRaw 中断时请求 SLOW_DOWN；减速期间的 HEARTBEAT 请求不会直接截断减速，新的导航目标可以继承当前参考状态重规划。`CurveState` 是控制参考，不是实测飞行状态，参考速度归零不等于飞机已完全停止。
 
 坐标转换由 `CalibrateTools` 显式完成，不通过 TF 自动推导。`PositionTarget` 的字段、掩码、速度轴和坐标帧需要一致，尤其不能仅凭消息中的 `FRAME_LOCAL_NED` 常量就把工程中的所有坐标当作 NED。
 
-末端 PID 模式由 `src/mavkit/pid.cpp` 实现，调用示例：
+末端 PID 模式由 `mavkit/src/pid.cpp` 实现，调用示例：
 
 ```cpp
 // 曲线结束后设置一次绝对工程世界坐标目标（调用方已叠加 Home）。
@@ -516,8 +492,6 @@ mav.setSetpointMode(maxt::SetpointMode::PID_CTRL);
 `setPIDTarget(position, true)` 使用原始 MAVROS local 坐标，不做 Home 偏移或标定旋转；默认世界坐标模式先逆向标定实测位置，发布前再正向旋转位置和速度。NavRaw 节点不再读取或校验 PID 增益，统一由 MavKit 管理。每次设置目标读取 `nav/pid_kp/ki/kd`（默认 1.0/0.05/0.0）并重置 PID；每轴速度输出限幅 ±0.5 m/s，误差积分累计值限幅 ±0.3。`loadPIDRaw()` 按 `heartbeat_rate` 更新 `pid_raw_target_`，保持默认 local 航向和零加速度设点。重新进入模式也会重置 PID 及计时，重复选择当前模式不会重置；减速期间的 PID_CTRL 请求不会中断 SLOW_DOWN，调用方需在减速完成后重新请求。
 
 `setPIDYawTarget(position, yaw)` 用于 ReHeading：固定原始 local 位置，仅启用航向角速度 PID；速度和加速度字段被忽略。角速度限幅使用 `re_heading/yaw_rate_max`，按最短角差控制，连续展开测量角以避免 ±π 跳变。
-
-`setGlobalPIDTarget(curve, yaw_coefficients, yaw_duration, start)`：复制原平移/航向曲线及启动时间，按各自结束时间切换为水平测地误差 PID 和航向 PID。通过 `/mavros/setpoint_raw/global` 发布，保持原相对高度，不增加高度 PID。两条曲线均结束后才开始节点的末端超时计时。
 
 该模式持续纠偏，不自动判定成功或超时，由调用方检查到达条件后切换模式。不要在每个 BT tick 重复设置相同目标，否则会清除积分。NavRaw 和 ReHeading 的末端对齐均使用 PID_CTRL；节点只在进入末端阶段时设置一次目标，后续 tick 负责到达检查、超时及中断。Guidance 的图像误差控制不属于导航末端对齐，继续使用原有控制逻辑。
 
@@ -586,9 +560,7 @@ source devel/setup.bash
 
 `TouchDown` 使用 `GetRawPose()` 的 XY 作为下降保持位置，通过 `RAW_CTRL` 按配置速度下降。接地高度基准取自起飞前 `RecordRawHomePose()` 保存的位姿，即 `GetRawHomePose()` 的 Z；当前高度同样读取原始位姿，不做 Home 偏移或角度标定。原有高度、垂直速度、接地状态联合确认及持续确认时间、超时和上锁流程保持不变。
 
-`GlobalNavCurve` 仅对水平测地距离生成五次曲线，再转换为经纬度及 ENU 水平速度、加速度；高度始终固定为起点高度，Z 速度和 Z 加速度均为零。时长估算及 `nav/v_max`、`nav/a_max` 与 Nav 一致。平移与航向曲线均未结束时由 BT tick 采样；任一曲线结束后，通过 `setGlobalPIDTarget()` 切换到 PID_CTRL，定时器继续采样尚未结束的曲线，并对已结束的轴计算 PID。平移曲线结束后仅对东、北方向做 PID 速度修正，复用 `nav/pid_kp/pid_ki/pid_kd`，各轴输出限幅 0.5 m/s、积分限幅 0.3，不做高度 PID 对齐。飞控负责位置控制及高度保持，前馈支持情况需结合飞控验证。
-
-`ReachGlobalCheck(target, altitude_raw)` 同时检查水平距离、相对启动 local Z 的高度误差和实测速度。对应配置为 `reach_check/global_position_tolerance`（代码默认 1.0 m）、`reach_check/global_altitude_tolerance`（默认 0.5 m）及 `reach_check/position_vel_tolerance`（默认 0.2 m/s）。水平距离使用 GeographicLib 的 WGS-84 椭球测地距离，容差单位为米。
+经纬度导航先用 `Geo2Local` 将目标经纬度转换为 MAVROS local 的 `x/y`，再配合单独指定的本地高度 `z` 交给 `NavRaw` 执行。
 
 ## 二维码识别开关
 

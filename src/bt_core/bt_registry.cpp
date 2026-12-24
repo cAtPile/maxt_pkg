@@ -1,10 +1,10 @@
+#include <mavkit/topics.hpp>
 #include <maxt_pkg/maxt_nodes/qr/qr_center_reciver.hpp>
 #include <maxt_pkg/maxt_nodes/qr/qr_info.hpp>
 #include <maxt_pkg/maxt_nodes/qr/target_select.hpp>
 #include <maxt_pkg/maxt_nodes/qr/target_list.hpp>
 #include <maxt_pkg/maxt_nodes/qr/qr_detector_check.hpp>
 #include <maxt_pkg/maxt_core.hpp>
-#include <maxt_pkg/maxt_nodes/play_audio_node.hpp>
 #include <maxt_pkg/maxt_nodes/traverse_path_generator_node.hpp>
 #include <maxt_pkg/maxt_nodes/report_path_node.hpp>
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
@@ -49,26 +49,21 @@ void MaxtCore::registerNodes() {
 
     factory_.registerBuilder<ParamDeliverNode>("ParamDeliver",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<ParamDeliverNode>(name, config, nh_);
+            return std::make_unique<ParamDeliverNode>(name, config, mavkit::params::Mission(nh_));
         });
 
     auto scan_records = std::make_shared<QrScanRecords>();
 
     factory_.registerBuilder<SimSendMsgNode>("SimSendMsg",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<SimSendMsgNode>(name, config, nh_);
+            return std::make_unique<SimSendMsgNode>(name, config, mavkit::Topics(nh_));
         });
 
     factory_.registerBuilder<SendGeoPoseNode>("SendGeoPose",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<SendGeoPoseNode>(name, config, nh_);
+            return std::make_unique<SendGeoPoseNode>(name, config, mavkit::Topics(nh_));
         });
         
-    factory_.registerBuilder<PlayAudioNode>("PlayAudio",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<PlayAudioNode>(name, config, *mav_, nh_);
-        });
-
     factory_.registerBuilder<TargetList>("TargetList",
         [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<TargetList>(name, config, scan_records);
@@ -76,7 +71,7 @@ void MaxtCore::registerNodes() {
 
     factory_.registerBuilder<QrCenterReciver>("QrCenterReciver",
         [this, scan_records](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<QrCenterReciver>(name, config, nh_, *mav_, scan_records);
+            return std::make_unique<QrCenterReciver>(name, config, mavkit::Topics(nh_), *mav_, scan_records);
         });
 
     factory_.registerBuilder<TargetSelect>("TargetSelect",
@@ -91,7 +86,7 @@ void MaxtCore::registerNodes() {
 
     factory_.registerBuilder<QrDetectorCheck>("QrDetectorCheck",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<QrDetectorCheck>(name, config, nh_);
+            return std::make_unique<QrDetectorCheck>(name, config, mavkit::Topics(nh_));
         });
 
     factory_.registerBuilder<DisarmWaitNode>("DisarmWait",
@@ -125,17 +120,17 @@ void MaxtCore::registerNodes() {
 
     factory_.registerBuilder<ReHeadingNode>("ReHeading",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<ReHeadingNode>(name, config, *mav_, nh_);
+            return std::make_unique<ReHeadingNode>(name, config, *mav_, mavkit::params::Mission(nh_));
         });
 
     factory_.registerBuilder<NavAvoideNode>("NavAvoide",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<NavAvoideNode>(name, config, *mav_, nh_);
+            return std::make_unique<NavAvoideNode>(name, config, *mav_, mavkit::Topics(nh_));
         });
 
     factory_.registerBuilder<NavRawNode>("NavRaw",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<NavRawNode>(name, config, *mav_, nh_);
+            return std::make_unique<NavRawNode>(name, config, *mav_, mavkit::params::Mission(nh_));
         });
 
     factory_.registerBuilder<HoverNode>("Hover",

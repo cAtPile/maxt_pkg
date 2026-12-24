@@ -1,3 +1,4 @@
+#include <mavkit/params.hpp>
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
 #include <Eigen/Geometry>
 #include <cmath>
@@ -11,17 +12,15 @@ ConnectCheckNode::ConnectCheckNode(const std::string& name, const BT::NodeConfig
     : MavActionNode(name, config, mav) {}
 
 BT::NodeStatus ConnectCheckNode::onStart() {
-    // 每次启动从节点私有命名空间读取本模块的 ROS 参数。
-    ros::NodeHandle params("~connect_check");
-    params.param("timeout", timeout_, 60.0);
+    timeout_ = mavkit::params::connectTimeout();
 
-    start_time_ = ros::WallTime::now();
+    start_time_ = mavkit::time::wallNow();
     logger_.info("Waiting for drone connection (timeout {:.1f} s)", timeout_);
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus ConnectCheckNode::onRunning() {
-    const auto now = ros::WallTime::now();
+    const auto now = mavkit::time::wallNow();
     if ((now - start_time_).toSec() > timeout_) {
         logger_.error("Connection check timed out after {:.1f} s", timeout_);
         return BT::NodeStatus::FAILURE;
@@ -29,8 +28,7 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
 
     if (mav_.isConnected()) {
         const auto pose = mav_.GetCalibratePose();
-        const auto& orientation = pose.pose.orientation;
-        Eigen::Quaterniond q(orientation.w, orientation.x, orientation.y, orientation.z);
+        Eigen::Quaterniond q = pose.orientation;
         const double norm = q.norm();
         if (!std::isfinite(norm) || norm < 1e-6) {
             logger_.info_throttle(1.0, "Waiting for valid local pose...");
@@ -42,8 +40,6 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
         // 将任务 +X 固定到连接时的机头水平朝向，只标定一次。
         mav_.mavCalibrate(1.0, 0.0, std::cos(yaw), std::sin(yaw));
         logger_.info("Drone connected, heading calibrated");
-        // 本次连接检查成功时提交一次提示，不等待播放结果。
-        mav_.playAudio("cn-ready.wav");
         return BT::NodeStatus::SUCCESS;
     }
 

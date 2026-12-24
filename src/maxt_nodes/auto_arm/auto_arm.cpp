@@ -7,7 +7,7 @@ BT::PortsList AutoArmNode::providedPorts() {
 
 BT::NodeStatus AutoArmNode::onStart() {
     observed_arm_ = false;
-    next_request_ = ros::SteadyTime();
+    next_request_ = mavkit::time::SteadyTime();
     mav_.setSetpointMode(SetpointMode::HEARTBEAT);
     return BT::NodeStatus::RUNNING;
 }
@@ -18,17 +18,14 @@ BT::NodeStatus AutoArmNode::onRunning() {
             logger_.warn("{}: disarmed during OFFBOARD transition.", name());
             return BT::NodeStatus::FAILURE;
         }
-        const auto now = ros::SteadyTime::now();
+        const auto now = mavkit::time::steadyNow();
         if (now >= next_request_) {
-            next_request_ = now + ros::WallDuration(1.0);
+            next_request_ = now + mavkit::time::WallDuration(1.0);
             mav_.requestArm(true);
         }
         return BT::NodeStatus::RUNNING;
     }
-    if (!observed_arm_) {
-        observed_arm_ = true;
-        mav_.playAudio("cn-armed.wav");
-    }
+    observed_arm_ = true;
     if (mav_.getMode() == "OFFBOARD") return BT::NodeStatus::SUCCESS;
     mav_.updateHomePose();
     mav_.requestMode("OFFBOARD");

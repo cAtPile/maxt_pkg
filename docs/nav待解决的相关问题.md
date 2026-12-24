@@ -1,7 +1,7 @@
 以当前 NavNode 为例，PID 计算虽然已经迁入 MavKit，但还存在以下耦合：
 
 1. PID 配置仍由两层共同管理，最值得先清理。
-   Nav 还在读取、校验并保存 pid_kp/ki/kd，但实际控制器由 MavKit 再次读取配置。两边策略也不同：Nav 缺参数直接失败，MavKit 使用默认值。应统一由控制层管理配置与有效性检查。见 nav.cpp:53 (src/maxt_nodes/nav/nav.cpp:53)、pid.cpp:22 (src/mavkit/pid.cpp:22)。
+   Nav 还在读取、校验并保存 pid_kp/ki/kd，但实际控制器由 MavKit 再次读取配置。两边策略也不同：Nav 缺参数直接失败，MavKit 使用默认值。应统一由控制层管理配置与有效性检查。见 nav.cpp:53 (src/maxt_nodes/nav/nav.cpp:53)、pid.cpp:22 (mavkit/src/pid.cpp:22)。
 2. Nav 依赖 MavKit 内部曲线的时间规则。
    Nav 获取 getCurveTime() 后，用自己的 traj_start_ 判断曲线结束；MavKit 另有 curve_start_。同一个执行过程维护两套时钟。更合理的是由 MavKit 提供曲线完成状态，Nav 据此进入末端阶段。
 3. 设置目标与切换模式存在调用顺序耦合。

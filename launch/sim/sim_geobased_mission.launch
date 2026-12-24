@@ -5,7 +5,6 @@
     <arg name="run_guidance" default="true" />
     <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
     <arg name="nav_config" default="$(find maxt_pkg)/config/nav.yaml" />
-    <arg name="run_fake_audio" default="false" />
     <arg name="bt_tick_rate" default="20.0" />
     <arg name="heartbeat_rate" default="20.0" />
     <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />

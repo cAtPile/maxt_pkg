@@ -8,13 +8,13 @@ bool geoToLocalXY(MavKit& mav, double longitude, double latitude, double& x, dou
         return false;
     }
     const auto global = mav.GetGlobalPose();
-    const auto local = mav.GetRawPose().pose.position;
+    const auto local = mav.GetRawPose().position;
     // 当前定位点作为切平面原点，将东西、南北位移叠加到 MAVROS local 坐标。
     GeographicLib::LocalCartesian projection(global.latitude, global.longitude, 0.0);
     double east, north, up;
     projection.Forward(latitude, longitude, 0.0, east, north, up);
-    x = local.x + east;
-    y = local.y + north;
+    x = local.x() + east;
+    y = local.y() + north;
     return true;
 }
 

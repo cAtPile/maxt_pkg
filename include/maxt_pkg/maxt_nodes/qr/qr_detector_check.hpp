@@ -1,15 +1,16 @@
 #pragma once
 
 #include <atomic>
+#include <mavkit/time.hpp>
 #include <memory>
 #include <maxt_pkg/maxt_nodes/action_node.hpp>
-#include <ros/ros.h>
+#include <mavkit/topics.hpp>
 
 namespace maxt {
 class QrDetectorCheck : public MaxtStatefulActionNode {
 public:
     QrDetectorCheck(const std::string& name, const BT::NodeConfiguration& config,
-                    ros::NodeHandle& nh);
+                    const mavkit::Topics& topics);
     static BT::PortsList providedPorts();
 
 private:
@@ -17,10 +18,10 @@ private:
     BT::NodeStatus onRunning() override;
     void onHalted() override;
 
-    ros::NodeHandle nh_;
-    ros::Publisher trigger_;
-    ros::Subscriber content_;
+    mavkit::Topics topics_;
+    mavkit::Publisher trigger_;
+    mavkit::Subscription content_;
     std::shared_ptr<std::atomic<bool>> received_;
-    ros::WallTime deadline_;
+    mavkit::time::WallTime deadline_;
 };
 }

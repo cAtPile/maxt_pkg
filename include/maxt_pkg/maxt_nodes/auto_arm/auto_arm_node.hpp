@@ -1,6 +1,7 @@
 #pragma once
 
 #include <maxt_pkg/maxt_nodes.hpp>
+#include <mavkit/time.hpp>
 
 namespace maxt {
 
@@ -14,7 +15,7 @@ public:
     void onHalted() override;
 
 private:
-    ros::SteadyTime next_request_;
+    mavkit::time::SteadyTime next_request_;
     bool observed_arm_{false};
 };
 

@@ -7,7 +7,7 @@
     <arg name="run_detection" default="true" />
     <arg name="run_guidance" default="true" />
     <arg name="detection_config" default="$(find maxt_pkg)/config/qr_center.yaml" />
-    <arg name="image_topic" default="/camera/image_raw" />
+    <arg name="image_topic" default="/iris/camera/rgb/image_raw" />
     <arg name="run_ground_station" default="false" />
     <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
     <arg name="path_endpoint_url" default="$(eval arg('endpoint_url').rsplit('/', 1)[0] + '/path')" />
@@ -39,7 +39,6 @@
     <arg name="amplitude" default="2.0" />
     <arg name="period" default="12.0" />
     <arg name="config" default="$(find maxt_pkg)/config/sim_world.yaml" />
-    <arg name="run_fake_audio" default="false" />
     <arg name="interactive" default="false" />
 
     <include file="$(find maxt_pkg)/launch/env/sim_env.launch">
@@ -68,7 +67,6 @@
         <arg name="amplitude" value="$(arg amplitude)" />
         <arg name="period" value="$(arg period)" />
         <arg name="config" value="$(arg config)" />
-        <arg name="run_fake_audio" value="$(arg run_fake_audio)" />
         <arg name="interactive" value="$(arg interactive)" />
     </include>
     <include file="$(find maxt_pkg)/launch/modules/mission_basement.launch">

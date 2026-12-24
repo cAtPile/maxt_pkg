@@ -15,9 +15,9 @@ BT::NodeStatus TargetSelect::tick() {
     std::vector<std::string> ids;
     if (!getInput("target_ids", ids) || ids.empty()) return BT::NodeStatus::FAILURE;
 
-    const auto pose = mav_.GetRawPose();
+    const auto pose = mav_.getPoseSample();
     const auto& pos = pose.pose.position;
-    if (pose.header.stamp.isZero() || !std::isfinite(pos.x) || !std::isfinite(pos.y)) {
+    if (!pose.valid || !std::isfinite(pos.x()) || !std::isfinite(pos.y())) {
         logger_.warn("missing local position");
         return BT::NodeStatus::FAILURE;
     }
@@ -31,7 +31,7 @@ BT::NodeStatus TargetSelect::tick() {
             const auto entry = records_->entries.find(*it);
             if (entry == records_->entries.end()) return BT::NodeStatus::FAILURE;
             const auto& point = entry->second;
-            const double distance = std::hypot(point.x - pos.x, point.y - pos.y);
+            const double distance = std::hypot(point.x - pos.x(), point.y - pos.y());
             if (distance < best) {
                 nearest = it;
                 best = distance;

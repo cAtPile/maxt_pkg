@@ -1,45 +1,40 @@
 #include <maxt_pkg/maxt_nodes/qr/qr_center_reciver.hpp>
 #include <cmath>
-#include <maxt_pkg/QrScanSnapshot.h>
+#include <mavkit/mission_topics.hpp>
 
 namespace maxt {
 QrCenterReciver::QrCenterReciver(const std::string& name, const BT::NodeConfiguration& config,
-                                 ros::NodeHandle nh, MavKit& mav, std::shared_ptr<QrScanRecords> records)
-    : MaxtStatefulActionNode(name, config), nh_(nh), mav_(mav), records_(records) {
-    scan_publisher_ = nh_.advertise<maxt_pkg::QrScanSnapshot>("/mission_table/qr_scan_records", 1, true);
+                                 const mavkit::Topics& topics, MavKit& mav, std::shared_ptr<QrScanRecords> records)
+    : MaxtStatefulActionNode(name, config), topics_(topics), mav_(mav), records_(records) {
+    scan_publisher_ = mavkit::mission::advertiseScans(topics_);
 }
 
 BT::NodeStatus QrCenterReciver::onStart() {
-    subscriber_ = nh_.subscribe("/qr_center/content", 32, &QrCenterReciver::record, this);
+    subscriber_ = mavkit::mission::subscribeContent(topics_, 32,
+        [this](const std::string& id) { record(id); });
     return BT::NodeStatus::RUNNING;
 }
 
-void QrCenterReciver::record(const std_msgs::String::ConstPtr& message) {
-    if (message->data.empty()) return;
-    const auto pose = mav_.GetRawPose();
+void QrCenterReciver::record(const std::string& id) {
+    if (id.empty()) return;
+    const auto pose = mav_.getPoseSample();
     const auto& p = pose.pose.position;
-    if (pose.header.stamp.isZero() || !std::isfinite(p.x) || !std::isfinite(p.y)) return;
+    if (!pose.valid || !std::isfinite(p.x()) || !std::isfinite(p.y())) return;
 
     // 每条有效消息采一次飞机位置，按 ID 累计均值，跨航段保留。
-    maxt_pkg::QrScanSnapshot snapshot;
-    snapshot.header = pose.header;
+    std::vector<mavkit::mission::ScanPoint> points;
     {
         std::lock_guard<std::mutex> lock(records_->mutex);
-        auto& mean = records_->entries[message->data];
+        auto& mean = records_->entries[id];
         ++mean.count;
-        mean.x += (p.x - mean.x) / mean.count;
-        mean.y += (p.y - mean.y) / mean.count;
-        snapshot.points.reserve(records_->entries.size());
-        for (const auto& entry : records_->entries) {
-            maxt_pkg::QrScanPoint point;
-            point.id = entry.first;
-            point.x = entry.second.x;
-            point.y = entry.second.y;
-            point.count = entry.second.count;
-            snapshot.points.push_back(point);
+        mean.x += (p.x() - mean.x) / mean.count;
+        mean.y += (p.y() - mean.y) / mean.count;
+        points.reserve(records_->entries.size());
+        for (const auto& [key, value] : records_->entries) {
+            points.push_back({key, value.x, value.y, value.count});
         }
     }
-    scan_publisher_.publish(snapshot);
+    mavkit::mission::publishScans(scan_publisher_, pose, points);
 }
 
 void QrCenterReciver::onHalted() {

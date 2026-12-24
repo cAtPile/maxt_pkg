@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ros/time.h>
+#include <mavkit/time.hpp>
 #include <maxt_pkg/maxt_nodes.hpp>
 
 namespace maxt {
@@ -15,7 +15,7 @@ public:
     void onHalted() override;
 
 private:
-    ros::Time start_;
+    mavkit::time::Time start_;
     double seconds_{0};
 };
 

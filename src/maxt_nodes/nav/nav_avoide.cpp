@@ -1,20 +1,13 @@
 #include <maxt_pkg/maxt_nodes/nav/nav_avoide_node.hpp>
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
-#include <mavros_msgs/PositionTarget.h>
-#include <sensor_msgs/point_cloud_conversion.h>
-#include <tf2/LinearMath/Transform.h>
+#include <maxt_pkg/adaptor_r1/planner_debug.hpp>
 #include <cmath>
 
 namespace maxt {
 NavAvoideNode::NavAvoideNode(const std::string& name, const BT::NodeConfiguration& config,
-                             MavKit& mav, const ros::NodeHandle& nh)
-    : MaxtStatefulActionNode(name, config), mav_(mav), nh_(nh, ros::this_node::getNamespace()),
-      tf_listener_(tf_buffer_) {
-    nh_.setCallbackQueue(&queue_);
-    goals_ = nh_.advertise<geometry_msgs::PoseStamped>("/goal", 1);
-    targets_ = nh_.advertise<mavros_msgs::PositionTarget>("diff_planner/setpoint", 1);
-    planner_cloud_ = nh_.advertise<sensor_msgs::PointCloud2>("/cloud", 1);
-    planner_odom_ = nh_.advertise<nav_msgs::Odometry>("/diff_planner/odom", 1);
+                             MavKit& mav, const mavkit::Topics& topics)
+    : MaxtStatefulActionNode(name, config), mav_(mav), planner_(topics) {
+    targets_ = adaptor_r1::advertisePlannerDebug(planner_.topics());
 }
 
 BT::PortsList NavAvoideNode::providedPorts() {
@@ -28,147 +21,97 @@ BT::PortsList NavAvoideNode::providedPorts() {
 }
 
 BT::NodeStatus NavAvoideNode::onStart() {
-    auto& p = goal_.pose.position;
-    if (!getInput("x", p.x) || !getInput("y", p.y) || !getInput("z", p.z) ||
+    auto& p = goal_;
+    if (!getInput("x", p.x()) || !getInput("y", p.y()) || !getInput("z", p.z()) ||
         !getInput("timeout", timeout_) || !getInput("tolerance", tolerance_) ||
-        !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
+        !std::isfinite(p.x()) || !std::isfinite(p.y()) || !std::isfinite(p.z()) ||
         !std::isfinite(timeout_) || timeout_ <= 0 ||
         !std::isfinite(tolerance_) || tolerance_ <= 0) {
         logger_.error("Invalid goal, timeout or tolerance.");
         return BT::NodeStatus::FAILURE;
     }
-    sent_ = endpoint_commanded_ = false;
-    odom_forwarded_ = cloud_forwarded_ = false;
-    start_ = ros::WallTime::now();
-    commands_ = nh_.subscribe("/position_cmd", 1, &NavAvoideNode::command, this);
-    lidar_cloud_ = nh_.subscribe("/lidar/points", 1, &NavAvoideNode::cloud, this);
-    mavros_odom_ = nh_.subscribe("/mavros/local_position/odom", 1, &NavAvoideNode::odometry, this);
+    target_rejected_ = sent_ = endpoint_commanded_ = false;
+    start_ = mavkit::time::wallNow();
+    planner_.start(
+        [this](const mavkit::PlannerCommand& msg) { command(msg); },
+        [this] { return mav_.getFrameId(); },
+        [this](const std::string& frame, const std::string& error) {
+            logger_.warn_throttle(1.0, "Cannot transform lidar cloud to {}: {}",
+                                  frame.c_str(), error.c_str());
+        });
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus NavAvoideNode::onRunning() {
-    if ((ros::WallTime::now() - start_).toSec() >= timeout_) {
+    if ((mavkit::time::wallNow() - start_).toSec() >= timeout_) {
         logger_.warn("Timed out before reaching the goal.");
         onHalted();
         return BT::NodeStatus::FAILURE;
     }
-    const auto pose = mav_.GetRawPose();
-    if (!sent_ && odom_forwarded_ && cloud_forwarded_ && !pose.header.frame_id.empty() &&
-        goals_.getNumSubscribers() && commands_.getNumPublishers()) {
-        goal_.header.frame_id = pose.header.frame_id;
-        goal_.header.stamp = ros::Time::now();
-        goal_.pose.orientation.w = 1;
-        goals_.publish(goal_);
+    const auto pose = mav_.getPoseSample();
+    if (!sent_ && !pose.frame_id.empty() && planner_.ready()) {
+        goal_frame_ = pose.frame_id;
+        goal_stamp_ = mavkit::time::now();
+        planner_.publishGoal(goal_, goal_frame_, goal_stamp_);
         sent_ = true;
-        const auto& p = goal_.pose.position;
+        const auto& p = goal_;
         logger_.info("Published /goal in {}: pos=({:.3f}, {:.3f}, {:.3f}), stamp={:.3f}",
-                 goal_.header.frame_id, p.x, p.y, p.z, goal_.header.stamp.toSec());
+                 goal_frame_, p.x(), p.y(), p.z(), goal_stamp_.toSec());
     }
-    queue_.callAvailable(ros::WallDuration(0));
+    planner_.poll();
+    if (target_rejected_) {
+        logger_.error("Avoidance target rejected.");
+        onHalted();
+        return BT::NodeStatus::FAILURE;
+    }
     if (!endpoint_commanded_) return BT::NodeStatus::RUNNING;
     const auto& p = pose.pose.position;
-    const auto& goal = goal_.pose.position;
-    if (!(std::hypot(p.x - goal.x, p.y - goal.y, p.z - goal.z) <= tolerance_)) {
+    if (!(std::hypot(p.x() - goal_.x(), p.y() - goal_.y(), p.z() - goal_.z()) <= tolerance_)) {
         return BT::NodeStatus::RUNNING;
     }
     onHalted();
     return BT::NodeStatus::SUCCESS;
 }
 
-void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
+void NavAvoideNode::command(const mavkit::PlannerCommand& msg) {
+    if (target_rejected_) return;
     const char* rejection = nullptr;
     if (!sent_) {
         rejection = "goal not published";
-    } else if (msg->header.stamp < goal_.header.stamp) {
+    } else if (msg.stamp < goal_stamp_) {
         rejection = "command predates goal";
-    } else if (msg->trajectory_flag != msg->TRAJECTORY_STATUS_READY) {
+    } else if (!msg.ready) {
         rejection = "trajectory status is not READY";
+    }
+    if (!rejection) {
+        const auto& sample = msg.sample;
+        if (!mav_.setAvoidanceTarget(sample, msg.yaw, msg.yaw_dot)) {
+            endpoint_commanded_ = false;
+            target_rejected_ = !mav_.isSlowingDown();
+            rejection = target_rejected_ ? "target rejected" : "slowing down";
+        }
     }
     logger_.info_throttle(1.0,
         "/position_cmd {}: trajectory_id={} flag={} frame={} stamp={:.3f} "
         "pos=({:.3f}, {:.3f}, {:.3f}) vel=({:.3f}, {:.3f}, {:.3f}) acc=({:.3f}, {:.3f}, {:.3f}) "
         "yaw={:.3f} yaw_rate={:.3f}",
         rejection ? rejection : "accepted",
-        static_cast<unsigned>(msg->trajectory_id), static_cast<unsigned>(msg->trajectory_flag),
-        msg->header.frame_id.c_str(), msg->header.stamp.toSec(),
-        msg->position.x, msg->position.y, msg->position.z,
-        msg->velocity.x, msg->velocity.y, msg->velocity.z,
-        msg->acceleration.x, msg->acceleration.y, msg->acceleration.z,
-        msg->yaw, msg->yaw_dot);
+        static_cast<unsigned>(msg.trajectory_id), static_cast<unsigned>(msg.trajectory_flag),
+        msg.frame_id.c_str(), msg.stamp.toSec(),
+        msg.sample.position.x(), msg.sample.position.y(), msg.sample.position.z(),
+        msg.sample.velocity.x(), msg.sample.velocity.y(), msg.sample.velocity.z(),
+        msg.sample.acceleration.x(), msg.sample.acceleration.y(), msg.sample.acceleration.z(),
+        msg.yaw, msg.yaw_dot);
     if (rejection) return;
 
-    mavros_msgs::PositionTarget target;
-    target.header = msg->header;
-    // Diff-Planner labels samples "world" and computes them in the input odometry frame.
-    target.header.frame_id = goal_.header.frame_id;
-    target.coordinate_frame = target.FRAME_LOCAL_NED;
-    target.position = msg->position;
-    target.velocity = msg->velocity;
-    target.acceleration_or_force = msg->acceleration;
-    target.yaw = msg->yaw;
-    target.yaw_rate = msg->yaw_dot;
-    targets_.publish(target);
-    mav_.setRawTarget(target, false);
-    mav_.setSetpointMode(SetpointMode::RAW_CTRL);
-    const auto& p = goal_.pose.position;
-    endpoint_commanded_ = std::hypot(p.x - target.position.x, p.y - target.position.y,
-                                     p.z - target.position.z) <= tolerance_;
-}
-
-void NavAvoideNode::odometry(const nav_msgs::Odometry::ConstPtr& msg) {
-    if (planner_odom_.getNumSubscribers() == 0) return;
-
-    const auto& q = msg->pose.pose.orientation;
-    const tf2::Quaternion body_to_local(q.x, q.y, q.z, q.w);
-    if (!std::isfinite(body_to_local.length2()) || body_to_local.length2() <= 0) return;
-
-    // Diff-Planner reads linear velocity in the same frame as the odometry pose.
-    nav_msgs::Odometry output = *msg;
-    auto& v = output.twist.twist.linear;
-    const auto local = tf2::quatRotate(body_to_local.normalized(), tf2::Vector3(v.x, v.y, v.z));
-    v.x = local.x();
-    v.y = local.y();
-    v.z = local.z();
-    planner_odom_.publish(output);
-    odom_forwarded_ = true;
-}
-
-void NavAvoideNode::cloud(const sensor_msgs::PointCloud::ConstPtr& msg) {
-    const auto frame = mav_.GetRawPose().header.frame_id;
-    if (!odom_forwarded_ || frame.empty() || msg->points.empty() ||
-        planner_cloud_.getNumSubscribers() == 0) return;
-
-    try {
-        const auto stamped = tf_buffer_.lookupTransform(frame, msg->header.frame_id,
-                                                        msg->header.stamp, ros::Duration(0.03));
-        const auto& q = stamped.transform.rotation;
-        const auto& t = stamped.transform.translation;
-        const tf2::Transform to_local(tf2::Quaternion(q.x, q.y, q.z, q.w),
-                                      tf2::Vector3(t.x, t.y, t.z));
-        sensor_msgs::PointCloud transformed = *msg;
-        transformed.header.frame_id = frame;
-        for (auto& point : transformed.points) {
-            const auto p = to_local * tf2::Vector3(point.x, point.y, point.z);
-            point.x = p.x();
-            point.y = p.y();
-            point.z = p.z();
-        }
-        sensor_msgs::PointCloud2 output;
-        if (sensor_msgs::convertPointCloudToPointCloud2(transformed, output)) {
-            planner_cloud_.publish(output);
-            cloud_forwarded_ = true;
-        }
-    } catch (const tf2::TransformException& e) {
-        logger_.warn_throttle(1.0, "Cannot transform lidar cloud to {}: {}",
-                          frame.c_str(), e.what());
-    }
+    adaptor_r1::publishPlannerDebug(targets_, msg, goal_frame_);
+    const auto& p = goal_;
+    endpoint_commanded_ = std::hypot(p.x() - msg.sample.position.x(), p.y() - msg.sample.position.y(),
+                                     p.z() - msg.sample.position.z()) <= tolerance_;
 }
 
 void NavAvoideNode::onHalted() {
-    commands_.shutdown();
-    lidar_cloud_.shutdown();
-    mavros_odom_.shutdown();
-    queue_.clear();
+    planner_.stop();
     mav_.setSetpointMode(SetpointMode::HEARTBEAT);
 }
 

@@ -1,5 +1,4 @@
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
-#include <ros/ros.h>
 
 namespace maxt {
 BT::PortsList GetRegionWaypointNode::providedPorts() {

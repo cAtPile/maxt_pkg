@@ -37,7 +37,6 @@
     <arg name="period" default="12.0"/>
     <arg name="config" default="$(find maxt_pkg)/config/sim_world.yaml"/>
 
-    <arg name="run_fake_audio" default="false" />
 
     <arg name="endpoint_url" default="http://127.0.0.1:8000/api/mission_table/pose" />
     <param name="route_http_bridge/endpoint_url" value="$(arg endpoint_url)" />
@@ -79,7 +78,5 @@
         <rosparam command="load" file="$(arg config)"/>
     </group>
 
-    <node if="$(arg run_fake_audio)" pkg="maxt_pkg" type="fake_audio.py"
-          name="fake_audio" output="screen" />
 
 </launch>

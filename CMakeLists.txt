@@ -29,11 +29,9 @@ find_package(catkin REQUIRED COMPONENTS
 ## System dependencies are found with CMake's conventions
 add_message_files(FILES PositionCommand.msg QrServoResult.msg QrScanPoint.msg QrScanSnapshot.msg)
 add_action_files(FILES Guidance.action ugv_mover.action)
-add_service_files(FILES PlayAudio.srv Say.srv)
 generate_messages(DEPENDENCIES actionlib_msgs geometry_msgs sensor_msgs std_msgs)
 
 find_package(Boost REQUIRED COMPONENTS system)
-find_package(Threads REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(yaml-cpp REQUIRED)
 find_package(PkgConfig REQUIRED)
@@ -99,8 +97,8 @@ find_package(gazebo REQUIRED)
 ## CATKIN_DEPENDS: catkin_packages dependent projects also need
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
-  INCLUDE_DIRS include
-  LIBRARIES maxt_pkg
+  INCLUDE_DIRS include mavkit/include
+  LIBRARIES maxt_pkg mavkit
   CATKIN_DEPENDS actionlib actionlib_msgs message_runtime roscpp mavros mavros_msgs geometry_msgs sensor_msgs tf2 tf2_ros behaviortree_cpp_v3 std_msgs
   DEPENDS Boost Eigen3 GeographicLib
 )
@@ -127,6 +125,7 @@ target_include_directories(maxt_moving_target_plugin PRIVATE ${GAZEBO_INCLUDE_DI
 target_link_libraries(maxt_moving_target_plugin ${GAZEBO_LIBRARIES} ${catkin_LIBRARIES})
 
 add_subdirectory(t_logger)
+add_subdirectory(mavkit)
 add_library(maxt_logger_python SHARED t_logger/python/bridge.cpp)
 target_link_libraries(maxt_logger_python PRIVATE t_logger)
 configure_file(t_logger/python/t_logger.py
@@ -136,24 +135,13 @@ install(TARGETS maxt_logger_python LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DEST
 
 ## Declare a C++ library
 add_library(${PROJECT_NAME}
-  src/audio_caller.cpp
   src/maxt_nodes/qr/qr_center_reciver.cpp
   src/maxt_nodes/qr/qr_info.cpp
   src/maxt_nodes/qr/target_list.cpp
   src/maxt_nodes/qr/target_select.cpp
   src/maxt_nodes/qr/qr_detector_check.cpp
-  src/maxt_nodes/play_audio.cpp
   src/maxt_core.cpp
   src/bt_core/bt_registry.cpp
-  src/mavkit/callback.cpp
-  src/mavkit/set.cpp
-  src/mavkit/pid.cpp
-  src/mavkit/timer.cpp
-  src/mavkit/get_pose.cpp
-  src/mavkit/reach_check.cpp
-  src/maxt_mav/maxt_mav_cb.cpp
-  src/maxt_mav/maxt_mav_con.cpp
-  src/maxt_mav/maxt_mav_request.cpp
   src/maxt_nodes/guidance.cpp
   src/maxt_nodes/send_geo_pose_node.cpp
   src/maxt_nodes/sim_send_msg_node.cpp
@@ -182,6 +170,7 @@ add_library(${PROJECT_NAME}
   src/maxt_nodes/nav/map_to_local.cpp
   src/maxt_nodes/nav/nav_raw.cpp
   src/maxt_nodes/nav/nav_avoide.cpp
+  src/adaptor_r1/planner_debug.cpp
 )
 
 ## Add cmake target dependencies of the library
@@ -207,12 +196,12 @@ add_dependencies(maxt_test_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXP
 ## Specify libraries to link a library or executable target against
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
+  mavkit::mavkit
   t_logger
   yaml-cpp
   ${GeographicLib_LIBRARIES}
   ${catkin_LIBRARIES}
   ${Boost_LIBRARIES}
-  ${CMAKE_THREAD_LIBS_INIT}
 )
 
 target_link_libraries(maxt_test_node
@@ -237,7 +226,6 @@ target_link_libraries(maxt_test_node
 
 catkin_install_python(PROGRAMS script/moving_target.py script/aruco_center.py script/ugv_sim.py script/ugv_controller.py
   script/mission_table/route_http_bridge.py
-  script/fake_audio.py
   script/fake_reciver.py
   script/spawn_competition_qr.py
   script/qr_center.py

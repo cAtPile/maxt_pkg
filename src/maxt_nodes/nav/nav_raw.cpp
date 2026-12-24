@@ -19,15 +19,15 @@ BT::PortsList NavRawNode::providedPorts() {
 
 NavRawNode::NavRawNode(const std::string& name,
                                const BT::NodeConfiguration& config,
-                               MavKit& mav, const ros::NodeHandle& nh)
-    : MavActionNode(name, config, mav), nav_nh_(nh, "nav")
+                               MavKit& mav, const mavkit::params::Mission& params)
+    : MavActionNode(name, config, mav), params_(params)
 {
-    nh.param<double>("reach_check/position_pose_tolerance", tolerance_, 0.1);
+    tolerance_ = params_.positionTolerance();
 }
 
 BT::NodeStatus NavRawNode::onStart() {
     waiting_for_stop_ = false;
-    nav_nh_.param<double>("hold_timeout", hold_timeout_, 3.0);
+    hold_timeout_ = params_.holdTimeout();
 
     //获取bt参数
     if (!getInput<double>("x", tx_) ||
@@ -53,7 +53,7 @@ BT::NodeStatus NavRawNode::startNavigation() {
     T_ = mav_.getCurveTime();
     mav_.setSetpointMode(SetpointMode::CURVE_CTRL);
 
-    start_time_ = ros::Time::now();
+    start_time_ = mavkit::time::now();
     traj_start_ = start_time_;
     last_time_ = start_time_;
     holding_ = false;
@@ -71,7 +71,7 @@ BT::NodeStatus NavRawNode::onRunning() {
         return startNavigation();
     }
 
-    ros::Time now = ros::Time::now();
+    mavkit::time::Time now = mavkit::time::now();
     double dt = (now - last_time_).toSec();
     if (dt <= DT_MIN) return BT::NodeStatus::RUNNING;
     last_time_ = now;
@@ -93,9 +93,9 @@ BT::NodeStatus NavRawNode::onRunning() {
     //TODO：使用mavkit的到达检查
     // 曲线结束后检查到达情况，按配置的末端对齐超时强制完成。
     auto pose = mav_.GetRawPose();
-    double err_x = tx_ - pose.pose.position.x;
-    double err_y = ty_ - pose.pose.position.y;
-    double err_z = tz_ - pose.pose.position.z;
+    double err_x = tx_ - pose.position.x();
+    double err_y = ty_ - pose.position.y();
+    double err_z = tz_ - pose.position.z();
     double err = std::sqrt(err_x*err_x + err_y*err_y + err_z*err_z);
 
     //末端对齐
@@ -110,7 +110,7 @@ BT::NodeStatus NavRawNode::onRunning() {
     //正常成功
     if (err < tolerance_) {
         logger_.info("REACHED: pos=({:.3f}, {:.3f}, {:.3f}) pos_err={:.3f} elapsed={:.2f}s",
-                 pose.pose.position.x, pose.pose.position.y, pose.pose.position.z,
+                 pose.position.x(), pose.position.y(), pose.position.z(),
                  err, elapsed);
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::SUCCESS;
@@ -131,18 +131,18 @@ BT::NodeStatus NavRawNode::onRunning() {
 
 
 void MavActionNode::recordBreakpointAndSlowDown() {
-    const auto pose = mav_.GetRawPose();
+    const auto pose = mav_.getPoseSample();
     const auto& p = pose.pose.position;
-    const bool valid = !pose.header.stamp.isZero() &&
-        std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
+    const bool valid = pose.valid &&
+        std::isfinite(p.x()) && std::isfinite(p.y()) && std::isfinite(p.z());
     setOutput("breakpoint_valid", false);
     if (valid) {
-        setOutput("breakpoint_x", p.x);
-        setOutput("breakpoint_y", p.y);
-        setOutput("breakpoint_z", p.z);
+        setOutput("breakpoint_x", p.x());
+        setOutput("breakpoint_y", p.y());
+        setOutput("breakpoint_z", p.z());
         setOutput("breakpoint_valid", true);
         logger_.warn("[{}] Halted: breakpoint=({:.3f}, {:.3f}, {:.3f}). Slowing down.",
-                 name(), p.x, p.y, p.z);
+                 name(), p.x(), p.y(), p.z());
     } else {
         logger_.warn("[{}] Halted without valid pose; breakpoint unavailable. Slowing down.",
                  name());

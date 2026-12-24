@@ -1,7 +1,7 @@
 #pragma once
 
 #include <maxt_pkg/maxt_nodes/action_node.hpp>
-#include <ros/ros.h>
+#include <mavkit/topics.hpp>
 
 namespace maxt {
 
@@ -12,8 +12,8 @@ public:
     BT::NodeStatus tick() override;
 
 private:
-    ros::NodeHandle nh_;
-    ros::Publisher publisher_;
+    mavkit::Topics topics_;
+    mavkit::Publisher publisher_;
 };
 
 } // namespace maxt

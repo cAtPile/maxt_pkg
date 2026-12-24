@@ -15,28 +15,32 @@ BT::NodeStatus HoverNode::onStart() {
         hover_duration_ = 1.0;
     }
 
-    start_hover_pose_ = mav_.GetRawPose();
-    start_time_ = ros::Time::now();
-
-    const auto& position = start_hover_pose_.pose.position;
-    mav_.setTargetPose(position.x, position.y, position.z);
-    mav_.setSetpointMode(SetpointMode::RAW_CTRL);
+    waiting_for_stop_ = mav_.isSlowingDown();
+    if (waiting_for_stop_) return BT::NodeStatus::RUNNING;
+    const auto sample = mav_.getPoseSample();
+    const auto& position = sample.pose.position;
+    if (!sample.valid || !mav_.setHoverTarget(position, mav_.getHoldYaw())) {
+        logger_.error("Missing pose or hover target rejected.");
+        mav_.setSetpointMode(SetpointMode::HEARTBEAT);
+        return BT::NodeStatus::FAILURE;
+    }
+    start_time_ = mavkit::time::now();
 
     logger_.info("holding at ({:.2f}, {:.2f}, {:.2f}) for {:.2f} s",
-             position.x, position.y, position.z, hover_duration_);
+             position.x(), position.y(), position.z(), hover_duration_);
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus HoverNode::onRunning() {
-    if ((ros::Time::now() - start_time_).toSec() >= hover_duration_) {
+    if (waiting_for_stop_) {
+        if (mav_.isSlowingDown()) return BT::NodeStatus::RUNNING;
+        return onStart();
+    }
+    if ((mavkit::time::now() - start_time_).toSec() >= hover_duration_) {
         logger_.info("hover completed.");
         mav_.setSetpointMode(SetpointMode::HEARTBEAT);
         return BT::NodeStatus::SUCCESS;
     }
-
-    // 每个 tick 持续更新记录的位置目标
-    const auto& position = start_hover_pose_.pose.position;
-    mav_.setTargetPose(position.x, position.y, position.z);
 
     return BT::NodeStatus::RUNNING;
 }

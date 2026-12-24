@@ -1,3 +1,4 @@
+#include <mavkit/params.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
 #include <cmath>
 
@@ -24,10 +25,10 @@ BT::PortsList GuidanceNode::providedPorts() {
 
 BT::NodeStatus GuidanceNode::onStart() {
 
-    ros::NodeHandle params("~guidance");
-    params.param("tolerance", tolerance_, 5.0);
-    params.param("downward_camera", downward_camera_, false);
-    params.param("kp", kp_, 0.01);
+    const auto params = mavkit::params::guidance();
+    tolerance_ = params.tolerance;
+    downward_camera_ = params.downward_camera;
+    kp_ = params.kp;
 
     if (!getInput("target_id", goal_.target_id) || goal_.target_id.empty()) {
         return finish(BT::NodeStatus::FAILURE, "FAIL: missing target_id");
@@ -48,10 +49,12 @@ BT::NodeStatus GuidanceNode::onStart() {
     pid_u_ = PIDController(kp_, ki_, kd_, integral_max_, max_speed_);
     pid_v_ = PIDController(kp_, ki_, kd_, integral_max_, max_speed_);
 
-    hold_z_ = mav_.GetCalibratePose().pose.position.z;
-    hold_yaw_ = mav_.get_current_yaw();
+    const auto sample = mav_.getPoseSample();
+    if (!sample.valid) return finish(BT::NodeStatus::FAILURE, "FAIL: missing local pose");
+    hold_z_ = sample.pose.position.z();
+    hold_yaw_ = mav_.getHoldYaw();
 
-    start_time_ = ros::Time::now();
+    start_time_ = mavkit::time::now();
     last_update_ = start_time_;
 
     processed_sequence_ = 0;
@@ -59,7 +62,7 @@ BT::NodeStatus GuidanceNode::onStart() {
     guidance_state_ = GuidanceState::WAIT_SERVER;
 
     feedback_ = std::make_shared<FeedbackState>();
-    client_.reset(new Client(action_name_, false));
+    client_.reset(new Client(action_name_));
     mav_.setSetpointMode(SetpointMode::HEARTBEAT);
     setOutput("message", std::string("RUNNING"));
     if (client_->isServerConnected()) {
@@ -72,13 +75,13 @@ BT::NodeStatus GuidanceNode::onStart() {
 void GuidanceNode::sendGoal() {
 
     auto snapshot = feedback_;
-    client_->sendGoal(goal_, Client::SimpleDoneCallback(), Client::SimpleActiveCallback(),
-        [snapshot](const maxt_pkg::GuidanceFeedbackConstPtr& feedback) {
+    client_->sendGoal(goal_,
+        [snapshot](const mavkit::GuidanceFeedback& feedback) {
 
             std::lock_guard<std::mutex> lock(snapshot->mutex);
-            snapshot->feedback = *feedback;
+            snapshot->feedback = feedback;
 
-            snapshot->received = ros::Time::now();
+            snapshot->received = mavkit::time::now();
             ++snapshot->sequence;
         });
     goal_sent_ = true;
@@ -87,12 +90,12 @@ void GuidanceNode::sendGoal() {
 
 BT::NodeStatus GuidanceNode::onRunning() {
 
-    const ros::Time now = ros::Time::now();
+    const mavkit::time::Time now = mavkit::time::now();
     if ((now - start_time_).toSec() >= timeout_) {
         return finish(BT::NodeStatus::FAILURE, "TIMEOUT");
     }
-    maxt_pkg::GuidanceFeedback feedback;
-    ros::Time received;
+    mavkit::GuidanceFeedback feedback;
+    mavkit::time::Time received;
 
     unsigned long sequence;
     {
@@ -103,11 +106,11 @@ BT::NodeStatus GuidanceNode::onRunning() {
     }
     const auto action_state = client_->getState();
 
-    if (goal_sent_ && action_state.isDone() &&
-        action_state != actionlib::SimpleClientGoalState::SUCCEEDED) {
-        auto result = client_->getResult();
+    if (goal_sent_ && action_state.done &&
+        !action_state.succeeded) {
+        auto result = client_->resultMessage();
         return finish(BT::NodeStatus::FAILURE,
-                      result ? result->message : action_state.toString());
+                      result ? *result : action_state.description);
     }
 
     if (mav_.isSlowingDown()) {
@@ -132,7 +135,7 @@ BT::NodeStatus GuidanceNode::onRunning() {
         case GuidanceState::WAIT_FEEDBACK:
 
             if (!visible) {
-                if (action_state.isDone()) {
+                if (action_state.done) {
                     return finish(BT::NodeStatus::FAILURE,
                                   "FAIL: no visible fresh feedback");
                 }
@@ -158,7 +161,7 @@ BT::NodeStatus GuidanceNode::onRunning() {
                 pid_v_.reset();
                 last_update_ = now;
                 guidance_state_ = GuidanceState::WAIT_FEEDBACK;
-                if (action_state.isDone()) {
+                if (action_state.done) {
                     return finish(BT::NodeStatus::FAILURE,
                                   "FAIL: no visible fresh feedback");
                 }
@@ -172,14 +175,14 @@ BT::NodeStatus GuidanceNode::onRunning() {
             }
 
             // 
-            if (action_state.isDone()) {
-                auto result = client_->getResult();
+            if (action_state.done) {
+                auto result = client_->resultMessage();
                 return finish(BT::NodeStatus::FAILURE,
-                              result ? "FAIL: not aligned; " + result->message
+                              result ? "FAIL: not aligned; " + *result
                                      : "FAIL: not aligned");
             }
 
-            if (sequence == processed_sequence_) {
+            if (mav_.isSlowingDown() || sequence == processed_sequence_) {
                 return BT::NodeStatus::RUNNING;
             }
 
@@ -200,23 +203,10 @@ BT::NodeStatus GuidanceNode::onRunning() {
                 vy *= max_speed_ / speed;
             }
 
-            mavros_msgs::PositionTarget target;
-            target.header.frame_id = "map";
-            target.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
-            target.type_mask = mavros_msgs::PositionTarget::IGNORE_PX |
-                mavros_msgs::PositionTarget::IGNORE_PY |
-                mavros_msgs::PositionTarget::IGNORE_VZ |
-                mavros_msgs::PositionTarget::IGNORE_AFX |
-                mavros_msgs::PositionTarget::IGNORE_AFY |
-                mavros_msgs::PositionTarget::IGNORE_AFZ |
-                mavros_msgs::PositionTarget::IGNORE_YAW_RATE;
-            target.velocity.x = vx;
-            target.velocity.y = vy;
-            target.position.z = hold_z_;
-            target.yaw = hold_yaw_;
-
-            mav_.setRawTarget(target);
-            mav_.setSetpointMode(SetpointMode::RAW_CTRL);
+            if (!mav_.setGuidanceTarget(hold_z_, {vx, vy}, hold_yaw_)) {
+                if (mav_.isSlowingDown()) return BT::NodeStatus::RUNNING;
+                return finish(BT::NodeStatus::FAILURE, "FAIL: guidance target rejected");
+            }
             processed_sequence_ = sequence;
             last_update_ = received;
             return BT::NodeStatus::RUNNING;

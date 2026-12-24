@@ -2,6 +2,7 @@
 #define MAXT_NODES_TOUCH_DOWN_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
+#include <mavkit/time.hpp>
 
 namespace maxt {
 
@@ -35,11 +36,10 @@ private:
     double hold_y_{0.0};
     double home_z_{0.0};
 
-    ros::Time start_time_;
-    ros::Time land_confirm_time_;
+    mavkit::time::Time start_time_;
+    mavkit::time::Time land_confirm_time_;
     bool land_confirming_{false};
-    bool descent_audio_sent_{false};
-    ros::Time disarm_request_time_;
+    mavkit::time::Time disarm_request_time_;
 };
 
 }  // namespace maxt
