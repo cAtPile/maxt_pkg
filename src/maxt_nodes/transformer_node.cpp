@@ -1,6 +1,5 @@
 #include <maxt_pkg/maxt_nodes/transformer_node.hpp>
 #include <maxt_pkg/maxt_nodes/region_waypoints.hpp>
-#include <ros/ros.h>
 #include <string>
 
 namespace maxt {

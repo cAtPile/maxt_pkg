@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.13)
 project(mavkit LANGUAGES CXX)
 
 find_package(Eigen3 REQUIRED)
-find_package(catkin REQUIRED COMPONENTS actionlib roscpp mavros_msgs geometry_msgs nav_msgs sensor_msgs std_msgs tf2 tf2_ros)
+find_package(catkin REQUIRED COMPONENTS actionlib roscpp roslib mavros_msgs geometry_msgs nav_msgs sensor_msgs std_msgs tf2 tf2_ros)
 
 if(NOT TARGET t_logger)
   set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -18,6 +18,7 @@ add_library(mavkit
   src/maxt_mav_cb.cpp
   src/maxt_mav_con.cpp
   src/maxt_mav_request.cpp
+  src/package.cpp
   src/params.cpp
   src/pid.cpp
   src/reach_check.cpp

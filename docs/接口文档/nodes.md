@@ -87,7 +87,7 @@
 
 ### LoadWaypoints
 
-每次执行读取包内 `config/waypoint_list.yaml`，按文件书写顺序输出全部航点，不按名称或编号排序。每项为 `[longitude, latitude]`（经度、纬度，单位为度）。`GetRegionWaypoint` 读取时，`x` 对应经度，`y` 对应纬度，不能直接作为本地坐标使用。
+每次执行通过 `mavkit::getPackagePath("maxt_pkg")` 定位包目录，读取包内 `config/waypoint_list.yaml`，按文件书写顺序输出全部航点，不按名称或编号排序。每项为 `[longitude, latitude]`（经度、纬度，单位为度）。`GetRegionWaypoint` 读取时，`x` 对应经度，`y` 对应纬度，不能直接作为本地坐标使用。
 
 ```xml
 <LoadWaypoints waypoints="{waypoints}" />

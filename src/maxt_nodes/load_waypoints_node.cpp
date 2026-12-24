@@ -1,7 +1,6 @@
 #include <maxt_pkg/maxt_nodes/load_waypoints_node.hpp>
 #include <maxt_pkg/maxt_nodes/region_waypoints.hpp>
-#include <ros/package.h>
-#include <ros/ros.h>
+#include <mavkit/package.hpp>
 #include <yaml-cpp/yaml.h>
 
 namespace maxt {
@@ -10,7 +9,7 @@ BT::PortsList LoadWaypointsNode::providedPorts() {
 }
 
 BT::NodeStatus LoadWaypointsNode::tick() {
-    const auto path = ros::package::getPath("maxt_pkg") + "/config/waypoint_list.yaml";
+    const auto path = mavkit::getPackagePath("maxt_pkg") + "/config/waypoint_list.yaml";
     RegionWaypoints waypoints;
     try {
         const auto list = YAML::LoadFile(path);
