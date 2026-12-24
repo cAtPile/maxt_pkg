@@ -7,7 +7,7 @@ namespace maxt {
 ReportPathNode::ReportPathNode(const std::string& name, const BT::NodeConfiguration& config)
     : MaxtSyncActionNode(name, config),
       // 保留最新规划，允许转发器稍后订阅。
-      publisher_(nh_.advertise<geometry_msgs::PoseArray>("/mission_table/path", 1, true)) {}
+      publisher_(topics_.advertise<geometry_msgs::PoseArray>("/mission_table/path", 1, true)) {}
 
 BT::PortsList ReportPathNode::providedPorts() {
     return {BT::InputPort<RegionWaypoints>("waypoints"), BT::InputPort<int>("waypoint_count")};

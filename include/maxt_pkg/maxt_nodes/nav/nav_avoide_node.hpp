@@ -7,8 +7,7 @@
 #include <geometry_msgs/PoseStamped.h>
 #include <nav_msgs/Odometry.h>
 #include <maxt_pkg/PositionCommand.h>
-#include <ros/callback_queue.h>
-#include <ros/ros.h>
+#include <mavkit/topics.hpp>
 #include <sensor_msgs/PointCloud.h>
 #include <tf2_ros/transform_listener.h>
 
@@ -18,7 +17,7 @@ namespace maxt {
 class NavAvoideNode : public MaxtStatefulActionNode {
 public:
     NavAvoideNode(const std::string& name, const BT::NodeConfiguration& config,
-                  MavKit& mav, const ros::NodeHandle& nh);
+                  MavKit& mav, const mavkit::Topics& topics);
 
     static BT::PortsList providedPorts();
 
@@ -32,12 +31,12 @@ private:
     void odometry(const nav_msgs::Odometry::ConstPtr& msg);
 
     MavKit& mav_;
-    ros::CallbackQueue queue_;
-    ros::NodeHandle nh_;
+    mavkit::CallbackQueue queue_;
+    mavkit::Topics topics_;
     tf2_ros::Buffer tf_buffer_;
     tf2_ros::TransformListener tf_listener_;
-    ros::Publisher goals_, targets_, planner_cloud_, planner_odom_;
-    ros::Subscriber commands_, lidar_cloud_, mavros_odom_;
+    mavkit::Publisher goals_, targets_, planner_cloud_, planner_odom_;
+    mavkit::Subscription commands_, lidar_cloud_, mavros_odom_;
     geometry_msgs::PoseStamped goal_;
     mavkit::time::WallTime start_;
     double timeout_, tolerance_;

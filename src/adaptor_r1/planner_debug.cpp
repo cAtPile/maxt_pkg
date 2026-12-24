@@ -3,14 +3,14 @@
 
 namespace maxt::adaptor_r1 {
 
-ros::Publisher advertisePlannerDebug(ros::NodeHandle& nh) {
-    return nh.advertise<mavros_msgs::PositionTarget>("diff_planner/setpoint", 1);
+mavkit::Publisher advertisePlannerDebug(mavkit::Topics& topics) {
+    return topics.advertise<mavros_msgs::PositionTarget>("diff_planner/setpoint", 1);
 }
 
-void publishPlannerDebug(const ros::Publisher& publisher,
+void publishPlannerDebug(const mavkit::Publisher& publisher,
                          const maxt_pkg::PositionCommand& command,
                          const std::string& frame_id) {
-    if (!publisher.getNumSubscribers()) return;
+    if (!publisher.subscriberCount()) return;
     mavros_msgs::PositionTarget target;
     target.header = command.header;
     // 规划器标记为 world，实际使用输入里程计的坐标系。

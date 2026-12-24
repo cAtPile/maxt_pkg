@@ -4,13 +4,13 @@
 
 namespace maxt {
 QrCenterReciver::QrCenterReciver(const std::string& name, const BT::NodeConfiguration& config,
-                                 ros::NodeHandle nh, MavKit& mav, std::shared_ptr<QrScanRecords> records)
-    : MaxtStatefulActionNode(name, config), nh_(nh), mav_(mav), records_(records) {
-    scan_publisher_ = nh_.advertise<maxt_pkg::QrScanSnapshot>("/mission_table/qr_scan_records", 1, true);
+                                 const mavkit::Topics& topics, MavKit& mav, std::shared_ptr<QrScanRecords> records)
+    : MaxtStatefulActionNode(name, config), topics_(topics), mav_(mav), records_(records) {
+    scan_publisher_ = topics_.advertise<maxt_pkg::QrScanSnapshot>("/mission_table/qr_scan_records", 1, true);
 }
 
 BT::NodeStatus QrCenterReciver::onStart() {
-    subscriber_ = nh_.subscribe("/qr_center/content", 32, &QrCenterReciver::record, this);
+    subscriber_ = topics_.subscribe("/qr_center/content", 32, &QrCenterReciver::record, this);
     return BT::NodeStatus::RUNNING;
 }
 

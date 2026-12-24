@@ -24,9 +24,9 @@ inline geometry_msgs::PointStamped convertFromString(StringView value) {
 
 namespace maxt {
 SimSendMsgNode::SimSendMsgNode(const std::string& name, const BT::NodeConfiguration& config,
-                               ros::NodeHandle& nh)
+                               mavkit::Topics topics)
     : MaxtSyncActionNode(name, config),
-      publisher_(nh.advertise<maxt_pkg::QrServoResult>("/QRCode_pose/servo_result", 10)) {}
+      publisher_(topics.advertise<maxt_pkg::QrServoResult>("/QRCode_pose/servo_result", 10)) {}
 
 BT::PortsList SimSendMsgNode::providedPorts() {
     return {BT::InputPort<double>("longitude"), BT::InputPort<double>("latitude"),

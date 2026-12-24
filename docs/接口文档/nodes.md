@@ -6,6 +6,8 @@
 
 节点通过 `<mavkit/params.hpp>` 读取 ROS 参数。`mavkit::params` 统一管理参数路径、默认值和标量类型转换。`NavRaw` 构造时读取位置容差，启动时读取保持超时。`ConnectCheck`、`Guidance`、`Takeoff`、`TouchDown` 和 `ReHeading` 每次启动时读取配置。`TargetList` 和 `ParamDeliver` 每次执行时重新读取。
 
+`SimSendMsg`、`SendGeoPose`、`ReportPath`、`QrCenterReciver`、`QrDetectorCheck` 和 `NavAvoide` 通过 `<mavkit/topics.hpp>` 中的 `mavkit::Topics` 发布和订阅话题。节点指定话题名、消息类型、队列长度和锁存设置，通过 `Publisher` 和 `Subscription` 管理连接。`NavAvoide` 在运行时通过独立的 `CallbackQueue` 处理回调，停止时取消订阅并清空队列。
+
 ## 飞行控制
 
 | 节点 | 类型 | 功能 | 输入 | 输出 |

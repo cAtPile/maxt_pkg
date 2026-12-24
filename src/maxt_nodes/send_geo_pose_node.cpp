@@ -4,11 +4,11 @@
 
 namespace maxt {
 SendGeoPoseNode::SendGeoPoseNode(const std::string& name,
-                               const BT::NodeConfiguration& config, ros::NodeHandle& nh)
+                               const BT::NodeConfiguration& config, mavkit::Topics topics)
     : MaxtSyncActionNode(name, config) {
-    publisher_ = nh.advertise<maxt_pkg::QrServoResult>("/QRCode_pose/servo_result", 10);
-    pose_subscriber_ = nh.subscribe("/mavros/local_position/pose", 1, &SendGeoPoseNode::onPose, this);
-    subscriber_ = nh.subscribe("/mavros/global_position/global", 1,
+    publisher_ = topics.advertise<maxt_pkg::QrServoResult>("/QRCode_pose/servo_result", 10);
+    pose_subscriber_ = topics.subscribe("/mavros/local_position/pose", 1, &SendGeoPoseNode::onPose, this);
+    subscriber_ = topics.subscribe("/mavros/global_position/global", 1,
                                &SendGeoPoseNode::onFix, this);
 }
 

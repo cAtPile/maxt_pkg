@@ -7,14 +7,13 @@
 
 namespace maxt {
 NavAvoideNode::NavAvoideNode(const std::string& name, const BT::NodeConfiguration& config,
-                             MavKit& mav, const ros::NodeHandle& nh)
-    : MaxtStatefulActionNode(name, config), mav_(mav), nh_(nh, ros::this_node::getNamespace()),
+                             MavKit& mav, const mavkit::Topics& topics)
+    : MaxtStatefulActionNode(name, config), mav_(mav), topics_(topics, queue_),
       tf_listener_(tf_buffer_) {
-    nh_.setCallbackQueue(&queue_);
-    goals_ = nh_.advertise<geometry_msgs::PoseStamped>("/goal", 1);
-    targets_ = adaptor_r1::advertisePlannerDebug(nh_);
-    planner_cloud_ = nh_.advertise<sensor_msgs::PointCloud2>("/cloud", 1);
-    planner_odom_ = nh_.advertise<nav_msgs::Odometry>("/diff_planner/odom", 1);
+    goals_ = topics_.advertise<geometry_msgs::PoseStamped>("/goal", 1);
+    targets_ = adaptor_r1::advertisePlannerDebug(topics_);
+    planner_cloud_ = topics_.advertise<sensor_msgs::PointCloud2>("/cloud", 1);
+    planner_odom_ = topics_.advertise<nav_msgs::Odometry>("/diff_planner/odom", 1);
 }
 
 BT::PortsList NavAvoideNode::providedPorts() {
@@ -40,9 +39,9 @@ BT::NodeStatus NavAvoideNode::onStart() {
     target_rejected_ = sent_ = endpoint_commanded_ = false;
     odom_forwarded_ = cloud_forwarded_ = false;
     start_ = mavkit::time::wallNow();
-    commands_ = nh_.subscribe("/position_cmd", 1, &NavAvoideNode::command, this);
-    lidar_cloud_ = nh_.subscribe("/lidar/points", 1, &NavAvoideNode::cloud, this);
-    mavros_odom_ = nh_.subscribe("/mavros/local_position/odom", 1, &NavAvoideNode::odometry, this);
+    commands_ = topics_.subscribe("/position_cmd", 1, &NavAvoideNode::command, this);
+    lidar_cloud_ = topics_.subscribe("/lidar/points", 1, &NavAvoideNode::cloud, this);
+    mavros_odom_ = topics_.subscribe("/mavros/local_position/odom", 1, &NavAvoideNode::odometry, this);
     return BT::NodeStatus::RUNNING;
 }
 
@@ -54,7 +53,7 @@ BT::NodeStatus NavAvoideNode::onRunning() {
     }
     const auto pose = mav_.getPoseSample();
     if (!sent_ && odom_forwarded_ && cloud_forwarded_ && !pose.frame_id.empty() &&
-        goals_.getNumSubscribers() && commands_.getNumPublishers()) {
+        goals_.subscriberCount() && commands_.publisherCount()) {
         goal_.header.frame_id = pose.frame_id;
         goal_.header.stamp = mavkit::time::now();
         goal_.pose.orientation.w = 1;
@@ -64,7 +63,7 @@ BT::NodeStatus NavAvoideNode::onRunning() {
         logger_.info("Published /goal in {}: pos=({:.3f}, {:.3f}, {:.3f}), stamp={:.3f}",
                  goal_.header.frame_id, p.x, p.y, p.z, goal_.header.stamp.toSec());
     }
-    queue_.callAvailable(mavkit::time::WallDuration(0));
+    queue_.poll();
     if (target_rejected_) {
         logger_.error("Avoidance target rejected.");
         onHalted();
@@ -121,7 +120,7 @@ void NavAvoideNode::command(const maxt_pkg::PositionCommand::ConstPtr& msg) {
 }
 
 void NavAvoideNode::odometry(const nav_msgs::Odometry::ConstPtr& msg) {
-    if (planner_odom_.getNumSubscribers() == 0) return;
+    if (planner_odom_.subscriberCount() == 0) return;
 
     const auto& q = msg->pose.pose.orientation;
     const tf2::Quaternion body_to_local(q.x, q.y, q.z, q.w);
@@ -141,7 +140,7 @@ void NavAvoideNode::odometry(const nav_msgs::Odometry::ConstPtr& msg) {
 void NavAvoideNode::cloud(const sensor_msgs::PointCloud::ConstPtr& msg) {
     const auto frame = mav_.getFrameId();
     if (!odom_forwarded_ || frame.empty() || msg->points.empty() ||
-        planner_cloud_.getNumSubscribers() == 0) return;
+        planner_cloud_.subscriberCount() == 0) return;
 
     try {
         const auto stamped = tf_buffer_.lookupTransform(frame, msg->header.frame_id,
