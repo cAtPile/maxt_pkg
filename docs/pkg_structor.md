@@ -68,7 +68,6 @@ maxt_pkg/
 │       │   ├── hover_node.hpp
 │       │   ├── land_node.hpp
 │       │   ├── list_recorded_targets_node.hpp
-│       │   ├── play_audio_node.hpp
 │       │   ├── re_heading_node.hpp
 │       │   ├── recorded_targets_node.hpp
 │       │   ├── region_waypoints.hpp
@@ -80,7 +79,6 @@ maxt_pkg/
 │       │   ├── traverse_path_generator_node.hpp
 │       │   ├── ugv_cowork_node.hpp
 │       │   └── waitstep_node.hpp
-│       ├── audio_caller.hpp
 │       ├── calibrate_tools.hpp
 │       ├── maxt_core.hpp
 │       ├── maxt_nodes.hpp
@@ -144,7 +142,6 @@ maxt_pkg/
 │   │   ├── xvel_monitor.py
 │   │   └── xytraj_monitor.py
 │   ├── aruco_center.py
-│   ├── fake_audio.py
 │   ├── fake_reciver.py
 │   ├── guidance_test_server.py
 │   ├── moving_target.py
@@ -179,7 +176,6 @@ maxt_pkg/
 │   │   ├── guidance.cpp
 │   │   ├── hover.cpp
 │   │   ├── list_recorded_targets.cpp
-│   │   ├── play_audio.cpp
 │   │   ├── re_heading.cpp
 │   │   ├── recorded_targets.cpp
 │   │   ├── round.cpp
@@ -192,10 +188,7 @@ maxt_pkg/
 │   │   └── waitstep.cpp
 │   ├── sim/
 │   │   └── moving_target_plugin.cpp
-│   ├── audio_caller.cpp
 │   └── maxt_core.cpp
-├── srv/                                         # ROS 服务接口定义
-│   └── PlayAudio.srv                            # 音频播放服务的请求与响应格式
 ├── test/                                        # 任务行为树、轨迹算法和脚本测试
 │   ├── unit/                                    # 标定工具与轨迹曲线的单元测试
 │   │   ├── test_calibrate_tools.cpp

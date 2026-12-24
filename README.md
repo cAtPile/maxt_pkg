@@ -101,7 +101,7 @@ PX4 的具体版本未在本仓库锁定；本包不包含 PX4 源码或 SITL �
    - 无人机仿真：先在外部完成 PX4 SITL 配置和构建，确保 `rospack find px4`、`rospack find mavlink_sitl_gazebo` 可解析，然后运行仿真任务入口。
    - 实机任务：先启动 MAVROS 和定位系统，再启动任务入口。任务 XML 会实际请求解锁、OFFBOARD 和飞行，执行前需核对坐标、高度及运动范围。
 
-仿真任务使用 `sim_mission.launch`，由 PX4 SITL、Gazebo 和 UDP MAVROS 提供飞行环境。模拟音频通过 `run_fake_audio:=true` 启用。只启动仿真环境可用 `sim_env.launch`。
+仿真任务使用 `sim_mission.launch`，由 PX4 SITL、Gazebo 和 UDP MAVROS 提供飞行环境。只启动仿真环境可用 `sim_env.launch`。
 
 试飞任务使用 `fly_mission.launch`。`run_uav` 默认关闭，复用外部 MAVROS，启动 USB 相机、二维码检测和地面站。设置 `run_uav:=true` 会全量启动，包括串口 MAVROS、Mid360 定位和相机驱动。
 
@@ -136,33 +136,7 @@ rosrun maxt_pkg maxt_test_node \
 roslaunch maxt_pkg sim_mapbased_mission.launch
 ```
 
-当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`WaitArm`、`AutoArm`、`Takeoff`、`Map2Local`、`Geo2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`、`PlayAudio`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
-
-#### 语音播报
-
-MavKit 创建时提交 `cn-welcome.wav`；`ConnectCheck` 确认飞控连接并完成标定、即将返回 SUCCESS 时提交一次 `cn-ready.wav`。重新执行连接检查并成功时会再次提交，单纯断开重连不会自动播报。`stateCb` 只更新状态，不执行任何播放操作；解锁和上锁提示由起飞和降落行为树节点确认对应状态后触发。
-
-`WaitArm` 确认外部解锁时提交一次 `cn-armed.wav`。`Takeoff` 初始化爬升时提交 `cn-takeoff.wav`，进入爬升阶段后提交一次 `sample-6s.wav`。每次重新执行起飞节点会重置爬升播报触发。`TouchDown` 在已解锁、开始降落时提交 `cn-landing.wav`，进入下降阶段后提交一次 `cn-welcome-sua.wav`；在等待上锁阶段确认已上锁时提交 `cn-disarmed.wav`。每次重新执行降落节点会重置下降播报触发；节点启动时已经上锁则直接成功，不播报降落或上锁提示。未执行对应行为树节点时，外部解锁/上锁不会触发这两条提示。
-
-所有事件复用 `AudioCaller` 调用 `/audio/play`，类型为本包生成的 `maxt_pkg/PlayAudio`，与相同定义及 MD5 的 `uav_audio/PlayAudio` 兼容。服务检查和调用在单个后台线程中执行；主任务不等待结果，析构也不等待正在进行的服务调用。服务不存在、服务端 busy、客户端正在调用或已有待发请求时均可能丢弃播报，不重试。相邻事件的提示可能被丢弃，例如解锁提示尚在播放时起飞提示不会排队；该功能不保证每条音频实际播出。
-
-行为树可通过文件名触发自定义播报（不是文本转语音）：
-
-```xml
-<PlayAudio filename="cn-mission-start.wav" />
-```
-
-`PlayAudio` 每次执行只提交一次请求，立即返回 SUCCESS；音频服务缺失或拒绝不影响任务。缺少必填 `filename` 输入时返回 FAILURE。在循环或重新执行的树中，每次执行都会再次提交。
-
-
-无需音频设备的联调方式（编译并加载工作空间后）：
-
-```bash
-rosrun maxt_pkg fake_audio.py _duration:=3.0
-rosservice call /audio/play "filename: 'cn-ready.wav'"
-```
-
-模拟服务立即响应，每次默认模拟播放 3 秒；新的合法请求抢占当前播放并重新计时，不返回 busy，非法请求不会中断当前播放。不检查真实文件，也不发声。真实 `uav_audio` 服务仍采用忙时拒绝策略。`sim_env.launch` 默认关闭模拟音频，传入 `run_fake_audio:=true` 即可启用。仿真任务入口也支持该参数。真实播放需另行启动 `uav_audio` 节点，并在服务端包的 `audio/` 目录中放置对应 WAV。
+当前注册的行为树节点为：`ConnectCheck`、`CapturePose`、`WaitArm`、`AutoArm`、`Takeoff`、`Map2Local`、`Geo2Local`、`NavRaw`、`BasePointAzimuthFix`、`WaitStep`、`Hover`、`Round`、`TouchDown`、`Guidance`、`TraversePathGenerator`、`GetRegionWaypoint`、`FoundCheck`、`UgvCowork`。这些是 XML 节点，不是独立的 `rosrun` 可执行文件。`Land`、`XNavigation` 未注册。
 
 #### 视觉识别：aruco_center.py
 
@@ -260,7 +234,7 @@ rosrun maxt_pkg moving_target.py _x:=-4.0 _y:=4.0 _amplitude:=2.0 _period:=25.13
 | `mission_basement.launch` | 加载行为树与共享任务节点 |
 | `sim_mission.launch` / `fly_mission.launch` | 仿真 / 试飞任务入口，传入 `bt_xml_path` |
 | `aruco_center.launch` | ArUco 识别，`run_guidance:=true` 开启视觉引导 |
-| `sim_env.launch` | PX4 SITL、Gazebo 和可选模拟音频 |
+| `sim_env.launch` | PX4 SITL、Gazebo |
 | `competition_world.launch` | 比赛场景，可单独查看或由仿真加载 |
 | `mavros.launch` | 实机 MAVROS 连接 |
 
@@ -382,7 +356,6 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 | --- | --- | --- |
 | `ConnectCheck` | `map_x/map_y/fact_x/fact_y(0)` | 无 |
 | `CapturePose` | `height_offset(0)` | `x`、`y`、`z` |
-| `PlayAudio` | `filename` | 无 |
 | `WaitArm` | — | — |
 | `AutoArm` | — | — |
 | `Takeoff` | `target_alt(0.5)` | `home_raw_x`、`home_raw_y`、`home_raw_z`、`return_z`、`takeoff_yaw_raw`、`takeoff_target_z_raw` |

@@ -6,7 +6,7 @@
 
 ## 任务入口
 
-仿真巡检通过 `sim_mission.launch` 组合 `sim_env.launch` 和共享入口，可用 `run_fake_audio` 启动模拟音频。试飞巡检通过 `fly_mission.launch` 加载共享入口，`run_uav:=true` 强制启动全部硬件、检测、引导和地面站。避障仿真单独加载雷达环境和规划器，其 MAVROS 由雷达环境启动。
+仿真巡检通过 `sim_mission.launch` 组合 `sim_env.launch` 和共享入口。试飞巡检通过 `fly_mission.launch` 加载共享入口，`run_uav:=true` 强制启动全部硬件、检测、引导和地面站。避障仿真单独加载雷达环境和规划器，其 MAVROS 由雷达环境启动。
 
 下表 XML 路径相对于 `config/mission/`，launch 路径相对于 `launch/`。共享入口 `mission_basement.launch` 要求调用方提供 XML。
 
@@ -47,7 +47,6 @@
 | `MapAlignment` | 无引用 | — |
 | `Map2Local` | 入口可达 | `subtree/NavMapTree.xml`、`test/MapbasedMission.xml` |
 | `NavRaw` | 入口可达 | `sim/sim_GeobasedMission.xml`、`subtree/BoustrophedonTree.xml`、`subtree/NavGeoTree.xml`、`subtree/NavHeadingTree.xml`、`subtree/NavMapTree.xml`、`subtree/PatrolNavTree.xml`、`subtree/TargetServoTree.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |
-| `PlayAudio` | 无引用 | — |
 | `QrCenterReciver` | 入口可达 | `subtree/PatrolNavTree.xml` |
 | `QrDetectorCheck` | 入口可达 | `sim/sim_GeobasedMission.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |
 | `QrInfo` | 入口可达 | `sim/sim_GeobasedMission.xml`、`test/GeobasedMission.xml`、`test/MapbasedMission.xml` |

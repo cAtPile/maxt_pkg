@@ -5,14 +5,10 @@
  */
 #include <mavkit/maxt_mav.hpp>
 #include <cmath>
-#include <utility>
 
 namespace mavkit {
 
-MavKit::MavKit(ros::NodeHandle& nh, AudioCallbacks audio)
-    : nh_(nh), audio_(std::move(audio)) {
-    playAudio("cn-welcome.wav");
-}
+MavKit::MavKit(ros::NodeHandle& nh) : nh_(nh) {}
 
 bool MavKit::mavInit(ros::NodeHandle& nh) {
     nh_ = nh;

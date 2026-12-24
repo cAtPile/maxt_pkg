@@ -20,7 +20,6 @@
 #include <mavkit/calibrate_tools.hpp>
 #include <mavkit/quintic_curve.hpp>
 #include <mavkit/pid_controller.hpp>
-#include <functional>
 #include <Eigen/Core>
 #include <mavkit/mav_types.hpp>
 #include <mutex>
@@ -63,12 +62,7 @@ class MavKit {
 public:
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW
 
-    struct AudioCallbacks {
-        std::function<void(const std::string&)> say;
-        std::function<void(const std::string&, bool)> play;
-    };
-
-    explicit MavKit(ros::NodeHandle& nh, AudioCallbacks audio = {});
+    explicit MavKit(ros::NodeHandle& nh);
     ~MavKit() = default;// 析构函数
 
     /**
@@ -77,12 +71,6 @@ public:
      * @return true 初始化成功
      */
     bool mavInit(ros::NodeHandle& nh);
-
-    // 尽力提交播报，不等待音频服务或播放结果。
-    void sayAudio(const std::string& text) { if (audio_.say) audio_.say(text); }
-    void playAudio(const std::string& filename, bool priority = false) {
-        if (audio_.play) audio_.play(filename, priority);
-    }
 
     /**
      * @brief 标定：根据参照点计算 SLAM 坐标系偏航偏移
@@ -275,7 +263,6 @@ private:
     void captureCurveState(const ros::Time& now);
 
     ros::NodeHandle nh_;
-    AudioCallbacks audio_;
     
     // 线程安全保障
     mutable std::mutex data_mtx_;

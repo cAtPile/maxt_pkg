@@ -30,5 +30,3 @@ mavkit::Pose readPose(const mavkit::MavKit& mav) {
 ```
 
 单独使用位置和速度类型时，只需包含 `<mavkit/mav_types.hpp>` 并提供 Eigen3。
-
-构造函数接受可选的 `MavKit::AudioCallbacks`。未提供回调时跳过音频播放。主包的 MaxtCore 注入播放和语音回调，负责连接应用的音频服务。

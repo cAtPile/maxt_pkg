@@ -19,10 +19,7 @@ BT::NodeStatus WaitArmNode::onRunning() {
         }
         return BT::NodeStatus::RUNNING;
     }
-    if (!observed_arm_) {
-        observed_arm_ = true;
-        mav_.playAudio("cn-armed.wav");
-    }
+    observed_arm_ = true;
     if (mav_.getMode() == "OFFBOARD") return BT::NodeStatus::SUCCESS;
     mav_.updateHomePose();
     mav_.requestMode("OFFBOARD");

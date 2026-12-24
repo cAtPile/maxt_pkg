@@ -92,7 +92,6 @@ BT::NodeStatus TakeoffNode::onRunning() {
             return BT::NodeStatus::FAILURE;
         }
         mav_.setDefaultYaw(hold_yaw_);
-        mav_.playAudio("cn-takeoff.wav");
         // 输出可选，兼容未配置黑板映射的已有任务树。仅在爬升前记录一次。
         const auto write_output = [this](const std::string& port, double value) {
             if (config().output_ports.count(port)) {
@@ -124,7 +123,6 @@ BT::NodeStatus TakeoffNode::onRunning() {
 
         logger_.info("Ascending from z={:.2f} to z={:.2f} at {:.2f} m/s, yaw={:.2f}",
                  current.pose.position.z(), aim_altitude_raw_, ascent_speed_, hold_yaw_);
-        mav_.playAudio("sample-6s.wav");
         phase_ = Phase::ASCEND;
         return BT::NodeStatus::RUNNING;
     }

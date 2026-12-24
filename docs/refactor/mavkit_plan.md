@@ -242,7 +242,6 @@ private:
 | 数据有效性 | hasFreshNavigationData() |
 | 全球定位 | hasGlobalPose() |
 | 坐标校准 | mavCalibrate() |
-| 语音功能 | sayAudio()、playAudio() |
 
 例如：
 

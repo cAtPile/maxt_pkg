@@ -27,10 +27,8 @@ BT::NodeStatus TouchDownNode::onStart() {
     }
 
     phase_ = Phase::INIT;
-    mav_.playAudio("cn-landing.wav");
     start_time_ = ros::Time::now();
     land_confirming_ = false;
-    descent_audio_sent_ = false;
     // 接地高度使用起飞前记录的原始 Z，与下降过程的坐标系一致。
     home_z_ = mav_.GetRawHomePose().position.z();
 
@@ -76,8 +74,6 @@ BT::NodeStatus TouchDownNode::onRunning() {
             mav_.setSetpointMode(SetpointMode::HEARTBEAT);
             return BT::NodeStatus::FAILURE;
         }
-
-        mav_.playAudio("music-sua.wav");
 
         logger_.info("Descending from ({:.2f}, {:.2f}) at {:.2f} m/s",
                  hold_x_, hold_y_, descent_speed_);
@@ -125,7 +121,6 @@ BT::NodeStatus TouchDownNode::onRunning() {
     case Phase::DISARM: {
         if (!mav_.isArmed()) {
             logger_.info("Disarmed, touchdown complete.");
-            mav_.playAudio("cn-disarmed.wav");
             phase_ = Phase::DONE;
             return BT::NodeStatus::SUCCESS;
         }

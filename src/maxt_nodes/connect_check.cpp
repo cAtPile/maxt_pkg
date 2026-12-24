@@ -41,8 +41,6 @@ BT::NodeStatus ConnectCheckNode::onRunning() {
         // 将任务 +X 固定到连接时的机头水平朝向，只标定一次。
         mav_.mavCalibrate(1.0, 0.0, std::cos(yaw), std::sin(yaw));
         logger_.info("Drone connected, heading calibrated");
-        // 本次连接检查成功时提交一次提示，不等待播放结果。
-        mav_.playAudio("cn-ready.wav");
         return BT::NodeStatus::SUCCESS;
     }
 

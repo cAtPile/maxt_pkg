@@ -4,7 +4,6 @@
 #include <maxt_pkg/maxt_nodes/qr/target_list.hpp>
 #include <maxt_pkg/maxt_nodes/qr/qr_detector_check.hpp>
 #include <maxt_pkg/maxt_core.hpp>
-#include <maxt_pkg/maxt_nodes/play_audio_node.hpp>
 #include <maxt_pkg/maxt_nodes/traverse_path_generator_node.hpp>
 #include <maxt_pkg/maxt_nodes/report_path_node.hpp>
 #include <maxt_pkg/maxt_nodes/get_region_waypoint_node.hpp>
@@ -64,11 +63,6 @@ void MaxtCore::registerNodes() {
             return std::make_unique<SendGeoPoseNode>(name, config, nh_);
         });
         
-    factory_.registerBuilder<PlayAudioNode>("PlayAudio",
-        [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<PlayAudioNode>(name, config, *mav_, nh_);
-        });
-
     factory_.registerBuilder<TargetList>("TargetList",
         [scan_records](const std::string& name, const BT::NodeConfiguration& config) {
             return std::make_unique<TargetList>(name, config, scan_records);
