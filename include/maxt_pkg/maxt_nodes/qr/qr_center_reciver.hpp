@@ -4,7 +4,6 @@
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
 #include <maxt_pkg/maxt_nodes/qr/qr_scan_records.hpp>
 #include <mavkit/topics.hpp>
-#include <std_msgs/String.h>
 
 namespace maxt {
 class QrCenterReciver : public MaxtStatefulActionNode {
@@ -17,7 +16,7 @@ private:
     BT::NodeStatus onStart() override;
     BT::NodeStatus onRunning() override { return BT::NodeStatus::RUNNING; }
     void onHalted() override;
-    void record(const std_msgs::String::ConstPtr& message);
+    void record(const std::string& id);
 
     mavkit::Topics topics_;
     MavKit& mav_;

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.13)
 project(mavkit LANGUAGES CXX)
 
 find_package(Eigen3 REQUIRED)
-find_package(catkin REQUIRED COMPONENTS actionlib roscpp mavros_msgs geometry_msgs sensor_msgs std_msgs tf2 tf2_ros)
+find_package(catkin REQUIRED COMPONENTS actionlib roscpp mavros_msgs geometry_msgs nav_msgs sensor_msgs std_msgs tf2 tf2_ros)
 
 if(NOT TARGET t_logger)
   set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -37,6 +37,12 @@ target_link_libraries(mavkit PUBLIC
   t_logger Eigen3::Eigen ${catkin_LIBRARIES}
 )
 add_dependencies(mavkit ${catkin_EXPORTED_TARGETS})
+
+# 任务接口使用宿主包生成的 Action 消息。
+if(TARGET maxt_pkg_generate_messages_cpp)
+  target_sources(mavkit PRIVATE src/guidance_client.cpp src/mission_topics.cpp src/planner_topics.cpp)
+  add_dependencies(mavkit maxt_pkg_generate_messages_cpp)
+endif()
 
 install(TARGETS mavkit LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
 install(DIRECTORY include/mavkit DESTINATION include)

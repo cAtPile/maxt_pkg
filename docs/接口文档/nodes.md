@@ -6,11 +6,13 @@
 
 节点通过 `<mavkit/params.hpp>` 读取 ROS 参数。`mavkit::params` 统一管理参数路径、默认值和标量类型转换。`NavRaw` 构造时读取位置容差，启动时读取保持超时。`ConnectCheck`、`Guidance`、`Takeoff`、`TouchDown` 和 `ReHeading` 每次启动时读取配置。`TargetList` 和 `ParamDeliver` 每次执行时重新读取。
 
-`SimSendMsg`、`SendGeoPose`、`ReportPath`、`QrCenterReciver`、`QrDetectorCheck` 和 `NavAvoide` 通过 `<mavkit/topics.hpp>` 中的 `mavkit::Topics` 发布和订阅话题。节点指定话题名、消息类型、队列长度和锁存设置，通过 `Publisher` 和 `Subscription` 管理连接。`NavAvoide` 在运行时通过独立的 `CallbackQueue` 处理回调，停止时取消订阅并清空队列。
+`SimSendMsg`、`SendGeoPose`、`ReportPath`、`QrCenterReciver` 和 `QrDetectorCheck` 通过 `<mavkit/mission_topics.hpp>` 收发任务数据。mavkit 负责话题名、队列长度、锁存设置和 ROS 消息转换。`GeoPublisher` 分别缓存 GPS 和局部位置，节点发送时要求两者均有效且在最近 2 秒内收到。
+
+`NavAvoide` 通过 `<mavkit/planner_topics.hpp>` 中的 `PlannerTopics` 发布目标、接收 `PlannerCommand` 并转发里程计和点云。每次启动后，须已转发里程计与点云，且目标订阅端和指令发布端均已连接，才可发送目标。节点在 tick 内轮询独立队列，停止时取消订阅并清空队列。
 
 `ReHeading` 和 `NavAvoide` 使用 `<mavkit/transforms.hpp>` 中的 `mavkit::transforms`。`yawOf` 提取航向角（弧度），`fromYaw` 构造四元数。`rotateVector` 将机体线速度旋转到局部坐标系，四元数无效时跳过该帧。`FrameTransformer::transformCloud` 按点云时间戳查询目标坐标系变换，`NavAvoide` 等待最多 30 毫秒，失败时限频告警并跳过该帧。
 
-`Guidance` 通过 `<mavkit/action_client.hpp>` 中的 `mavkit::ActionClient<maxt_pkg::GuidanceAction>` 非阻塞检查连接、发送和取消目标、接收反馈、查询状态及结果。反馈沿用已有回调线程，节点在 tick 中推进状态。
+`Guidance` 通过 `<mavkit/guidance_client.hpp>` 中的 `mavkit::GuidanceClient` 非阻塞检查连接、发送和取消目标、接收反馈、查询状态及结果。节点使用纯 C++ 类型 `mavkit::GuidanceGoal` 和 `mavkit::GuidanceFeedback`，客户端内部复用 `ActionClient` 并转换 ROS 消息。反馈沿用已有回调线程，节点在 tick 中推进状态。
 
 ## 飞行控制
 

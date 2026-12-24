@@ -4,12 +4,7 @@
 #include <maxt_pkg/maxt_nodes/action_node.hpp>
 #include <mavkit/time.hpp>
 #include <maxt_pkg/mavkit/maxt_mav.hpp>
-#include <geometry_msgs/PoseStamped.h>
-#include <nav_msgs/Odometry.h>
-#include <maxt_pkg/PositionCommand.h>
-#include <mavkit/topics.hpp>
-#include <sensor_msgs/PointCloud.h>
-#include <mavkit/transforms.hpp>
+#include <mavkit/planner_topics.hpp>
 
 namespace maxt {
 
@@ -26,22 +21,18 @@ public:
     void onHalted() override;
 
 private:
-    void command(const maxt_pkg::PositionCommand::ConstPtr& msg);
-    void cloud(const sensor_msgs::PointCloud::ConstPtr& msg);
-    void odometry(const nav_msgs::Odometry::ConstPtr& msg);
+    void command(const mavkit::PlannerCommand& msg);
 
     MavKit& mav_;
-    mavkit::CallbackQueue queue_;
-    mavkit::Topics topics_;
-    mavkit::transforms::FrameTransformer transformer_;
-    mavkit::Publisher goals_, targets_, planner_cloud_, planner_odom_;
-    mavkit::Subscription commands_, lidar_cloud_, mavros_odom_;
-    geometry_msgs::PoseStamped goal_;
+    mavkit::PlannerTopics planner_;
+    mavkit::Publisher targets_;
+    Eigen::Vector3d goal_{Eigen::Vector3d::Zero()};
+    std::string goal_frame_;
+    mavkit::time::Time goal_stamp_;
     mavkit::time::WallTime start_;
     double timeout_, tolerance_;
     bool target_rejected_{false};
     bool sent_{false}, endpoint_commanded_{false};
-    bool odom_forwarded_{false}, cloud_forwarded_{false};
 };
 
 } // namespace maxt

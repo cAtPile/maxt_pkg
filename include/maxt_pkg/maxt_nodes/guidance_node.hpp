@@ -4,8 +4,7 @@
 #include <maxt_pkg/maxt_nodes.hpp>
 #include <mavkit/time.hpp>
 #include <mavkit/pid_controller.hpp>
-#include <maxt_pkg/GuidanceAction.h>
-#include <mavkit/action_client.hpp>
+#include <mavkit/guidance_client.hpp>
 #include <memory>
 #include <mutex>
 
@@ -22,7 +21,7 @@ public:
     void onHalted() override;
 
 private:
-    using Client = mavkit::ActionClient<maxt_pkg::GuidanceAction>;
+    using Client = mavkit::GuidanceClient;
 
     // 运行阶段由 onRunning 推进，action 回调仅更新反馈快照。
     enum class GuidanceState {
@@ -36,7 +35,7 @@ private:
     
     struct FeedbackState {
         std::mutex mutex;
-        maxt_pkg::GuidanceFeedback feedback;
+        mavkit::GuidanceFeedback feedback;
         mavkit::time::Time received;
         unsigned long sequence{0};
     };
@@ -46,7 +45,7 @@ private:
     BT::NodeStatus finish(BT::NodeStatus status, const std::string& message);
     std::unique_ptr<Client> client_;
     std::shared_ptr<FeedbackState> feedback_;
-    maxt_pkg::GuidanceGoal goal_;
+    mavkit::GuidanceGoal goal_;
     PIDController pid_u_, pid_v_;
     mavkit::time::Time start_time_, last_update_;
     mavkit::time::Time tracking_start_;

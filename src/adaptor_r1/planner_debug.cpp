@@ -8,17 +8,24 @@ mavkit::Publisher advertisePlannerDebug(mavkit::Topics& topics) {
 }
 
 void publishPlannerDebug(const mavkit::Publisher& publisher,
-                         const maxt_pkg::PositionCommand& command,
+                         const mavkit::PlannerCommand& command,
                          const std::string& frame_id) {
     if (!publisher.subscriberCount()) return;
     mavros_msgs::PositionTarget target;
-    target.header = command.header;
+    target.header.seq = command.sequence;
+    target.header.stamp = command.stamp;
     // 规划器标记为 world，实际使用输入里程计的坐标系。
     target.header.frame_id = frame_id;
     target.coordinate_frame = target.FRAME_LOCAL_NED;
-    target.position = command.position;
-    target.velocity = command.velocity;
-    target.acceleration_or_force = command.acceleration;
+    target.position.x = command.sample.position.x();
+    target.position.y = command.sample.position.y();
+    target.position.z = command.sample.position.z();
+    target.velocity.x = command.sample.velocity.x();
+    target.velocity.y = command.sample.velocity.y();
+    target.velocity.z = command.sample.velocity.z();
+    target.acceleration_or_force.x = command.sample.acceleration.x();
+    target.acceleration_or_force.y = command.sample.acceleration.y();
+    target.acceleration_or_force.z = command.sample.acceleration.z();
     target.yaw = command.yaw;
     target.yaw_rate = command.yaw_dot;
     publisher.publish(target);

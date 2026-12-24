@@ -62,7 +62,7 @@ BT::NodeStatus GuidanceNode::onStart() {
     guidance_state_ = GuidanceState::WAIT_SERVER;
 
     feedback_ = std::make_shared<FeedbackState>();
-    client_.reset(new Client(action_name_, false));
+    client_.reset(new Client(action_name_));
     mav_.setSetpointMode(SetpointMode::HEARTBEAT);
     setOutput("message", std::string("RUNNING"));
     if (client_->isServerConnected()) {
@@ -76,10 +76,10 @@ void GuidanceNode::sendGoal() {
 
     auto snapshot = feedback_;
     client_->sendGoal(goal_,
-        [snapshot](const maxt_pkg::GuidanceFeedbackConstPtr& feedback) {
+        [snapshot](const mavkit::GuidanceFeedback& feedback) {
 
             std::lock_guard<std::mutex> lock(snapshot->mutex);
-            snapshot->feedback = *feedback;
+            snapshot->feedback = feedback;
 
             snapshot->received = mavkit::time::now();
             ++snapshot->sequence;
@@ -94,7 +94,7 @@ BT::NodeStatus GuidanceNode::onRunning() {
     if ((now - start_time_).toSec() >= timeout_) {
         return finish(BT::NodeStatus::FAILURE, "TIMEOUT");
     }
-    maxt_pkg::GuidanceFeedback feedback;
+    mavkit::GuidanceFeedback feedback;
     mavkit::time::Time received;
 
     unsigned long sequence;
@@ -106,11 +106,11 @@ BT::NodeStatus GuidanceNode::onRunning() {
     }
     const auto action_state = client_->getState();
 
-    if (goal_sent_ && action_state.isDone() &&
-        !action_state.succeeded()) {
-        auto result = client_->getResult();
+    if (goal_sent_ && action_state.done &&
+        !action_state.succeeded) {
+        auto result = client_->resultMessage();
         return finish(BT::NodeStatus::FAILURE,
-                      result ? result->message : action_state.toString());
+                      result ? *result : action_state.description);
     }
 
     if (mav_.isSlowingDown()) {
@@ -135,7 +135,7 @@ BT::NodeStatus GuidanceNode::onRunning() {
         case GuidanceState::WAIT_FEEDBACK:
 
             if (!visible) {
-                if (action_state.isDone()) {
+                if (action_state.done) {
                     return finish(BT::NodeStatus::FAILURE,
                                   "FAIL: no visible fresh feedback");
                 }
@@ -161,7 +161,7 @@ BT::NodeStatus GuidanceNode::onRunning() {
                 pid_v_.reset();
                 last_update_ = now;
                 guidance_state_ = GuidanceState::WAIT_FEEDBACK;
-                if (action_state.isDone()) {
+                if (action_state.done) {
                     return finish(BT::NodeStatus::FAILURE,
                                   "FAIL: no visible fresh feedback");
                 }
@@ -175,10 +175,10 @@ BT::NodeStatus GuidanceNode::onRunning() {
             }
 
             // 
-            if (action_state.isDone()) {
-                auto result = client_->getResult();
+            if (action_state.done) {
+                auto result = client_->resultMessage();
                 return finish(BT::NodeStatus::FAILURE,
-                              result ? "FAIL: not aligned; " + result->message
+                              result ? "FAIL: not aligned; " + *result
                                      : "FAIL: not aligned");
             }
 

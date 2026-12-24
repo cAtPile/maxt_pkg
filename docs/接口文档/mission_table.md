@@ -62,7 +62,7 @@ rosrun maxt_pkg route_http_bridge.py _endpoint_url:=http://192.168.1.10:8000/api
 
 ### 仿真经纬度发送
 
-`SimSendMsg` 每次执行向 `/QRCode_pose/servo_result` 发布一条 `maxt_pkg/QrServoResult`，可在飞机静止且没有 MAVROS 定位回调时使用。四个输入均为必填。经纬度以度为单位，GPS 海拔为 NaN。局部位置支持 `坐标系;x;y;z` 字面量（单位为米）或黑板中的 `geometry_msgs::PointStamped`。时间戳为零时使用发送时间。
+`SimSendMsg` 每次执行向 `/QRCode_pose/servo_result` 发布一条 `maxt_pkg/QrServoResult`，可在飞机静止且没有 MAVROS 定位回调时使用。四个输入均为必填。经纬度以度为单位，GPS 海拔为 NaN。局部位置支持 `坐标系;x;y;z` 字面量（单位为米）或黑板中的 `mavkit::mission::LocalPosition`（字段为 `frame_id`、`x`、`y`、`z`、`stamp_ns`、`sequence`）。时间戳为零时使用发送时间。
 
 ```xml
 <SimSendMsg qr_id="QR01" longitude="120.1" latitude="30.2" local_position="map;1;2;3"/>

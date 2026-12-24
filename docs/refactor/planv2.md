@@ -3,6 +3,5 @@
 
 | 耦合类型 | 涉及节点 | 耦合程度 |
 |---|---|---|
-| ROS 消息类型 | SimSendMsg、SendGeoPose、ReportPath、QrCenterReciver、QrDetectorCheck、NavAvoide | 中 |
 | ROS 包路径查询 | LoadWaypoints | 低 |
 | 残留 ros/ros.h 引用 | Transformer、GetRegionWaypoint、LoadWaypoints | 低 |
