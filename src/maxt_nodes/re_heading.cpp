@@ -16,8 +16,8 @@ double yawOf(const Pose& pose) {
 }
 
 ReHeadingNode::ReHeadingNode(const std::string& name, const BT::NodeConfiguration& config,
-                           MavKit& mav, const ros::NodeHandle& nh)
-    : MavActionNode(name, config, mav), nh_(nh) {}
+                           MavKit& mav, const mavkit::params::Mission& params)
+    : MavActionNode(name, config, mav), params_(params) {}
 
 BT::PortsList ReHeadingNode::providedPorts() {
     return {BT::InputPort<double>("azimuth_angle", "absolute compass heading (degrees clockwise from north)"),
@@ -25,21 +25,19 @@ BT::PortsList ReHeadingNode::providedPorts() {
 }
 
 BT::NodeStatus ReHeadingNode::onStart() {
-    double angle, rate, acceleration, tolerance_deg, kp, ki, kd;
+    double angle;
     if (!getInput("azimuth_angle", angle)) {
         logger_.error("Missing or invalid azimuth_angle input (degrees).");
         return BT::NodeStatus::FAILURE;
     }
-    nh_.param<double>("nav/hold_timeout", hold_timeout_, 3.0);
-    nh_.param<double>("re_heading/yaw_rate_max", rate, 0.5);
-    nh_.param<double>("re_heading/yaw_acc_max", acceleration, 0.5);
-    nh_.param<double>("re_heading/tolerance_deg", tolerance_deg, 2.0);
     getInput("timeout", timeout_);
-    if (!nh_.getParam("nav/pid_kp", kp) || !nh_.getParam("nav/pid_ki", ki) ||
-        !nh_.getParam("nav/pid_kd", kd)) {
+    const auto heading = params_.heading();
+    if (!heading) {
         logger_.error("Missing nav PID configuration; load config/nav.yaml.");
         return BT::NodeStatus::FAILURE;
     }
+    const auto& [hold_timeout, rate, acceleration, tolerance_deg, kp, ki, kd] = *heading;
+    hold_timeout_ = hold_timeout;
     if (!std::isfinite(angle) || !std::isfinite(rate) || rate <= 0.0 ||
         !std::isfinite(acceleration) || acceleration <= 0.0 ||
         !std::isfinite(tolerance_deg) || tolerance_deg <= 0.0 ||

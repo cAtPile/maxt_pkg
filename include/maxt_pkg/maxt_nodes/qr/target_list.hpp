@@ -1,7 +1,6 @@
 #pragma once
 
 #include <maxt_pkg/maxt_nodes/action_node.hpp>
-#include <ros/node_handle.h>
 #include <maxt_pkg/maxt_nodes/qr/qr_scan_records.hpp>
 #include <memory>
 

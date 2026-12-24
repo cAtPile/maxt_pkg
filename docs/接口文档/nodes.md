@@ -4,6 +4,8 @@
 
 节点通过 `<mavkit/time.hpp>` 获取时间。`mavkit::time::now()` 返回 ROS 时间，启用仿真时间时跟随 `/clock`。`wallNow()` 返回系统时间，`steadyNow()` 返回单调时间。后两者均不随仿真暂停。
 
+节点通过 `<mavkit/params.hpp>` 读取 ROS 参数。`mavkit::params` 统一管理参数路径、默认值和标量类型转换。`NavRaw` 构造时读取位置容差，启动时读取保持超时。`ConnectCheck`、`Guidance`、`Takeoff`、`TouchDown` 和 `ReHeading` 每次启动时读取配置。`TargetList` 和 `ParamDeliver` 每次执行时重新读取。
+
 ## 飞行控制
 
 | 节点 | 类型 | 功能 | 输入 | 输出 |

@@ -19,15 +19,15 @@ BT::PortsList NavRawNode::providedPorts() {
 
 NavRawNode::NavRawNode(const std::string& name,
                                const BT::NodeConfiguration& config,
-                               MavKit& mav, const ros::NodeHandle& nh)
-    : MavActionNode(name, config, mav), nav_nh_(nh, "nav")
+                               MavKit& mav, const mavkit::params::Mission& params)
+    : MavActionNode(name, config, mav), params_(params)
 {
-    nh.param<double>("reach_check/position_pose_tolerance", tolerance_, 0.1);
+    tolerance_ = params_.positionTolerance();
 }
 
 BT::NodeStatus NavRawNode::onStart() {
     waiting_for_stop_ = false;
-    nav_nh_.param<double>("hold_timeout", hold_timeout_, 3.0);
+    hold_timeout_ = params_.holdTimeout();
 
     //获取bt参数
     if (!getInput<double>("x", tx_) ||

@@ -1,3 +1,4 @@
+#include <mavkit/params.hpp>
 #include <maxt_pkg/maxt_nodes/guidance_node.hpp>
 #include <cmath>
 
@@ -24,10 +25,10 @@ BT::PortsList GuidanceNode::providedPorts() {
 
 BT::NodeStatus GuidanceNode::onStart() {
 
-    ros::NodeHandle params("~guidance");
-    params.param("tolerance", tolerance_, 5.0);
-    params.param("downward_camera", downward_camera_, false);
-    params.param("kp", kp_, 0.01);
+    const auto params = mavkit::params::guidance();
+    tolerance_ = params.tolerance;
+    downward_camera_ = params.downward_camera;
+    kp_ = params.kp;
 
     if (!getInput("target_id", goal_.target_id) || goal_.target_id.empty()) {
         return finish(BT::NodeStatus::FAILURE, "FAIL: missing target_id");

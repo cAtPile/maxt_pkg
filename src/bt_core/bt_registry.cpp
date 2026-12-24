@@ -48,7 +48,7 @@ void MaxtCore::registerNodes() {
 
     factory_.registerBuilder<ParamDeliverNode>("ParamDeliver",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<ParamDeliverNode>(name, config, nh_);
+            return std::make_unique<ParamDeliverNode>(name, config, mavkit::params::Mission(nh_));
         });
 
     auto scan_records = std::make_shared<QrScanRecords>();
@@ -119,7 +119,7 @@ void MaxtCore::registerNodes() {
 
     factory_.registerBuilder<ReHeadingNode>("ReHeading",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<ReHeadingNode>(name, config, *mav_, nh_);
+            return std::make_unique<ReHeadingNode>(name, config, *mav_, mavkit::params::Mission(nh_));
         });
 
     factory_.registerBuilder<NavAvoideNode>("NavAvoide",
@@ -129,7 +129,7 @@ void MaxtCore::registerNodes() {
 
     factory_.registerBuilder<NavRawNode>("NavRaw",
         [this](const std::string& name, const BT::NodeConfiguration& config) {
-            return std::make_unique<NavRawNode>(name, config, *mav_, nh_);
+            return std::make_unique<NavRawNode>(name, config, *mav_, mavkit::params::Mission(nh_));
         });
 
     factory_.registerBuilder<HoverNode>("Hover",

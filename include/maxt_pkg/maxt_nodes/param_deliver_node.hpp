@@ -1,7 +1,7 @@
 #pragma once
 
 #include <maxt_pkg/maxt_nodes/action_node.hpp>
-#include <ros/node_handle.h>
+#include <mavkit/params.hpp>
 
 namespace maxt {
 
@@ -9,14 +9,14 @@ namespace maxt {
 class ParamDeliverNode : public MaxtSyncActionNode {
 public:
     ParamDeliverNode(const std::string& name, const BT::NodeConfiguration& config,
-                     const ros::NodeHandle& nh)
-        : MaxtSyncActionNode(name, config), nh_(nh) {}
+                     const mavkit::params::Mission& params)
+        : MaxtSyncActionNode(name, config), params_(params) {}
 
     static BT::PortsList providedPorts();
     BT::NodeStatus tick() override;
 
 private:
-    ros::NodeHandle nh_;
+    mavkit::params::Mission params_;
 };
 
 } // namespace maxt

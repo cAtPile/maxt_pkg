@@ -1,3 +1,4 @@
+#include <mavkit/params.hpp>
 #include <maxt_pkg/maxt_nodes/connect_check_node.hpp>
 #include <Eigen/Geometry>
 #include <cmath>
@@ -11,9 +12,7 @@ ConnectCheckNode::ConnectCheckNode(const std::string& name, const BT::NodeConfig
     : MavActionNode(name, config, mav) {}
 
 BT::NodeStatus ConnectCheckNode::onStart() {
-    // 每次启动从节点私有命名空间读取本模块的 ROS 参数。
-    ros::NodeHandle params("~connect_check");//parammanager
-    params.param("timeout", timeout_, 60.0);
+    timeout_ = mavkit::params::connectTimeout();
 
     start_time_ = mavkit::time::wallNow();
     logger_.info("Waiting for drone connection (timeout {:.1f} s)", timeout_);

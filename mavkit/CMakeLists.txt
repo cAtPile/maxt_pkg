@@ -18,6 +18,7 @@ add_library(mavkit
   src/maxt_mav_cb.cpp
   src/maxt_mav_con.cpp
   src/maxt_mav_request.cpp
+  src/params.cpp
   src/pid.cpp
   src/reach_check.cpp
   src/set.cpp

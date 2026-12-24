@@ -1,3 +1,4 @@
+#include <mavkit/params.hpp>
 #include <maxt_pkg/maxt_nodes/touch_down_node.hpp>
 #include <cmath>
 
@@ -13,13 +14,12 @@ TouchDownNode::TouchDownNode(const std::string& name,
 }
 
 BT::NodeStatus TouchDownNode::onStart() {
-    // 每次启动从节点私有命名空间读取本模块的 ROS 参数。
-    ros::NodeHandle params("~touch_down");
-    params.param("descent_speed", descent_speed_, -0.5);
-    params.param("timeout", timeout_, 60.0);
-    params.param("ground_timeout", ground_timeout_, 3.0);
-    params.param("height_tol", height_tol_, 0.3);
-    params.param("vel_tol", vel_tol_, 0.2);
+    const auto params = mavkit::params::touchDown();
+    descent_speed_ = params.descent_speed;
+    timeout_ = params.timeout;
+    ground_timeout_ = params.ground_timeout;
+    height_tol_ = params.height_tol;
+    vel_tol_ = params.vel_tol;
 
     if (!mav_.isArmed()) {
         logger_.info("Already disarmed");

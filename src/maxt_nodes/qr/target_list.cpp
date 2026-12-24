@@ -1,3 +1,4 @@
+#include <mavkit/params.hpp>
 #include <maxt_pkg/maxt_nodes/qr/target_list.hpp>
 #include <algorithm>
 #include <vector>
@@ -9,11 +10,9 @@ BT::PortsList TargetList::providedPorts() {
 }
 
 BT::NodeStatus TargetList::tick() {
-    ros::NodeHandle detector("/qr_center");
     std::string primary;
     std::vector<std::string> reports;
-    if (!detector.getParam("target_id", primary) || primary.empty() ||
-        !detector.getParam("report_id", reports)) {
+    if (!mavkit::params::qrTargets(primary, reports)) {
         logger_.error("invalid qr_center target_id or report_id");
         return BT::NodeStatus::FAILURE;
     }

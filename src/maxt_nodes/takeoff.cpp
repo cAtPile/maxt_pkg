@@ -1,3 +1,4 @@
+#include <mavkit/params.hpp>
 #include <maxt_pkg/maxt_nodes/takeoff_node.hpp>
 #include <cmath>
 
@@ -19,14 +20,12 @@ TakeoffNode::TakeoffNode(const std::string& name, const BT::NodeConfiguration& c
 }
 
 BT::NodeStatus TakeoffNode::onStart() {
-    // 每次启动从节点私有命名空间读取本模块的 ROS 参数。
-    ros::NodeHandle params("~takeoff");
-    params.param("ascent_speed", ascent_speed_, 0.5);
-    params.param("timeout", timeout_, 30.0);
-    params.param("settle_time", settle_time_, 0.4);
-    ros::NodeHandle reach("~reach_check");
-    reach.param("vertical_alt_tolerance", altitude_tolerance_, 0.1);
-    reach.param("vertical_vel_tolerance", vertical_velocity_tolerance_, 0.2);
+    const auto params = mavkit::params::takeoff();
+    ascent_speed_ = params.ascent_speed;
+    timeout_ = params.timeout;
+    settle_time_ = params.settle_time;
+    altitude_tolerance_ = params.altitude_tolerance;
+    vertical_velocity_tolerance_ = params.vertical_velocity_tolerance;
 
     if (!getInput<double>("target_alt", target_alt_)) {
         logger_.error("Invalid target_alt input.");

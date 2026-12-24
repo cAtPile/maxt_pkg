@@ -2,6 +2,7 @@
 #define MAXT_RE_HEADING_NODE_HPP
 
 #include <maxt_pkg/maxt_nodes.hpp>
+#include <mavkit/params.hpp>
 #include <mavkit/time.hpp>
 #include <mavkit/quintic_curve.hpp>
 
@@ -10,13 +11,13 @@ namespace maxt {
 class ReHeadingNode : public MavActionNode {
 public:
     ReHeadingNode(const std::string& name, const BT::NodeConfiguration& config,
-                  MavKit& mav, const ros::NodeHandle& nh);
+                  MavKit& mav, const mavkit::params::Mission& params);
     static BT::PortsList providedPorts();
     BT::NodeStatus onStart() override;
     BT::NodeStatus onRunning() override;
     void onHalted() override;
 private:
-    ros::NodeHandle nh_;
+    mavkit::params::Mission params_;
     Eigen::Vector3d position_{Eigen::Vector3d::Zero()};
     bool waiting_for_stop_{false};
     double target_yaw_{0.0}, duration_{0.0}, timeout_{60.0};
