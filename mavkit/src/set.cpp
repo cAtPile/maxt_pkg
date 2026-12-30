@@ -37,7 +37,13 @@ void MavKit::setRawTarget(const mavros_msgs::PositionTarget& target, bool apply_
 
 void MavKit::setQuinticCurveTarget(const Eigen::Vector3d& position, bool raw_local) {
     std::lock_guard<std::mutex> lock(data_mtx_);
-    const ros::Time now = ros::Time::now();
+    navigation_.interrupt();
+    setQuinticCurveTargetLocked(position, raw_local, ros::Time::now(),
+        nh_.param("nav/v_max", 2.5), nh_.param("nav/a_max", 1.2));
+}
+
+void MavKit::setQuinticCurveTargetLocked(const Eigen::Vector3d& position, bool raw_local,
+                                         ros::Time now, double v_max, double a_max) {
     captureCurveState(now);
     if (curve_raw_local_ != raw_local) {
         const double angle = raw_local ? calib_.offset() : -calib_.offset();
@@ -54,15 +60,7 @@ void MavKit::setQuinticCurveTarget(const Eigen::Vector3d& position, bool raw_loc
         }
     }
     curve_raw_local_ = raw_local;
-    setQuinticCurveTargetLocked(position, now);
-}
-
-void MavKit::setQuinticCurveTargetLocked(const Eigen::Vector3d& position, const ros::Time& now) {
     velocity_transition_ = false;
-
-    double v_max, a_max;
-    nh_.param<double>("nav/v_max", v_max, 2.5);
-    nh_.param<double>("nav/a_max", a_max, 1.2);
     const double distance = (position - curve_state_.position).norm();
     // 沿用 Nav 的时长估算；非零初始导数时并非严格限速求解器。
     const double t_vel = distance * 1.875 / (0.9 * v_max);
@@ -91,6 +89,7 @@ void MavKit::setSetpointMode(SetpointMode mode) {
     if (mode == SetpointMode::SLOW_DOWN) {
         // 一次停止只生成一条曲线，重复请求不重置计时。
         if (velocity_transition_) return;
+        navigation_.interrupt();
         startStopCurve(now);
         return;
     }
@@ -98,6 +97,7 @@ void MavKit::setSetpointMode(SetpointMode mode) {
         // 减速阶段不接受视觉速度接管；调用者在停止完成后重新请求。
         return;
     }
+    navigation_.interrupt();
     if (mode != SetpointMode::CURVE_CTRL) velocity_transition_ = false;
     if (mode == SetpointMode::PID_CTRL && setpoint_mode_ != SetpointMode::PID_CTRL) {
         resetPIDControllers();

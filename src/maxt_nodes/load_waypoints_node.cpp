@@ -9,7 +9,7 @@ BT::PortsList LoadWaypointsNode::providedPorts() {
 }
 
 BT::NodeStatus LoadWaypointsNode::tick() {
-    const auto path = mavkit::getPackagePath("maxt_pkg") + "/config/waypoint_list.yaml";
+    const auto path = mavkit::getPackagePath("maxt_pkg") + "/config/waypoint_list.yaml";//QUESTION 是否可以通过 mavkit 参数管理
     RegionWaypoints waypoints;
     try {
         const auto list = YAML::LoadFile(path);
@@ -36,6 +36,7 @@ BT::NodeStatus LoadWaypointsNode::tick() {
         logger_.error("LoadWaypoints failed to write waypoints: {}", result.error());
         return BT::NodeStatus::FAILURE;
     }
+    logger_.succeed("Loaded {} waypoints from {}", waypoints.size(), path);
     return BT::NodeStatus::SUCCESS;
 }
 

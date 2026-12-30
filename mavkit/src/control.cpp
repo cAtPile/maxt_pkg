@@ -6,6 +6,7 @@ bool MavKit::submitLocalTarget(const mavros_msgs::PositionTarget& target) {
     if (!local_targets::valid(target)) return false;
     std::lock_guard<std::mutex> lock(data_mtx_);
     if (blocksTakeoverLocked(SetpointMode::RAW_CTRL)) return false;
+    navigation_.interrupt();
     raw_target_ = target;
     velocity_transition_ = false;
     setpoint_mode_ = SetpointMode::RAW_CTRL;

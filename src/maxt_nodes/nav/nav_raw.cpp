@@ -2,7 +2,7 @@
 #include <cmath>
 
 namespace maxt {
-static constexpr double DT_MIN = 1e-6;
+
 
 BT::PortsList NavRawNode::providedPorts() {
     return {
@@ -13,7 +13,8 @@ BT::PortsList NavRawNode::providedPorts() {
         BT::InputPort<double>("x"),
         BT::InputPort<double>("y"),
         BT::InputPort<double>("z"),
-        BT::InputPort<double>("timeout", 60.0, "timeout (s)")
+        BT::InputPort<double>("timeout", 60.0, "timeout (s)"),
+        BT::InputPort<bool>("accept_hold_timeout", true, "Treat alignment timeout as success")
     };
 }
 
@@ -26,111 +27,49 @@ NavRawNode::NavRawNode(const std::string& name,
 }
 
 BT::NodeStatus NavRawNode::onStart() {
-    waiting_for_stop_ = false;
-    hold_timeout_ = params_.holdTimeout();
-
-    //获取bt参数
-    if (!getInput<double>("x", tx_) ||
-        !getInput<double>("y", ty_) ||
-        !getInput<double>("z", tz_)) {
-        logger_.error("Missing target coordinates!");
+    mavkit::NavigationGoal goal;
+    goal.tolerance = tolerance_;
+    goal.hold_timeout = params_.holdTimeout();
+    if (!getInput("x", goal.target.x()) || !getInput("y", goal.target.y()) ||
+        !getInput("z", goal.target.z()) || !getInput("timeout", goal.timeout) ||
+        !getInput("accept_hold_timeout", accept_hold_timeout_)) {
+        logger_.error("Invalid navigation inputs");
         return BT::NodeStatus::FAILURE;
     }
-    getInput<double>("timeout", timeout_);
-
-    //等待减速
-    waiting_for_stop_ = mav_.isSlowingDown();
-    if (waiting_for_stop_) {
-        logger_.info("Waiting for slowdown to complete before navigation.");
-        return BT::NodeStatus::RUNNING;
+    goal_id_ = mav_.startNavigation(goal);
+    if (!goal_id_) {
+        logger_.error("Invalid navigation goal or motion limits");
+        return BT::NodeStatus::FAILURE;
     }
-    return startNavigation();
-}
-
-BT::NodeStatus NavRawNode::startNavigation() {
-    // x/y/z 直接使用 MAVROS 原始 local 坐标，不叠加 Home 或标定旋转。
-    mav_.setQuinticCurveTarget(Eigen::Vector3d(tx_, ty_, tz_), true);
-    T_ = mav_.getCurveTime();
-    mav_.setSetpointMode(SetpointMode::CURVE_CTRL);
-
-    start_time_ = mavkit::time::now();
-    traj_start_ = start_time_;
-    last_time_ = start_time_;
-    holding_ = false;
-
-    logger_.info("START: target=({:.2f},{:.2f},{:.2f}) T={:.2f}", tx_, ty_, tz_, T_);
+    logger_.info("START: target=({:.2f},{:.2f},{:.2f})",
+                 goal.target.x(), goal.target.y(), goal.target.z());
     return BT::NodeStatus::RUNNING;
 }
 
 BT::NodeStatus NavRawNode::onRunning() {
-
-    //等待减速
-    if (waiting_for_stop_) {
-        if (mav_.isSlowingDown()) return BT::NodeStatus::RUNNING;
-        waiting_for_stop_ = false;
-        return startNavigation();
+    using Status = mavkit::NavigationStatus;
+    switch (mav_.navigationStatus(goal_id_)) {
+        case Status::WaitingForStop:
+        case Status::Tracking:
+        case Status::Aligning:
+            return BT::NodeStatus::RUNNING;
+        case Status::Reached:
+            logger_.info("Navigation reached target");
+            return BT::NodeStatus::SUCCESS;
+        case Status::HoldTimedOut:
+            logger_.warn("Alignment timed out, accepted={}", accept_hold_timeout_);
+            return accept_hold_timeout_ ? BT::NodeStatus::SUCCESS : BT::NodeStatus::FAILURE;
+        case Status::TimedOut:
+            logger_.error("Navigation timed out");
+            return BT::NodeStatus::FAILURE;
+        case Status::Canceled:
+            logger_.warn("Navigation canceled or superseded");
+            return BT::NodeStatus::FAILURE;
     }
-
-    mavkit::time::Time now = mavkit::time::now();
-    double dt = (now - last_time_).toSec();
-    if (dt <= DT_MIN) return BT::NodeStatus::RUNNING;
-    last_time_ = now;
-
-    //超时失败
-    double elapsed = (now - start_time_).toSec();
-    if (elapsed > timeout_) {
-        logger_.error("Timeout! elapsed={:.1f}", elapsed);
-        mav_.setSetpointMode(SetpointMode::HEARTBEAT);
-        return BT::NodeStatus::FAILURE;
-    }
-
-    //曲线控制
-    const double t = (now - traj_start_).toSec();
-    if (t < T_) {
-        return BT::NodeStatus::RUNNING;
-    }
-
-    //TODO：使用mavkit的到达检查
-    // 曲线结束后检查到达情况，按配置的末端对齐超时强制完成。
-    auto pose = mav_.GetRawPose();
-    double err_x = tx_ - pose.position.x();
-    double err_y = ty_ - pose.position.y();
-    double err_z = tz_ - pose.position.z();
-    double err = std::sqrt(err_x*err_x + err_y*err_y + err_z*err_z);
-
-    //末端对齐
-    if (!holding_) {
-        holding_ = true;
-        hold_start_ = now;
-        // 仅在进入末端阶段时设置，避免每个 tick 清除积分。
-        mav_.setPIDTarget(Eigen::Vector3d(tx_, ty_, tz_), true);
-        mav_.setSetpointMode(SetpointMode::PID_CTRL);
-    }
-
-    //正常成功
-    if (err < tolerance_) {
-        logger_.info("REACHED: pos=({:.3f}, {:.3f}, {:.3f}) pos_err={:.3f} elapsed={:.2f}s",
-                 pose.position.x(), pose.position.y(), pose.position.z(),
-                 err, elapsed);
-        mav_.setSetpointMode(SetpointMode::HEARTBEAT);
-        return BT::NodeStatus::SUCCESS;
-    }
-
-    //强制成功
-    double hold_elapsed = (now - hold_start_).toSec();
-    if (hold_elapsed > hold_timeout_) {
-        logger_.warn("Hold timeout ({:.1f}s), err={:.3f}. Forcing SUCCESS.",
-                 hold_elapsed, err);
-        mav_.setSetpointMode(SetpointMode::HEARTBEAT);
-        return BT::NodeStatus::SUCCESS;
-    }
-
-    return BT::NodeStatus::RUNNING;
+    return BT::NodeStatus::FAILURE;
 }
 
-
-
-void MavActionNode::recordBreakpointAndSlowDown() {
+void NavRawNode::onHalted() {
     const auto pose = mav_.getPoseSample();
     const auto& p = pose.pose.position;
     const bool valid = pose.valid &&
@@ -141,17 +80,13 @@ void MavActionNode::recordBreakpointAndSlowDown() {
         setOutput("breakpoint_y", p.y());
         setOutput("breakpoint_z", p.z());
         setOutput("breakpoint_valid", true);
-        logger_.warn("[{}] Halted: breakpoint=({:.3f}, {:.3f}, {:.3f}). Slowing down.",
+        logger_.warn("[{}] Halted: breakpoint=({:.3f}, {:.3f}, {:.3f}).",
                  name(), p.x(), p.y(), p.z());
     } else {
-        logger_.warn("[{}] Halted without valid pose; breakpoint unavailable. Slowing down.",
+        logger_.warn("[{}] Halted without valid pose; breakpoint unavailable.",
                  name());
     }
-    mav_.setSetpointMode(SetpointMode::SLOW_DOWN);
-}
-
-void NavRawNode::onHalted() {
-    recordBreakpointAndSlowDown();
+    mav_.cancelNavigation(goal_id_);
 }
 
 } // namespace maxt

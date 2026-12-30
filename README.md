@@ -354,7 +354,7 @@ Action 通过 actionlib 提供目标、结果和反馈，不是普通 ROS servic
 
 | 注册名 | 输入端口（括号内为默认值） | 输出端口 |
 | --- | --- | --- |
-| `ConnectCheck` | `map_x/map_y/fact_x/fact_y(0)` | 无 |
+| `ConnectCheck` | 无 | 无 |
 | `CapturePose` | `height_offset(0)` | `x`、`y`、`z` |
 | `WaitArm` | — | — |
 | `AutoArm` | — | — |

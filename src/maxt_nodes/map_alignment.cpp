@@ -23,8 +23,11 @@ BT::NodeStatus MapAlignmentNode::tick() {
         logger_.error("invalid reference inputs");
         return BT::NodeStatus::FAILURE;
     }
+    logger_.info("map_x={} map_y={} fact_x={} fact_y={}",
+                 map_x.value(), map_y.value(), fact_x.value(), fact_y.value());
     // 用地图与 SLAM 的对应参考向量更新航向偏移。
     mav_.mavCalibrate(map_x.value(), map_y.value(), fact_x.value(), fact_y.value());
+    logger_.succeed("Map alignment complete");
     return BT::NodeStatus::SUCCESS;
 }
 

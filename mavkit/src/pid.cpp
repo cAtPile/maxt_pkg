@@ -31,7 +31,12 @@ void MavKit::configurePIDControllers() {
 
 void MavKit::setPIDTarget(const Eigen::Vector3d& position, bool raw_local) {
     std::lock_guard<std::mutex> lock(data_mtx_);
+    navigation_.interrupt();
     configurePIDControllers();
+    preparePIDTargetLocked(position, raw_local);
+}
+
+void MavKit::preparePIDTargetLocked(const Eigen::Vector3d& position, bool raw_local) {
     pid_target_kind_ = PIDTargetKind::POSITION;
     pid_raw_local_ = raw_local;
     pid_raw_target_ = mavros_msgs::PositionTarget();
@@ -50,6 +55,7 @@ bool MavKit::setPIDYawTarget(const Eigen::Vector3d& position, double yaw) {
     target.type_mask |= mavros_msgs::PositionTarget::IGNORE_YAW;
     std::lock_guard<std::mutex> lock(data_mtx_);
     if (blocksTakeoverLocked(SetpointMode::PID_CTRL)) return false;
+    navigation_.interrupt();
     configurePIDControllers();
     pid_target_kind_ = PIDTargetKind::YAW;
     pid_raw_local_ = true;

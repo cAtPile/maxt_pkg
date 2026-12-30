@@ -22,6 +22,7 @@
 #include <mavkit/pid_controller.hpp>
 #include <Eigen/Core>
 #include <mavkit/mav_types.hpp>
+#include <mavkit/navigation_executor.hpp>
 #include <mutex>
 #include <atomic>
 
@@ -127,6 +128,11 @@ public:
     bool hasGlobalPose() const;
     // Strict QR survey nodes require recent pose/velocity and, optionally, global inputs.
     bool hasFreshNavigationData(bool global = false, double max_age = 1.0) const;
+
+    // 原始 local 导航。无效请求返回 0，旧 ID 不能取消新目标。
+    NavigationExecutor::Id startNavigation(const NavigationGoal& goal);
+    NavigationStatus navigationStatus(NavigationExecutor::Id id) const;
+    void cancelNavigation(NavigationExecutor::Id id);
 
     // 设置世界坐标系目标，终点速度、加速度为零；随后切换到 CURVE_CTRL。
     // raw_local=true：目标、曲线状态和发布均使用原始 local 坐标。
@@ -258,7 +264,12 @@ private:
     void resetPIDControllers();
     void configurePIDControllers();
     double updatePIDYaw(double target, double dt);
-    void setQuinticCurveTargetLocked(const Eigen::Vector3d& position, const ros::Time& now);
+    NavigationExecutor navigation_;
+    double nav_v_max_{}, nav_a_max_{};
+    void updateNavigationLocked(ros::Time now);
+    void preparePIDTargetLocked(const Eigen::Vector3d& position, bool raw_local);
+    void setQuinticCurveTargetLocked(const Eigen::Vector3d& position, bool raw_local,
+                                     ros::Time now, double v_max, double a_max);
     void startStopCurve(const ros::Time& now);
     void captureCurveState(const ros::Time& now);
 

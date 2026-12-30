@@ -18,7 +18,7 @@
 
 | 节点 | 类型 | 功能 | 输入 | 输出 |
 |---|---|---|---|---|
-| ConnectCheck | 有状态动作 | 等待飞控连接及有效姿态，将任务 +X 对齐当前机头航向 | — | — |
+| ConnectCheck | 有状态动作 | 等待飞控连接，超时返回失败 | — | — |
 | MapAlignment | 同步动作 | 使用对应参考向量标定航向偏移 | `map_x, map_y` 地图参考点；`fact_x, fact_y` 对应的 SLAM 参考点 | — |
 | AutoArm | 有状态动作 | 自动请求解锁并确认 OFFBOARD | — | — |
 | WaitArm | 有状态动作 | 等待外部解锁并确认 OFFBOARD | — | — |
@@ -37,7 +37,7 @@
 | 节点 | 类型 | 功能 | 输入 | 输出 |
 |---|---|---|---|---|
 | Map2Local | 同步动作 | 将相对起飞点的前、左、上坐标转换为原始 local 坐标 | `map_x/y/z`、`home_raw_x/y/z`、`takeoff_yaw_raw`（弧度） | `local_x/y/z` |
-| NavRaw | 有状态动作 | 导航至原始本地坐标点 | `x, y, z` 目标坐标；`timeout` 超时 | 断点 |
+| NavRaw | 有状态动作 | 导航至原始本地坐标点 | `x, y, z` 目标坐标；`timeout` 从轨迹开始计时，默认 60 秒，超时失败；`accept_hold_timeout` 默认 true，设为 false 时末端对齐超时也返回失败 | 断点 |
 | BasePointAzimuthFix | 同步动作 | 采集方位导航基点 | — | `bp_x_raw, bp_y_raw, bp_z_raw` 基点原始本地坐标 |
 | CapturePose | 有状态动作 | 采集当前位置并叠加高度偏移 | `height_offset` 高度增量 | `x, y, z` 采集坐标，Z 已加偏移 |
 | Geo2Local | 同步动作 | 将经纬度转换为本地平面坐标 | `longitude, latitude` 经度、纬度 | `x, y` 本地目标坐标 |

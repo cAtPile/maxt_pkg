@@ -13,10 +13,13 @@ HoverNode::HoverNode(const std::string& name, const BT::NodeConfiguration& confi
 BT::NodeStatus HoverNode::onStart() {
     if (!getInput<double>("hover_duration", hover_duration_)) {
         hover_duration_ = 1.0;
+        logger_.warn("Invalid hover duration, defaulting to 1.0 s");
     }
 
+    //判断是否减速
     waiting_for_stop_ = mav_.isSlowingDown();
     if (waiting_for_stop_) return BT::NodeStatus::RUNNING;
+
     const auto sample = mav_.getPoseSample();
     const auto& position = sample.pose.position;
     if (!sample.valid || !mav_.setHoverTarget(position, mav_.getHoldYaw())) {
@@ -46,7 +49,7 @@ BT::NodeStatus HoverNode::onRunning() {
 }
 
 void HoverNode::onHalted() {
-    logger_.warn("halted!");
+    logger_.warn("hover halted!");
     mav_.setSetpointMode(SetpointMode::HEARTBEAT);
 }
 

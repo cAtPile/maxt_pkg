@@ -18,6 +18,8 @@ add_library(mavkit
   src/maxt_mav_cb.cpp
   src/maxt_mav_con.cpp
   src/maxt_mav_request.cpp
+  src/navigation_executor.cpp
+  src/navigation.cpp
   src/package.cpp
   src/params.cpp
   src/pid.cpp
@@ -49,10 +51,13 @@ install(TARGETS mavkit LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
 install(DIRECTORY include/mavkit DESTINATION include)
 
 if(CATKIN_ENABLE_TESTING AND TARGET gtest)
+  add_executable(mavkit_navigation_test EXCLUDE_FROM_ALL test/navigation_executor.cpp)
+  target_link_libraries(mavkit_navigation_test PRIVATE mavkit gtest)
+  add_test(NAME mavkit_navigation COMMAND mavkit_navigation_test)
   add_executable(mavkit_local_targets_test EXCLUDE_FROM_ALL test/local_targets.cpp)
   target_link_libraries(mavkit_local_targets_test PRIVATE mavkit gtest)
   add_test(NAME mavkit_local_targets COMMAND mavkit_local_targets_test)
   if(TARGET tests)
-    add_dependencies(tests mavkit_local_targets_test)
+    add_dependencies(tests mavkit_local_targets_test mavkit_navigation_test)
   endif()
 endif()

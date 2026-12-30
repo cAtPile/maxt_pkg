@@ -14,8 +14,12 @@ BT::PortsList GetRegionWaypointNode::providedPorts() {
 BT::NodeStatus GetRegionWaypointNode::tick() {
     RegionWaypoints waypoints;
     int index;
-    if (!getInput("waypoints", waypoints) || !getInput("index", index) ||
-        index < 0 || static_cast<std::size_t>(index) >= waypoints.size()) {
+    if (!getInput("waypoints", waypoints) || !getInput("index", index)) {
+        logger_.warn("Missing or invalid waypoints or index");
+        return BT::NodeStatus::FAILURE;
+    }
+    if (index < 0 || static_cast<std::size_t>(index) >= waypoints.size()) {
+        logger_.warn("Waypoint index {} out of range (count={})", index, waypoints.size());
         return BT::NodeStatus::FAILURE;
     }
     setOutput("x", waypoints[index][0]);

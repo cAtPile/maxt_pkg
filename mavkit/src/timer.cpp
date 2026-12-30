@@ -6,6 +6,7 @@ namespace mavkit {
 
 void MavKit::heartbeatTimerCallback(const ros::TimerEvent& event) {
     std::lock_guard<std::mutex> lock(data_mtx_);
+    updateNavigationLocked(ros::Time::now());
     auto publish_hold = [&]() {
         auto hold = current_pose_;
         if (has_default_yaw_) {

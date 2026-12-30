@@ -3,7 +3,7 @@
 nav:
   v_max: 6       # m/s
   a_max: 2      # m/s^2
-  hold_timeout: 3.0  # Nav 末端对齐强制成功超时，s
+  hold_timeout: 3.0  # Nav 末端对齐超时，由 NavRaw 的 accept_hold_timeout 决定是否接受，s
   slow_down_time: 1.0  # 停止曲线最短时长，s；按实测速度和减速度自动延长
   stop_velocity_tolerance: 0.1  # 实测三维速度模长停止阈值，m/s
   stop_acceleration: 1.0  # 停止曲线峰值参考减速度上限，m/s²
